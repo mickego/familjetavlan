@@ -1,0 +1,46 @@
+name: Bygg Android-appen
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Bygg signerad APK
+        working-directory: android
+        run: gradle --no-daemon assembleRelease -PverCode=${{ github.run_number }}
+
+      - name: Döp om APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk Familjetavlan.apk
+
+      # Publiceras under Releases (inte som artifact) så att lagringskvoten för Actions inte tar slut.
+      - name: Publicera i Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: familjetavlan-v${{ github.run_number }}
+          name: Familjetavlan Android v${{ github.run_number }}
+          files: Familjetavlan.apk
+          make_latest: true
+          body: |
+            Android-app för Familjetavlan (telefon, surfplatta och Google TV).
+            Ladda ner **Familjetavlan.apk** och installera. Nya versioner kan installeras direkt över gamla.
