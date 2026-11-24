@@ -192,6 +192,21 @@ label.chip input{display:none}
 .tvnow{color:var(--fg)}
 .prog{height:4px;background:var(--line);border-radius:3px;overflow:hidden}
 .prog i{display:block;height:100%;background:var(--acc)}
+.gr.drop{outline:2px dashed var(--acc);outline-offset:-2px}
+body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
+.gb,.gc{touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.gb:hover{filter:brightness(1.1)}
+.homebar{display:flex;justify-content:flex-end;margin:-4px 0 8px}
+.grid.home .card>h2[data-act=cardfold]{cursor:pointer}
+.grid.home .card>h2[data-act=cardfold]::before{content:"▾";color:var(--muted);margin-right:6px;font-size:.8em}
+.grid.home .card.folded>h2[data-act=cardfold]::before{content:"▸"}
+.grid.home .card.folded>*:not(h2){display:none!important}
+.grid.home .card.folded>h2{margin-bottom:0}
+.grid.home.editing .card{outline:2px dashed var(--line);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.grid.home.editing .card *{pointer-events:none}
+.grid.home .card.hdrop{outline:2px solid var(--acc)}
+.grid.home .card.hbefore{box-shadow:0 -6px 0 var(--acc)}
+.grid.home .card.hafter{box-shadow:0 6px 0 var(--acc)}
 </style>
 </head>
 <body>
@@ -407,6 +422,7 @@ const NAV = [['home', '🏠', 'Tavla'], ['shop', '🛒', 'Inköp'], ['chores', '
 const VIEWS = {};
 function render(force) {
   if (!ST) return;
+  if ((typeof DRAG !== 'undefined' && DRAG) || (typeof HDRAG !== 'undefined' && HDRAG)) { pendingRender = true; return; }
   const ae = document.activeElement;
   let keep = null;
   if (ae && ae.closest && ae.closest('#app') && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) {
@@ -535,7 +551,9 @@ function haRows(ids) {
 VIEWS.home = () => {
   if (!people().length) return `<div class="card" style="max-width:560px;margin:40px auto;text-align:center"><div style="font-size:3.5rem">🏠</div><h2>Välkommen till Familjetavlan!</h2><p class="muted">Börja med att lägga till de som bor här – sedan kan du skapa sysslor, inköpslistor och kalendrar.</p><p><button class="btn" data-act="nav" data-v="settings">Lägg till familjemedlemmar</button></p></div>`;
   const order = cardOrder();
-  return `<div class="grid home">${order.map(k => CARDS[k] ? CARDS[k]() : widgetCard(k)).join('')}</div>`;
+  const fold = foldedSet();
+  const mark = (k, h) => h.replace(/<div class="card/g, `<div data-ck="${k}" class="card${fold.has(k) ? ' folded' : ''}`).replace(/<h2>/g, `<h2 data-act="cardfold" data-k="${k}">`).replace(/<h2 data-wid/g, '<h2 data-wid');
+  return `<div class="homebar"><button class="btn sec sm" data-act="homeedit">${homeEdit ? '✔ Klar' : '✥ Ordna kort'}</button></div><div class="grid home ${homeEdit ? 'editing' : ''}">${order.map(k => mark(k, CARDS[k] ? CARDS[k]() : widgetCard(k))).join('')}</div>`;
 };
 ACT.shoptoggle = async el => { const it = S().shopping.find(i => i.id === el.dataset.id); await api('PATCH', 'shopping/' + it.id, { done: !it.done }); };
 ACT.listtoggle = async el => { const l = S().lists.find(x => x.id === el.dataset.id); const items = l.items.map(i => i.id === el.dataset.item ? { ...i, done: !i.done } : i); await api('PATCH', 'lists/' + l.id, { items }); };
@@ -670,10 +688,10 @@ function ganttHtml(wk, o = {}) {
     }).join('');
     const chips = untimed.map(i => { const c = chore(i.chore) || {}; return `<span class="gc ${i.done ? 'done' : ''} ${i.late && !i.done ? 'late' : ''}" style="border-left-color:${i.person ? pcolor(i.person) : '#8a7968'}" title="${esc(c.title)}" ${attrs(i, d.date)}>${esc(c.emoji || '')} ${esc(c.title || '')}</span>`; }).join('');
     const now = d.date === todayK && nowM >= h0 * 60 && nowM <= h1 * 60 ? `<div class="gnow" style="left:${(nowM - h0 * 60) / span * 100}%"></div>` : '';
-    return `<div class="gr ${d.date === todayK ? 'today' : ''}"><div class="gl"><b style="text-transform:capitalize">${DAYS[dt.getDay()].slice(0, 3)}</b><div class="muted sm">${dt.getDate()} ${MONTHS[dt.getMonth()].slice(0, 3)}</div></div><div class="gu">${chips}</div><div class="gt" style="height:${Math.max(1, lanes.length) * 30 + 8}px;background-size:calc(100%/${n}) 100%">${blocks}${now}</div></div>`;
+    return `<div class="gr ${d.date === todayK ? 'today' : ''}" data-date="${d.date}"><div class="gl"><b style="text-transform:capitalize">${DAYS[dt.getDay()].slice(0, 3)}</b><div class="muted sm">${dt.getDate()} ${MONTHS[dt.getMonth()].slice(0, 3)}</div></div><div class="gu">${chips}</div><div class="gt" style="height:${Math.max(1, lanes.length) * 30 + 8}px;background-size:calc(100%/${n}) 100%">${blocks}${now}</div></div>`;
   }).join('');
   const legend = people().map(p => `<span class="pill" style="background:${esc(p.color)};color:#fff">${esc(p.name)}</span>`).join(' ');
-  return `<div class="gscroll"><div class="gd ${o.compact ? 'cp' : ''}"><div class="gr gh"><div class="gl"></div><div class="gu muted sm">Utan tid</div><div class="gt gticks" style="grid-template-columns:repeat(${n},1fr)">${Array.from({ length: n }, (_, k) => `<span>${pad(h0 + k)}</span>`).join('')}</div></div>${rows}</div></div><div class="bar sm" style="margin:10px 0 0">${legend}<span class="muted">Tryck på ett block för att kvittera · röd kant = försenad</span></div>`;
+  return `<div class="gscroll"><div class="gd ${o.compact ? 'cp' : ''}" data-h0="${h0}" data-span="${span}"><div class="gr gh"><div class="gl"></div><div class="gu muted sm">Utan tid</div><div class="gt gticks" style="grid-template-columns:repeat(${n},1fr)">${Array.from({ length: n }, (_, k) => `<span>${pad(h0 + k)}</span>`).join('')}</div></div>${rows}</div></div><div class="bar sm" style="margin:10px 0 0">${legend}<span class="muted">Tryck för att kvittera · dra för att flytta · röd kant = försenad</span></div>`;
 }
 
 /* ---- vyn ---- */
@@ -969,6 +987,7 @@ VIEWS.settings = () => {
   <div class="card"><h2>🌙 Viloläge & natt (alla skärmar)</h2><form data-submit="sleepset"><div class="two">${inp('Vilolägesskärm efter (min, 0 = av)', 'sleepMinutes', st.sleepMinutes, 'number', 'min="0"')}${inp('Sekunder per bild', 'photoSeconds', st.photoSeconds || 12, 'number', 'min="4"')}</div><div class="two">${inp('Mörkt läge från', 'darkFrom', st.darkFrom, 'time')}${inp('till', 'darkTo', st.darkTo, 'time')}</div>${sel('Klockstil', 'clockFace', [['digital', 'Digital'], ['minimal', 'Stor & enkel'], ['analog', 'Analog']], st.clockFace)}<button class="btn">Spara</button></form>
    <hr class="hr"><h3>📷 Bilder (${ST.photos.length})</h3><div class="photos">${ST.photos.map(n => `<div><img src="photos/${encodeURIComponent(n)}" loading="lazy"><button data-act="photodel" data-n="${esc(n)}">✕</button></div>`).join('')}</div><div class="mdbar" style="justify-content:flex-start"><label class="btn sec" style="cursor:pointer">＋ Ladda upp bilder<input type="file" accept="image/*" multiple hidden data-change="photoup"></label></div></div>
   ${cardsManager()}
+  ${remindersSettings()}
   <div class="card"><h2>💾 Säkerhetskopia</h2><p class="muted sm">Allt lagras i tilläggets /data. Ladda ner en kopia ibland.</p><div class="mdbar" style="justify-content:flex-start"><a class="btn sec" href="api/backup" style="text-decoration:none">⬇ Ladda ner</a><label class="btn sec" style="cursor:pointer">⬆ Återställ<input type="file" accept=".json" hidden data-change="restore"></label></div>${ST.pin ? '<p class="muted sm">🔒 PIN-skydd är aktivt för direktåtkomst (appen/webbläsaren).</p>' : '<p class="muted sm">🔓 Ingen PIN satt – ange en i tilläggets inställningar om tavlan ska nås utanför hemmet.</p>'}</div></div>`;
 };
 function setCards(l) { setdev('ft_cards', JSON.stringify(l)); render(true); }
@@ -1313,6 +1332,145 @@ setInterval(() => {
 }, 60000);
 function tickClocks() { document.querySelectorAll('.wclock').forEach(e => { try { e.textContent = new Date().toLocaleTimeString('sv-SE', { timeZone: e.dataset.tz, hour: '2-digit', minute: '2-digit' }); } catch (x) { e.textContent = '?'; } }); }
 setInterval(tickClocks, 1000); setTimeout(tickClocks, 300);
+/* ====== DRA & SLÄPP i schemat + Påminnelser Pro ====== */
+var DRAG = null;
+const snap15 = m => Math.max(0, Math.min(1425, Math.round(m / 15) * 15));
+const hhmm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+function dropTarget(x, y) {
+  const els = document.elementsFromPoint(x, y);
+  const row = els.map(e => e.closest && e.closest('.gr[data-date]')).find(Boolean);
+  if (!row) return null;
+  const gt = row.querySelector('.gt'), gd = row.closest('.gd'); if (!gt || !gd) return null;
+  const r = gt.getBoundingClientRect();
+  if (x < r.left || x > r.right) return { date: row.dataset.date, time: null, row };
+  const h0 = +gd.dataset.h0, span = +gd.dataset.span;
+  return { date: row.dataset.date, time: hhmm(snap15(h0 * 60 + (x - r.left) / r.width * span)), row };
+}
+function dragStart(el, e) {
+  const c = chore(el.dataset.id); if (!c) return;
+  const ghost = el.cloneNode(true); ghost.className += ' gghost'; ghost.removeAttribute('data-act');
+  const r = el.getBoundingClientRect(); ghost.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${Math.max(r.width, 90)}px;z-index:99;pointer-events:none;opacity:.9;box-shadow:0 6px 18px #0006`;
+  document.body.appendChild(ghost);
+  DRAG = { el, ghost, dx: e.clientX - r.left, dy: e.clientY - r.top, chore: c, hover: null };
+  el.style.opacity = '.3';
+  document.body.classList.add('dragging');
+}
+function dragMove(x, y) {
+  if (!DRAG) return;
+  DRAG.ghost.style.left = (x - DRAG.dx) + 'px'; DRAG.ghost.style.top = (y - DRAG.dy) + 'px';
+  const t = dropTarget(x, y);
+  document.querySelectorAll('.gr.drop').forEach(r => r.classList.remove('drop'));
+  if (t) t.row.classList.add('drop');
+  DRAG.hover = t;
+  let tip = $('#dragtip'); if (!tip) { tip = document.createElement('div'); tip.id = 'dragtip'; document.body.appendChild(tip); }
+  tip.textContent = t ? `${fmtDay(t.date)}${t.time ? ' ' + t.time : ''}` : '';
+  tip.style.cssText = `position:fixed;left:${x + 14}px;top:${y - 34}px;z-index:100;background:#000c;color:#fff;border-radius:8px;padding:3px 8px;font-size:.8rem;pointer-events:none`;
+}
+async function dragEnd(cancel) {
+  if (!DRAG) return;
+  const D = DRAG; DRAG = null;
+  D.ghost.remove(); D.el.style.opacity = ''; document.body.classList.remove('dragging');
+  document.querySelectorAll('.gr.drop').forEach(r => r.classList.remove('drop')); const tip = $('#dragtip'); if (tip) tip.remove();
+  window.__dragged = Date.now();
+  const t = D.hover; if (cancel || !t) { render(true); return; }
+  const from = D.el.dataset.date, slot = D.el.dataset.slot || '';
+  let time = t.time || slot; if (!time) { render(true); return; }
+  if (t.date === from && time === slot) { render(true); return; }
+  const send = async scope => {
+    closeModal();
+    const r = await api('POST', `chores/${D.chore.id}/move`, { from, slot, to: t.date, time, scope });
+    toast(r.note || `Flyttad till ${fmtDay(t.date)} ${time}`);
+  };
+  const type = (D.chore.repeat || {}).type;
+  if (type === 'after' || type === 'anytime' || type === 'once') return send(type === 'after' || type === 'once' ? 'always' : 'once');
+  modal(`<h2>Flytta ${esc(D.chore.title)}</h2><p>Till <b>${esc(fmtDay(t.date))} kl ${time}</b></p><div class="mdbar" style="flex-direction:column;align-items:stretch"><button class="btn" id="mv1">Bara den här gången</button><button class="btn sec" id="mv2">Alltid framöver (ändra schemat)</button><button class="btn sec" data-act="closemodal">Avbryt</button></div>`);
+  $('#mv1').onclick = () => send('once'); $('#mv2').onclick = () => send('always');
+}
+(function () {
+  let pend = null;
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest && e.target.closest('.gb[data-act="choretap"],.gc[data-act="choretap"]');
+    if (!el || e.button > 0) return;
+    pend = { el, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', id: e.pointerId };
+    if (pend.touch) pend.timer = setTimeout(() => { if (pend) { dragStart(el, { clientX: pend.x, clientY: pend.y }); pend.active = true; if (navigator.vibrate) navigator.vibrate(15); } }, 380);
+  });
+  document.addEventListener('pointermove', e => {
+    if (DRAG) { dragMove(e.clientX, e.clientY); return; }
+    if (!pend) return;
+    const mv = Math.hypot(e.clientX - pend.x, e.clientY - pend.y);
+    if (pend.touch) { if (mv > 8 && !pend.active) { clearTimeout(pend.timer); pend = null; } }
+    else if (mv > 6) { dragStart(pend.el, { clientX: pend.x, clientY: pend.y }); pend.active = true; dragMove(e.clientX, e.clientY); }
+  });
+  const up = e => { if (pend) { clearTimeout(pend.timer); const a = pend.active; pend = null; if (a) dragEnd(e.type === 'pointercancel'); } };
+  document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  document.addEventListener('touchmove', e => { if (DRAG) e.preventDefault(); }, { passive: false });
+  document.addEventListener('contextmenu', e => { if (DRAG || (pend && pend.touch)) e.preventDefault(); });
+  document.addEventListener('click', e => { if (window.__dragged && Date.now() - window.__dragged < 400 && e.target.closest('.gb,.gc')) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
+
+/* ---- Påminnelser Pro ---- */
+function remindersSettings() {
+  const st = S().settings;
+  return `<div class="card"><h2>🔔 Påminnelser Pro</h2><p class="muted sm">Visa påminnelser från tillägget Påminnelser Pro i Kalendern och i kortet <b>Agenda</b>. Kräver att dess integration är installerad så att <code>calendar.reminders_pro</code> finns i Home Assistant.</p><form data-submit="remset">${inp('Kalenderentitet', 'ent', st.remindersCalendar || '', 'text', 'placeholder="calendar.reminders_pro" list="calents"')}<datalist id="calents"><option value="calendar.reminders_pro"></datalist>${inp('Färg i kalendern', 'col', st.remindersColor || '#8e6cf0', 'color')}<div class="mdbar"><button class="btn">Spara</button></div></form></div>`;
+}
+SUB.remset = async d => { await api('PUT', 'settings', { remindersCalendar: (d.ent || '').trim(), remindersColor: d.col }); toast('Sparat'); };
+CARDS.agenda = () => {
+  if (!S().settings.remindersCalendar) return `<div class="card"><h2><span class="ttl">🔔 Agenda</span></h2><div class="empty">Ange kalenderentitet under Inställningar → Påminnelser Pro</div></div>`;
+  const t0 = ymd(new Date()), t1 = ymd(addDays(new Date(), 2));
+  const l = EV.filter(e => e.reminder && e.start.slice(0, 10) >= t0 && e.start.slice(0, 10) <= t1).sort((a, b) => a.start.localeCompare(b.start));
+  const days = [...new Set(l.map(e => e.start.slice(0, 10)))];
+  return `<div class="card"><h2><span class="ttl">🔔 Agenda</span><button class="ib" data-act="nav" data-v="cal">›</button></h2>${days.map(d => `<div class="dayh">${esc(fmtDay(d))}</div>${l.filter(e => e.start.slice(0, 10) === d).map(e => evRow(e)).join('')}`).join('') || '<div class="empty">Inga påminnelser närmaste dagarna</div>'}</div>`;
+};
+BUILTIN.agenda = 'Agenda (Påminnelser Pro)';
+
+/* ====== Hemskärmen: ordna om + fäll ihop ====== */
+var HDRAG = null;
+let homeEdit = false;
+function foldedSet() { try { return new Set(JSON.parse(localStorage.ft_fold || '[]')); } catch (e) { return new Set(); } }
+ACT.cardfold = el => {
+  if (homeEdit) return;
+  const k = el.dataset.k, f = foldedSet();
+  f.has(k) ? f.delete(k) : f.add(k);
+  localStorage.setItem('ft_fold', JSON.stringify([...f]));
+  render(true);
+};
+ACT.homeedit = () => { homeEdit = !homeEdit; render(true); };
+(function () {
+  const cardAt = (x, y, skip) => { const e = document.elementsFromPoint(x, y).map(n => n.closest && n.closest('.grid.home.editing>.card[data-ck]')).find(c => c && c !== skip); return e || null; };
+  const clear = () => document.querySelectorAll('.hdrop,.hbefore,.hafter').forEach(c => c.classList.remove('hdrop', 'hbefore', 'hafter'));
+  let pend = null;
+  document.addEventListener('pointerdown', e => {
+    if (!homeEdit || e.button > 0) return;
+    const c = e.target.closest && e.target.closest('.grid.home.editing>.card[data-ck]');
+    if (c) pend = { c, x: e.clientX, y: e.clientY };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!pend) return;
+    if (!HDRAG) {
+      if (Math.hypot(e.clientX - pend.x, e.clientY - pend.y) < 6) return;
+      HDRAG = { c: pend.c, k: pend.c.dataset.ck, t: null, after: false };
+      pend.c.style.opacity = '.35';
+    }
+    clear();
+    const t = cardAt(e.clientX, e.clientY, HDRAG.c);
+    HDRAG.t = t;
+    if (t) { const r = t.getBoundingClientRect(); HDRAG.after = e.clientY > r.top + r.height / 2; t.classList.add(HDRAG.after ? 'hafter' : 'hbefore'); }
+    const ed = 70; if (e.clientY < ed) window.scrollBy(0, -14); else if (e.clientY > innerHeight - ed) window.scrollBy(0, 14);
+  });
+  const end = e => {
+    if (!pend) return;
+    const D = HDRAG; pend = null; HDRAG = null; clear();
+    if (!D) return;
+    D.c.style.opacity = '';
+    if (e.type !== 'pointercancel' && D.t && D.t.dataset.ck !== D.k) {
+      const l = validOrder().filter(k => k !== D.k), i = l.indexOf(D.t.dataset.ck);
+      if (i >= 0) { l.splice(D.after ? i + 1 : i, 0, D.k); setCards(l); return; }
+    }
+    render(true);
+  };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  document.addEventListener('touchmove', e => { if (HDRAG || (homeEdit && pend)) e.preventDefault(); }, { passive: false });
+})();
 </script>
 </body>
 </html>

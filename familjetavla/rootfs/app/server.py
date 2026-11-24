@@ -351,7 +351,7 @@ def next_after(c, done_dt):
     return nxt.date().isoformat()
 
 
-def chores_for_day(d):
+def _base_chores_for_day(d):
     out = []
     ds = d.isoformat()
     t0 = today()
@@ -401,6 +401,36 @@ def chores_for_day(d):
     out.sort(key=lambda x: (x["done"], bool(x.get("anytime")), not x.get("overdue", False), x.get("time") or "99:99"))
     return out
 
+
+def chores_for_day(d):
+    out = _base_chores_for_day(d)
+    ds = d.isoformat()
+    t0 = today()
+    nowhm = now().strftime("%H:%M")
+    for c in S["chores"]:
+        mv = c.get("moves") or []
+        if not mv or c.get("paused"):
+            continue
+        for m in mv:
+            if m.get("from") == ds:
+                for i, x in enumerate(out):
+                    if x["chore"] == c["id"] and not x.get("anytime") and x.get("slot", "") == m.get("slot", ""):
+                        out.pop(i)
+                        break
+            if m.get("to") == ds:
+                tmpl = None
+                for x in _base_chores_for_day(date.fromisoformat(m["from"])):
+                    if x["chore"] == c["id"] and (x.get("anytime") or x.get("slot", "") == m.get("slot", "")):
+                        tmpl = x
+                        break
+                done = [e for e in (c.get("done") or {}).get(ds, []) if e.get("slot", "") == m["time"]]
+                late = (not done) and (d < t0 or (d == t0 and m["time"] < nowhm))
+                out = [x for x in out if not (x["chore"] == c["id"] and x.get("slot", "") == m["time"] and not x.get("anytime"))]
+                out.append({"chore": c["id"], "dur": int(c.get("dur") or 30), "person": (tmpl or {}).get("person"),
+                            "done": bool(done), "by": done[-1]["by"] if done else None, "slot": m["time"],
+                            "time": m["time"], "late": late, "moved": True})
+    out.sort(key=lambda x: (x["done"], bool(x.get("anytime")), not x.get("overdue", False), x.get("time") or "99:99"))
+    return out
 
 # --------------------------------------------------------------------------
 # Calendar: ICS parsing + recurrence expansion
@@ -745,7 +775,59 @@ def expand_local(ev, ws, we):
     return out
 
 
+HACAL = {"key": None, "ts": 0, "items": []}
+
+
+def _ha_dt(v):
+    if not v:
+        return None, True
+    if "dateTime" in v:
+        dt = datetime.fromisoformat(v["dateTime"].replace("Z", "+00:00"))
+        if dt.tzinfo:
+            dt = dt.astimezone(LOCAL).replace(tzinfo=None)
+        return dt, False
+    return datetime.strptime(v["date"][:10], "%Y-%m-%d"), True
+
+
+async def refresh_ha_cal(ws, we):
+    eid = (S["settings"].get("remindersCalendar") or "").strip()
+    if not eid or not SUP_TOKEN:
+        HACAL.update(key=None, items=[])
+        return
+    key = (eid, ws, we)
+    if HACAL["key"] == key and time.time() - HACAL["ts"] < 120:
+        return
+    HACAL["ts"] = time.time()
+    HACAL["key"] = key
+    try:
+        a = (datetime.combine(ws, datetime.min.time()) - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S")
+        z = (datetime.combine(we, datetime.min.time()) + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M:%S")
+        # lokal tid -> UTC för HA
+        au = datetime.fromisoformat(a).replace(tzinfo=LOCAL).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        zu = datetime.fromisoformat(z).replace(tzinfo=LOCAL).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        data = await ha_call("GET", f"/calendars/{eid}?start={au}&end={zu}")
+        items = []
+        for e in data or []:
+            s0, ad = _ha_dt(e.get("start"))
+            e0, _ = _ha_dt(e.get("end"))
+            if not s0:
+                continue
+            if ad:
+                st, en = s0.date().isoformat(), (e0 or s0 + timedelta(days=1)).date().isoformat()
+            else:
+                st = s0.strftime("%Y-%m-%dT%H:%M")
+                en = (e0 or s0 + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M")
+            items.append({"id": f"harem:{e.get('uid') or e.get('summary')}:{st}", "start": st, "end": en, "allDay": ad,
+                          "title": e.get("summary") or "(påminnelse)", "place": e.get("location") or "",
+                          "cal": "harem", "color": S["settings"].get("remindersColor") or "#8e6cf0", "person": "", "reminder": True})
+        HACAL["items"] = items
+    except Exception as ex:
+        log.warning("HA-kalender %s: %s", eid, ex)
+        HACAL["items"] = []
+
+
 def all_events(ws, we):
+    pass_items = list(HACAL['items'])
     out = []
     for ev in S["events"]:
         out.extend(expand_local(ev, ws, we))
@@ -756,6 +838,7 @@ def all_events(ws, we):
                 out.extend(expand_ics(data["events"], cal, ws, we))
             except Exception:
                 log.exception("expand failed for %s", cal.get("name"))
+    out.extend(pass_items)
     # keep only those that touch window
     res = []
     for it in out:
@@ -1323,6 +1406,70 @@ async def chore_undo(req):
     return web.json_response({"ok": True})
 
 
+def _shift_weekday(days, frm, to):
+    out = sorted({(to if d == frm else d) for d in days})
+    return out
+
+
+async def chore_move(req):
+    c = find("chores", req.match_info["id"])
+    if not c:
+        raise web.HTTPNotFound()
+    b = await req.json()
+    try:
+        frm = date.fromisoformat(b["from"])
+        to = date.fromisoformat(b["to"])
+        tm = datetime.strptime(b["time"], "%H:%M").strftime("%H:%M")
+    except Exception:
+        raise web.HTTPBadRequest(text="from/to/time")
+    slot = b.get("slot") or ""
+    scope = b.get("scope", "once")
+    r = c.setdefault("repeat", {"type": "daily"})
+    t = r.get("type", "daily")
+    note = ""
+    if t == "after":
+        c["nextDue"] = f"{to.isoformat()}T{tm}"
+        c["moves"] = []
+    elif scope == "always" and t != "anytime":
+        times = chore_times(c)
+        if slot and slot in times:
+            times = [tm if x == slot else x for x in times]
+        elif not times:
+            times = [tm]
+        else:
+            times = times + [tm]
+        c["times"] = sorted(set(times))
+        if to != frm:
+            if t == "weekly":
+                r["days"] = _shift_weekday(r.get("days", []), (frm.weekday() + 1) % 7, (to.weekday() + 1) % 7)
+            elif t == "monthly":
+                r["day"] = to.day
+            elif t == "once":
+                r["date"] = to.isoformat()
+            else:
+                note = "Bara klockslaget ändrades (dagen följer schemat)"
+        c["moves"] = [m for m in (c.get("moves") or []) if m.get("from") != frm.isoformat()]
+    else:
+        mv = c.setdefault("moves", [])
+        # flytt av redan flyttat tillfälle: uppdatera ursprunget
+        orig = None
+        for m in mv:
+            if m.get("to") == frm.isoformat() and m.get("time", "") == slot:
+                orig = m
+                break
+        if orig:
+            mv.remove(orig)
+            ofrom, oslot = orig["from"], orig.get("slot", "")
+        else:
+            ofrom, oslot = frm.isoformat(), slot
+        if not (ofrom == to.isoformat() and oslot == tm):
+            mv.append({"from": ofrom, "slot": oslot, "to": to.isoformat(), "time": tm})
+        c["moves"] = mv[-80:]
+    normalize_chore(c)
+    bump()
+    return web.json_response({"ok": True, "note": note})
+
+
 async def chore_week(req):
     try:
         st = date.fromisoformat(req.query["start"]) if req.query.get("start") else today() - timedelta(days=today().weekday())
@@ -1507,6 +1654,7 @@ async def calendar_range(req):
         raise web.HTTPBadRequest(text="datum")
     if (we - ws).days > 400:
         we = ws + timedelta(days=400)
+    await refresh_ha_cal(ws, we)
     return web.json_response(all_events(ws, we))
 
 
@@ -1930,6 +2078,7 @@ def make_app():
     r.add_get("/api/chores/week", chore_week)
     r.add_post("/api/chores/{id}/done", chore_done)
     r.add_post("/api/chores/{id}/undo", chore_undo)
+    r.add_post("/api/chores/{id}/move", chore_move)
     r.add_post("/api/rewards/{id}/redeem", reward_redeem)
     r.add_post("/api/people/{id}/payout", person_payout)
     r.add_post("/api/people/{id}/adjust", person_adjust)

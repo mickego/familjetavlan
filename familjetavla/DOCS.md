@@ -45,6 +45,15 @@ Allt synkas live mellan alla skärmar och telefoner.
 - **Intervall efter utförd** (t.ex. städa toa var 7:e dag): görs den i förväg räknas nästa datum från kvitteringen. Görs den inte i tid ligger den kvar som *försenad* tills du kvitterar, då flyttas den fram. Enhet: minuter, timmar, dagar, veckor, månader. "Fast schema" = gamla var-N:e-dag.
 - **Schema**: Sysslor → fliken *Schema* visar veckodagar lodrätt och klockslag vågrätt som block (färg = person, röd kant = försenad). Finns även som hemkort.
 
+### Dra och släpp i schemat (1.2)
+Dra ett block till en annan dag eller ett annat klockslag (snäpper till 15 min). På pekskärm: tryck och håll en stund, dra sedan. Du får välja *Bara den här gången* eller *Alltid framöver* (ändrar sysslans klockslag, och veckodag/dag i månaden om sysslan är veckovis/månadsvis). Intervall-sysslor ("efter utförd") får nytt nästa-datum. Sysslor utan klockslag kan dras in i tidsrutnätet.
+
+### Ordna och fälla ihop kort på hemskärmen (1.2.1)
+Tryck på ett korts rubrik för att fälla ihop/ut det (sparas per skärm). Tryck **✥ Ordna kort** uppe till höger, dra korten dit du vill ha dem (en linje visar var det landar) och tryck **✔ Klar**. Ordningen sparas för den här skärmen; vill du använda den på alla skärmar: Inställningar → Kort på tavlan → *Spara som standard för alla*.
+
+## Påminnelser Pro (1.2)
+Installera tillägget Påminnelser Pro och dess integration så att `calendar.reminders_pro` finns. Ange entiteten under Inställningar → Påminnelser Pro. Påminnelserna visas då i Kalendern (egen färg) och i hemkortet **Agenda**.
+
 ## Kort på hemskärmen (1.1)
 
 Inställningar → Kort på tavlan → *Lägg till kort*. Du kan ha flera av varje typ:

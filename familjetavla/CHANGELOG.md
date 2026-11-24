@@ -7,3 +7,10 @@
 - Sysslor: klockslag, flera tider per dag, intervall efter utförd (min/tim/dag/vecka/månad), försenade ligger kvar, veckoschema (Gantt).
 - Nya kort: flera RSS-kort med flera URL:er, TV-tablå (XMLTV), anteckning, fotoram, timer, världsklockor, webbsida, flera HA-kort, dagens info, schemakort.
 - Android: länkar från nyhetskort öppnas i webbläsaren.
+
+## 1.2.0
+- Schemat: dra och släpp för att planera dagen (bara en gång / alltid framöver).
+- Påminnelser Pro: påminnelser från `calendar.reminders_pro` visas i Kalendern och i nya kortet Agenda.
+
+## 1.2.1
+- Hemskärmen: dra och släpp för att ordna om kort, samt fäll ihop/ut kort via rubriken.
