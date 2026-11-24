@@ -6,9 +6,12 @@ Serves the web UI, a small REST API, live sync (SSE), ICS calendar sync,
 weather proxy and a bridge to Home Assistant (sensors, notifications, entities).
 """
 import asyncio
+import email.utils
+import gzip
 import hashlib
 import hmac
 import html as htmllib
+import io
 import json
 import logging
 import os
@@ -16,6 +19,7 @@ import re
 import secrets
 import time
 import uuid
+import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -82,7 +86,7 @@ def default_state():
         "title": "Familjetavlan", "lat": None, "lon": None, "city": "", "coinValue": 1, "currency": "kr",
         "sleepMinutes": 5, "darkFrom": "22:00", "darkTo": "06:00", "clockFace": "digital",
         "cards": DEFAULT_CARDS, "haEntities": [], "aisles": AISLES, "wheel": ["Pizza", "Pasta", "Tacos", "Soppa"],
-        "photoSeconds": 12,
+        "photoSeconds": 12, "widgets": [],
     }
     return d
 
@@ -117,6 +121,11 @@ def load_state():
         except Exception:
             pass
     S = base
+    for c in S["chores"]:
+        try:
+            normalize_chore(c)
+        except Exception:
+            pass
 
 
 def save():
@@ -254,30 +263,142 @@ def assignees(c, d):
     return ids[:1]
 
 
+def parse_nd(v):
+    """nextDue string -> (naive datetime, has_time) or (None, False)"""
+    if not v:
+        return None, False
+    try:
+        if "T" in v:
+            return datetime.strptime(v[:16], "%Y-%m-%dT%H:%M"), True
+        return datetime.strptime(v[:10], "%Y-%m-%d"), False
+    except ValueError:
+        return None, False
+
+
+def add_interval(dt_, every, unit):
+    import calendar as pycal
+    every = max(1, int(every or 1))
+    if unit == "min":
+        return dt_ + timedelta(minutes=every)
+    if unit == "h":
+        return dt_ + timedelta(hours=every)
+    if unit == "w":
+        return dt_ + timedelta(weeks=every)
+    if unit == "mo":
+        m = dt_.month - 1 + every
+        y = dt_.year + m // 12
+        m = m % 12 + 1
+        return dt_.replace(year=y, month=m, day=min(dt_.day, pycal.monthrange(y, m)[1]))
+    return dt_ + timedelta(days=every)
+
+
+def naive_now():
+    return now().replace(tzinfo=None)
+
+
+def chore_times(c):
+    out = set()
+    for t in c.get("times") or []:
+        m = re.match(r"^(\d{1,2}):(\d{2})$", str(t).strip())
+        if m and int(m.group(1)) < 24 and int(m.group(2)) < 60:
+            out.add(f"{int(m.group(1)):02d}:{m.group(2)}")
+    return sorted(out)
+
+
+def ensure_next(c):
+    """Interval-after-done chores keep a 'nextDue' (date or date+time)."""
+    r = c.get("repeat") or {}
+    if r.get("type") != "after":
+        c.pop("nextDue", None)
+        return
+    nd, _ = parse_nd(c.get("nextDue"))
+    if nd is not None:
+        return
+    st, has = parse_nd(r.get("start"))
+    if st is None:
+        st = naive_now()
+        has = r.get("unit") in ("min", "h")
+    c["nextDue"] = st.strftime("%Y-%m-%dT%H:%M") if has else st.date().isoformat()
+
+
+def normalize_chore(c):
+    c["times"] = chore_times(c)
+    try:
+        c["dur"] = max(5, min(600, int(c.get("dur") or 30)))
+    except (TypeError, ValueError):
+        c["dur"] = 30
+    ensure_next(c)
+
+
+def next_after(c, done_dt):
+    """Next due time after a chore with repeat.type == 'after' has been done at done_dt."""
+    r = c.get("repeat") or {}
+    unit = r.get("unit", "d")
+    every = r.get("every", 1)
+    nd, _ = parse_nd(c.get("nextDue"))
+    base = done_dt if (r.get("from", "done") == "done" or nd is None) else nd
+    nxt = add_interval(base, every, unit)
+    if r.get("from") == "due":
+        guard = 0
+        while nxt <= done_dt and guard < 2000:
+            nxt = add_interval(nxt, every, unit)
+            guard += 1
+    if unit in ("min", "h"):
+        return nxt.strftime("%Y-%m-%dT%H:%M")
+    tm = (chore_times(c) or [""])[0]
+    if tm:
+        return f"{nxt.date().isoformat()}T{tm}"
+    return nxt.date().isoformat()
+
+
 def chores_for_day(d):
     out = []
     ds = d.isoformat()
+    t0 = today()
+    nowhm = now().strftime("%H:%M")
     for c in S["chores"]:
         if c.get("paused"):
             continue
-        t = (c.get("repeat") or {}).get("type", "daily")
+        r = c.get("repeat") or {}
+        t = r.get("type", "daily")
+        done = (c.get("done") or {}).get(ds, [])
+        base = {"chore": c["id"], "dur": int(c.get("dur") or 30)}
+        if t == "anytime":
+            out.append({**base, "person": None, "done": False, "anytime": True, "slot": "", "time": "",
+                        "count": len(done), "by": [x["by"] for x in done]})
+            continue
+        if t == "after":
+            asg = assignees(c, d)
+            for e in done:
+                out.append({**base, "person": asg[0] if asg else None, "done": True, "by": e["by"],
+                            "slot": e.get("slot", ""), "time": e.get("slot", ""), "after": True})
+            nd, has = parse_nd(c.get("nextDue"))
+            if nd is not None:
+                pd = nd.date()
+                if (d == t0 and pd <= t0) or (d > t0 and pd == d):
+                    slot = nd.strftime("%H:%M") if has else ""
+                    over = pd < t0
+                    late = over or (pd == t0 and bool(slot) and slot < nowhm)
+                    out.append({**base, "person": asg[0] if asg else None, "done": False, "by": None, "slot": slot,
+                                "time": slot, "after": True, "overdue": over, "late": late, "due": c.get("nextDue")})
+            continue
         if not chore_due(c, d):
             continue
-        done = (c.get("done") or {}).get(ds, [])
-        base = {"chore": c["id"]}
-        if t == "anytime":
-            out.append({**base, "person": None, "done": False, "anytime": True, "count": len(done),
-                        "by": [x["by"] for x in done]})
-            continue
-        if c.get("assign") == "all":
-            for pid in assignees(c, d):
-                ent = [x for x in done if x["by"] == pid]
-                out.append({**base, "person": pid, "done": bool(ent), "by": pid if ent else None})
-        else:
-            a = assignees(c, d)
-            out.append({**base, "person": a[0] if a else None, "done": bool(done),
-                        "by": done[-1]["by"] if done else None})
-    out.sort(key=lambda x: (x["done"], x.get("anytime", False)))
+        for slot in (chore_times(c) or [""]):
+            sd = [x for x in done if x.get("slot", "") == slot]
+            late = False
+            if not sd and slot and (d < t0 or (d == t0 and slot < nowhm)):
+                late = True
+            if c.get("assign") == "all":
+                for pid in assignees(c, d):
+                    ent = [x for x in sd if x["by"] == pid]
+                    out.append({**base, "person": pid, "done": bool(ent), "by": pid if ent else None, "slot": slot,
+                                "time": slot, "late": late and not ent})
+            else:
+                a = assignees(c, d)
+                out.append({**base, "person": a[0] if a else None, "done": bool(sd),
+                            "by": sd[-1]["by"] if sd else None, "slot": slot, "time": slot, "late": late})
+    out.sort(key=lambda x: (x["done"], bool(x.get("anytime")), not x.get("overdue", False), x.get("time") or "99:99"))
     return out
 
 
@@ -1065,6 +1186,8 @@ async def coll_create(req):
             raise web.HTTPBadRequest(text="text saknas")
         bump()
         return web.json_response(it)
+    if name == "chores":
+        normalize_chore(item)
     if name == "people":
         item.setdefault("coins", 0)
         item.setdefault("color", "#4f8cff")
@@ -1097,6 +1220,8 @@ async def coll_patch(req):
         raise web.HTTPNotFound()
     body = clean_item(await req.json())
     it.update(body)
+    if name == "chores":
+        normalize_chore(it)
     bump()
     if name == "calendars" and "url" in body:
         asyncio.create_task(_sync_and_bump(it))
@@ -1151,21 +1276,31 @@ async def chore_done(req):
     b = await req.json()
     ds = b.get("date") or today().isoformat()
     by = b.get("by") or ""
+    slot = b.get("slot") or ""
+    t = (c.get("repeat") or {}).get("type", "daily")
     done = c.setdefault("done", {})
-    lst = done.setdefault(ds, [])
-    anytime = (c.get("repeat") or {}).get("type") == "anytime"
-    if not anytime:
-        if c.get("assign") == "all":
-            if any(x["by"] == by for x in lst):
-                return web.json_response({"ok": True, "dup": True})
-        elif lst:
+    entry = {"by": by, "ts": int(time.time()), "slot": slot}
+    if t == "after":
+        ds = today().isoformat()
+        lst = done.setdefault(ds, [])
+        if lst and time.time() - lst[-1].get("ts", 0) < 3:
             return web.json_response({"ok": True, "dup": True})
-    lst.append({"by": by, "ts": int(time.time())})
+        entry["prev"] = c.get("nextDue", "")
+        c["nextDue"] = next_after(c, naive_now())
+    else:
+        lst = done.setdefault(ds, [])
+        if t != "anytime":
+            if c.get("assign") == "all":
+                if any(x["by"] == by and x.get("slot", "") == slot for x in lst):
+                    return web.json_response({"ok": True, "dup": True})
+            elif any(x.get("slot", "") == slot for x in lst):
+                return web.json_response({"ok": True, "dup": True})
+    lst.append(entry)
     for k in sorted(done.keys())[:-60]:
         done.pop(k, None)
     add_coins(by, int(c.get("coins", 0)), f"Klar: {c.get('title', '')}")
     bump()
-    return web.json_response({"ok": True})
+    return web.json_response({"ok": True, "nextDue": c.get("nextDue")})
 
 
 async def chore_undo(req):
@@ -1175,14 +1310,26 @@ async def chore_undo(req):
     b = await req.json()
     ds = b.get("date") or today().isoformat()
     by = b.get("by")
+    slot = b.get("slot")
     lst = (c.get("done") or {}).get(ds, [])
     for i in range(len(lst) - 1, -1, -1):
-        if by is None or lst[i]["by"] == by:
+        if (by is None or lst[i]["by"] == by) and (slot is None or lst[i].get("slot", "") == slot):
             ent = lst.pop(i)
+            if ent.get("prev"):
+                c["nextDue"] = ent["prev"]
             add_coins(ent["by"], -int(c.get("coins", 0)), f"Ångrad: {c.get('title', '')}")
             break
     bump()
     return web.json_response({"ok": True})
+
+
+async def chore_week(req):
+    try:
+        st = date.fromisoformat(req.query["start"]) if req.query.get("start") else today() - timedelta(days=today().weekday())
+    except ValueError:
+        raise web.HTTPBadRequest(text="datum")
+    days = [{"date": (st + timedelta(days=i)).isoformat(), "chores": chores_for_day(st + timedelta(days=i))} for i in range(7)]
+    return web.json_response({"start": st.isoformat(), "days": days})
 
 
 async def reward_redeem(req):
@@ -1497,6 +1644,264 @@ async def health(req):
     return web.json_response({"ok": True, "ver": VER})
 
 
+# --------------------------------------------------------------------------
+# Widgets: RSS, TV guide (XMLTV), day info
+# --------------------------------------------------------------------------
+def ln(e):
+    return e.tag.split("}")[-1] if isinstance(e.tag, str) else ""
+
+
+def strip_html(x):
+    return re.sub(r"\s+", " ", htmllib.unescape(re.sub(r"<[^>]+>", " ", x or ""))).strip()
+
+
+def ts_any(x):
+    if not x:
+        return 0
+    x = x.strip()
+    try:
+        d = email.utils.parsedate_to_datetime(x)
+    except Exception:
+        try:
+            d = datetime.fromisoformat(x.replace("Z", "+00:00"))
+        except Exception:
+            return 0
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    return int(d.timestamp())
+
+
+def parse_feed(data, url):
+    if b"<!ENTITY" in data:
+        raise ValueError("ogiltig feed")
+    root = ET.fromstring(data)
+    name = ""
+    for ch in root.iter():
+        if ln(ch) in ("channel", "feed"):
+            for t in ch:
+                if ln(t) == "title":
+                    name = strip_html(t.text)
+                    break
+            break
+    items = []
+    for it in root.iter():
+        if ln(it) not in ("item", "entry"):
+            continue
+        d = {"title": "", "link": "", "summary": "", "ts": 0, "image": ""}
+        html_body = ""
+        for ch in it:
+            k = ln(ch)
+            if k == "title":
+                d["title"] = strip_html(ch.text)
+            elif k == "link":
+                href = ch.get("href")
+                if href:
+                    if ch.get("rel") in (None, "alternate") and not d["link"]:
+                        d["link"] = href
+                elif ch.text and not d["link"]:
+                    d["link"] = ch.text.strip()
+            elif k in ("description", "summary", "encoded"):
+                html_body = html_body or (ch.text or "")
+            elif k == "content":
+                if ch.get("url"):
+                    if not d["image"] and (ch.get("medium") == "image" or str(ch.get("type", "")).startswith("image") or not ch.get("type")):
+                        d["image"] = ch.get("url")
+                else:
+                    html_body = html_body or (ch.text or "")
+            elif k in ("pubDate", "published", "updated", "date"):
+                d["ts"] = d["ts"] or ts_any(ch.text)
+            elif k == "enclosure" and str(ch.get("type", "")).startswith("image"):
+                d["image"] = d["image"] or ch.get("url", "")
+            elif k == "thumbnail" and ch.get("url"):
+                d["image"] = d["image"] or ch.get("url")
+        if not d["image"]:
+            m = re.search(r'<img[^>]+src=["\']([^"\']+)', html_body or "")
+            if m:
+                d["image"] = htmllib.unescape(m.group(1))
+        d["summary"] = strip_html(html_body)[:240]
+        d["source"] = name or re.sub(r"^https?://(www\.)?", "", url).split("/")[0]
+        if d["title"]:
+            items.append(d)
+    return name, items
+
+
+RSS_CACHE = {}
+
+
+async def fetch_feed(url, ttl=600):
+    c = RSS_CACHE.get(url)
+    if c and time.time() - c[0] < ttl:
+        return c[1], c[2]
+    url2 = re.sub(r"^feed://", "https://", url.strip(), flags=re.I)
+    async with ClientSession(timeout=ClientTimeout(total=15), headers={"User-Agent": "Mozilla/5.0 Familjetavlan"}) as ses:
+        async with ses.get(url2, allow_redirects=True) as r:
+            if r.status != 200:
+                raise RuntimeError(f"HTTP {r.status}")
+            data = await r.read()
+    name, items = parse_feed(data, url2)
+    RSS_CACHE[url] = (time.time(), name, items)
+    return name, items
+
+
+async def collect_feeds(urls):
+    urls = [u.strip() for u in urls if u and u.strip()][:12]
+    res = await asyncio.gather(*[fetch_feed(u) for u in urls], return_exceptions=True)
+    items, errors = [], []
+    for u, r in zip(urls, res):
+        if isinstance(r, Exception):
+            errors.append({"url": u, "error": str(r)[:120]})
+        else:
+            items.extend(r[1])
+    items.sort(key=lambda x: x["ts"], reverse=True)
+    return items[:80], errors
+
+
+def widget(wid, typ=None):
+    for w in S["settings"].get("widgets", []) or []:
+        if w.get("id") == wid and (typ is None or w.get("type") == typ):
+            return w
+    return None
+
+
+async def rss_widget(req):
+    w = widget(req.match_info["wid"], "rss")
+    if not w:
+        raise web.HTTPNotFound()
+    items, errors = await collect_feeds(w.get("urls", []))
+    return web.json_response({"items": items, "errors": errors})
+
+
+async def rss_test(req):
+    b = await req.json()
+    items, errors = await collect_feeds(b.get("urls", []))
+    return web.json_response({"items": items[:5], "errors": errors, "count": len(items)})
+
+
+# ---- XMLTV ----
+TV_CACHE = {}
+TV_CH = {}
+
+
+def xmltv_time(sv):
+    sv = (sv or "").strip()
+    d = datetime.strptime(sv[:14], "%Y%m%d%H%M%S")
+    rest = sv[14:].strip()
+    tz = timezone.utc
+    m = re.match(r"^([+-])(\d{2}):?(\d{2})$", rest)
+    if m:
+        off = timedelta(hours=int(m.group(2)), minutes=int(m.group(3)))
+        tz = timezone(off if m.group(1) == "+" else -off)
+    return d.replace(tzinfo=tz).astimezone(LOCAL)
+
+
+def parse_xmltv(data, wanted, t_from, t_to):
+    src = gzip.GzipFile(fileobj=io.BytesIO(data)) if data[:2] == b"\x1f\x8b" else io.BytesIO(data)
+    chans, progs = {}, {}
+    for _, el in ET.iterparse(src, events=("end",)):
+        if el.tag == "channel":
+            cid = el.get("id")
+            icon = el.find("icon")
+            chans[cid] = {"id": cid, "name": (el.findtext("display-name") or cid).strip(), "icon": icon.get("src") if icon is not None else ""}
+            el.clear()
+        elif el.tag == "programme":
+            cid = el.get("channel")
+            if cid in wanted:
+                try:
+                    st, en = xmltv_time(el.get("start")), xmltv_time(el.get("stop") or el.get("start"))
+                    if en >= t_from and st <= t_to:
+                        cat = el.findtext("category") or ""
+                        progs.setdefault(cid, []).append({
+                            "s": st.strftime("%Y-%m-%dT%H:%M"), "e": en.strftime("%Y-%m-%dT%H:%M"),
+                            "t": (el.findtext("title") or "").strip(), "d": (el.findtext("desc") or "").strip()[:200], "c": cat.strip()})
+                except Exception:
+                    pass
+            el.clear()
+    return chans, progs
+
+
+async def xmltv_load(url, wanted):
+    key = (url, tuple(sorted(wanted)))
+    c = TV_CACHE.get(key)
+    if c and time.time() - c[0] < 1800:
+        return c[1]
+    async with ClientSession(timeout=ClientTimeout(total=120), headers={"User-Agent": "Familjetavlan/1.0"}) as ses:
+        async with ses.get(url, allow_redirects=True) as r:
+            if r.status != 200:
+                raise RuntimeError(f"HTTP {r.status}")
+            if int(r.headers.get("Content-Length", "0") or 0) > 200 * 1024 * 1024:
+                raise RuntimeError("filen är för stor")
+            data = await r.read()
+    t0 = now()
+    chans, progs = await asyncio.get_event_loop().run_in_executor(None, parse_xmltv, data, set(wanted), t0 - timedelta(hours=6), t0 + timedelta(hours=40))
+    TV_CH[url] = (time.time(), sorted(chans.values(), key=lambda x: x["name"].lower()))
+    res = (chans, progs)
+    TV_CACHE[key] = (time.time(), res)
+    return res
+
+
+async def tv_widget(req):
+    w = widget(req.match_info["wid"], "tv")
+    if not w:
+        raise web.HTTPNotFound()
+    url = (w.get("url") or "").strip()
+    wanted = [c for c in (w.get("channels") or []) if c]
+    if not url or not wanted:
+        return web.json_response({"error": "välj adress och kanaler i kortets inställningar", "channels": []})
+    try:
+        chans, progs = await xmltv_load(url, wanted)
+    except Exception as e:
+        return web.json_response({"error": str(e)[:160], "channels": []})
+    out = []
+    for cid in wanted:
+        ps = sorted(progs.get(cid, []), key=lambda x: x["s"])
+        out.append({"id": cid, "name": (chans.get(cid) or {}).get("name", cid), "icon": (chans.get(cid) or {}).get("icon", ""), "programs": ps})
+    return web.json_response({"channels": out, "now": now().strftime("%Y-%m-%dT%H:%M")})
+
+
+async def tv_channels(req):
+    url = (req.query.get("url") or "").strip()
+    if not url.startswith("http"):
+        raise web.HTTPBadRequest(text="ogiltig adress")
+    c = TV_CH.get(url)
+    if not c or time.time() - c[0] > 6 * 3600:
+        try:
+            await xmltv_load(url, [])
+        except Exception as e:
+            return web.json_response({"error": str(e)[:160], "channels": []})
+        c = TV_CH.get(url)
+    return web.json_response({"channels": c[1] if c else []})
+
+
+# ---- Day info (namnsdag, helgdag) ----
+DAYINFO = {}
+
+
+async def dayinfo(req):
+    d = req.query.get("date") or today().isoformat()
+    try:
+        dd = date.fromisoformat(d)
+    except ValueError:
+        raise web.HTTPBadRequest(text="datum")
+    if d in DAYINFO:
+        return web.json_response(DAYINFO[d])
+    out = {"date": d, "namnsdag": [], "helgdag": "", "flaggdag": "", "vecka": dd.isocalendar()[1]}
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=10)) as ses:
+            async with ses.get(f"https://sholiday.faboul.se/dagar/v2.1/{dd.year}/{dd.month}/{dd.day}") as r:
+                j = await r.json(content_type=None)
+        x = (j.get("dagar") or [{}])[0]
+        out["namnsdag"] = x.get("namnsdag") or []
+        out["helgdag"] = x.get("helgdag") or ""
+        out["flaggdag"] = x.get("flaggdag") or ""
+        out["rod"] = (x.get("röd dag") or "") == "Ja"
+        DAYINFO[d] = out
+        if len(DAYINFO) > 20:
+            DAYINFO.pop(next(iter(DAYINFO)))
+    except Exception as e:
+        out["error"] = str(e)[:100]
+    return web.json_response(out)
+
+
 async def on_start(app):
     load_state()
     load_ics_cache()
@@ -1522,6 +1927,7 @@ def make_app():
     r.add_post("/api/shopping/bulk", shopping_bulk)
     r.add_post("/api/shopping/clear_done", shopping_clear)
     r.add_get("/api/chores/day", chore_day)
+    r.add_get("/api/chores/week", chore_week)
     r.add_post("/api/chores/{id}/done", chore_done)
     r.add_post("/api/chores/{id}/undo", chore_undo)
     r.add_post("/api/rewards/{id}/redeem", reward_redeem)
@@ -1535,6 +1941,11 @@ def make_app():
     r.add_get("/api/calendar", calendar_range)
     r.add_post("/api/calendars/sync", calendars_sync)
     r.add_get("/api/weather", weather)
+    r.add_get("/api/rss/{wid}", rss_widget)
+    r.add_post("/api/rss_test", rss_test)
+    r.add_get("/api/tv/channels", tv_channels)
+    r.add_get("/api/tv/{wid}", tv_widget)
+    r.add_get("/api/dayinfo", dayinfo)
     r.add_get("/api/ha/entities", ha_entities)
     r.add_get("/api/ha/states", ha_states)
     r.add_post("/api/ha/toggle", ha_toggle_h)

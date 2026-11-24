@@ -39,6 +39,17 @@ Allt synkas live mellan alla skärmar och telefoner.
 | `publish_sensors` | Skapar sensorer i HA (standard på). |
 | `timezone` | Tomt = HA:s tidszon. |
 
+## Sysslor – tid, intervall och schema (1.1)
+
+- **Klockslag**: skriv t.ex. `08:00, 18:00` – samma syssla flera gånger per dag, varje tillfälle kvitteras för sig. "Tar (min)" styr blockets längd i schemat.
+- **Intervall efter utförd** (t.ex. städa toa var 7:e dag): görs den i förväg räknas nästa datum från kvitteringen. Görs den inte i tid ligger den kvar som *försenad* tills du kvitterar, då flyttas den fram. Enhet: minuter, timmar, dagar, veckor, månader. "Fast schema" = gamla var-N:e-dag.
+- **Schema**: Sysslor → fliken *Schema* visar veckodagar lodrätt och klockslag vågrätt som block (färg = person, röd kant = försenad). Finns även som hemkort.
+
+## Kort på hemskärmen (1.1)
+
+Inställningar → Kort på tavlan → *Lägg till kort*. Du kan ha flera av varje typ:
+nyhetsflöde (RSS, flera adresser per kort), TV-tablå (XMLTV-adress, välj kanaler; nu & nästa eller ikväll), anteckning, fotoram, timer, världsklockor, webbsida, Home Assistant-kort och "Dagen idag" (helgdag, flaggdag, namnsdag).
+
 ## Sensorer & händelser i Home Assistant
 - `sensor.familjetavla_inkopslista` (antal + `items`)
 - `sensor.familjetavla_sysslor_kvar` (antal kvar idag + `chores`)

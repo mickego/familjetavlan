@@ -309,6 +309,20 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void openUrl(final String url) {
+            if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) return;
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                    } catch (Exception ignored) {
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void retry() {
             ui.post(new Runnable() {
                 @Override
