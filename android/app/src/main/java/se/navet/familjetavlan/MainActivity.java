@@ -56,6 +56,9 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#f5f1ea"));
         setContentView(web);
+        web.setFocusable(true);
+        web.setFocusableInTouchMode(true);
+        web.requestFocus();
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -273,6 +276,16 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean isTelevision() {
+        try {
+            android.app.UiModeManager um = (android.app.UiModeManager) getSystemService(UI_MODE_SERVICE);
+            if (um != null && um.getCurrentModeType() == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) return true;
+        } catch (Exception ignored) {
+        }
+        return !getPackageManager().hasSystemFeature("android.hardware.touchscreen")
+                || getPackageManager().hasSystemFeature("android.software.leanback");
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_MENU) {
@@ -285,7 +298,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         web.evaluateJavascript(
-                "(function(){var m=document.querySelector('#modal .ov');if(m){closeModal();return 1}return 0})()",
+                "(function(){if(window.ftBack&&window.ftBack())return 1;var m=document.querySelector('#modal .ov');if(m){closeModal();return 1}return 0})()",
                 new ValueCallback<String>() {
                     @Override
                     public void onReceiveValue(String v) {
@@ -298,6 +311,11 @@ public class MainActivity extends Activity {
 
     /** Anropas från webbsidan som window.FTApp.* */
     private class Bridge {
+        @JavascriptInterface
+        public boolean isTv() {
+            return isTelevision();
+        }
+
         @JavascriptInterface
         public void openSettings() {
             ui.post(new Runnable() {

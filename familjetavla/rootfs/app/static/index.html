@@ -207,6 +207,15 @@ body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .grid.home .card.hdrop{outline:2px solid var(--acc)}
 .grid.home .card.hbefore{box-shadow:0 -6px 0 var(--acc)}
 .grid.home .card.hafter{box-shadow:0 6px 0 var(--acc)}
+body.tv{padding:2.5vh 3vw;cursor:none}
+body.tv .homebar{display:none}
+body.tv .grid.home{column-width:23rem;column-gap:20px}
+body.tv .grid{grid-template-columns:repeat(auto-fill,minmax(23rem,1fr))}
+body.tv :focus{outline:4px solid var(--acc)!important;outline-offset:3px;border-radius:12px;box-shadow:0 0 0 7px rgba(255,122,69,.28);position:relative;z-index:3}
+body.tv .nav button{min-height:64px}
+body.tv .row.tap,body.tv .chip,body.tv .btn,body.tv .ib{min-height:48px}
+body.tv .gb,body.tv .gc{min-height:30px}
+body.tv .grid.home .card>h2[data-act=cardfold]::before{content:"";margin:0}
 </style>
 </head>
 <body>
@@ -245,6 +254,8 @@ let view = localStorage.ft_view || 'home';
 let me = localStorage.ft_me || '';
 const dev = k => localStorage.getItem(k);
 const setdev = (k, v) => (v === '' || v == null) ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+const IS_TV = dev('ft_tv') === '1' || (dev('ft_tv') !== '0' && (/[?&]tv=1/.test(location.search) || !!(window.FTApp && FTApp.isTv && (() => { try { return FTApp.isTv(); } catch (e) { return false; } })())));
+if (IS_TV) document.body.classList.add('tv');
 
 const S = () => ST.state;
 const people = () => S().people;
@@ -300,7 +311,7 @@ function inDark() {
 }
 function applyTheme() {
   document.body.classList.toggle('dark', inDark());
-  document.documentElement.style.fontSize = (16 * (+dev('ft_scale') || 1)) + 'px';
+  document.documentElement.style.fontSize = (16 * (+dev('ft_scale') || (IS_TV ? 1.3 : 1))) + 'px';
   const sl = $('#sleep'); if (sl) sl.classList.toggle('dim', inDark());
 }
 let sleeping = false, lastAct = Date.now(), photoIdx = 0, photoT = null, phA = true;
@@ -980,6 +991,7 @@ VIEWS.settings = () => {
   <div class="card"><h2>🏷️ Allmänt</h2><form data-submit="general">${inp('Namn på tavlan', 'title', st.title)}<div class="two">${inp('Latitud (väder)', 'lat', st.lat ?? '', 'number', 'step="any"')}${inp('Longitud', 'lon', st.lon ?? '', 'number', 'step="any"')}</div>${inp('Ort (visas)', 'city', st.city || '')}<div class="two">${inp('Värde per mynt', 'coinValue', st.coinValue, 'number', 'step="any" min="0"')}${inp('Valuta', 'currency', st.currency || 'kr')}</div><button class="btn">Spara</button></form></div>
   <div class="card"><h2>🖥️ Den här skärmen</h2><p class="muted sm">Gäller bara den här enheten.</p><form data-submit="device">
    ${sel('Tema', 'theme', [['auto', 'Automatiskt (mörkt på natten)'], ['light', 'Alltid ljust'], ['dark', 'Alltid mörkt']], dev('ft_theme') || 'auto')}
+   ${sel('TV-läge (styrning med fjärrkontroll)', 'tv', [['', 'Automatiskt'], ['1', 'På'], ['0', 'Av']], dev('ft_tv') || '')}
    ${inp('Textstorlek (1 = normal)', 'scale', dev('ft_scale') || 1, 'number', 'step="0.1" min="0.7" max="2"')}
    ${inp('Vilolägesskärm efter (minuter, tomt = standard, 0 = av)', 'sleep', dev('ft_sleep') ?? '', 'number', `min="0" placeholder="${st.sleepMinutes}"`)}
    ${sel('Klockstil i viloläge', 'face', [['', 'Standard'], ['digital', 'Digital'], ['minimal', 'Stor & enkel'], ['analog', 'Analog']], dev('ft_face') || '')}
@@ -997,7 +1009,7 @@ ACT.cardadd = el => setCards([...cardOrder(), el.dataset.k]);
 ACT.cardreset = () => { setdev('ft_cards', ''); render(true); };
 ACT.cardsdefault = async () => { await api('PUT', 'settings', { cards: cardOrder() }); toast('Sparat som standard'); };
 SUB.general = async d => { await api('PUT', 'settings', { title: d.title, lat: d.lat === '' ? null : +d.lat, lon: d.lon === '' ? null : +d.lon, city: d.city, coinValue: +d.coinValue || 0, currency: d.currency }); WX = null; loadWeather(); toast('Sparat'); };
-SUB.device = d => { setdev('ft_theme', d.theme === 'auto' ? '' : d.theme); setdev('ft_scale', +d.scale === 1 ? '' : d.scale); setdev('ft_sleep', d.sleep); setdev('ft_face', d.face); applyTheme(); toast('Sparat för den här skärmen'); render(true); };
+SUB.device = d => { setdev('ft_tv', d.tv); setdev('ft_theme', d.theme === 'auto' ? '' : d.theme); setdev('ft_scale', +d.scale === 1 ? '' : d.scale); setdev('ft_sleep', d.sleep); setdev('ft_face', d.face); applyTheme(); toast('Sparat för den här skärmen'); render(true); };
 SUB.sleepset = async d => { await api('PUT', 'settings', { sleepMinutes: +d.sleepMinutes || 0, photoSeconds: +d.photoSeconds || 12, darkFrom: d.darkFrom, darkTo: d.darkTo, clockFace: d.clockFace }); toast('Sparat'); };
 ACT.fullscreen = () => { const e = document.documentElement; (e.requestFullscreen || e.webkitRequestFullscreen || (() => toast('Helskärm stöds inte här'))).call(e); };
 ACT.sleepnow = () => goSleep();
@@ -1470,6 +1482,68 @@ ACT.homeedit = () => { homeEdit = !homeEdit; render(true); };
   };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
   document.addEventListener('touchmove', e => { if (HDRAG || (homeEdit && pend)) e.preventDefault(); }, { passive: false });
+})();
+/* ====== TV-läge: fjärrkontroll (D-pad), fokus och Tillbaka ====== */
+(function () {
+  if (!IS_TV) return;
+  const SEL = 'button,a[href],input:not([type=hidden]),select,textarea,[data-act],[data-change],[tabindex="0"]';
+  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(e).visibility !== 'hidden' && !e.disabled; };
+  const scope = () => ($('#modal .ov') || $('#modal').firstElementChild) ? $('#modal') : document;
+  const items = () => [...scope().querySelectorAll(SEL)].filter(e => e.getAttribute('data-act') !== 'closemodal' || e.tagName === 'BUTTON').filter(vis);
+  const prep = () => document.querySelectorAll('[data-act]:not(button):not(a):not(input),[data-change]:not(select):not(input)').forEach(e => { if (!e.hasAttribute('tabindex')) e.setAttribute('tabindex', '0'); });
+  const fkey = e => e ? [e.dataset.act || e.tagName, e.dataset.id || '', e.dataset.k || '', e.dataset.v || '', e.dataset.t || '', e.dataset.p || '', e.dataset.date || '', e.dataset.slot || '', e.name || ''].join('|') : '';
+  function focusEl(e) { if (!e) return; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' }); }
+  function nav(dir) {
+    const cur = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+    const all = items().filter(e => e !== cur);
+    if (!cur) { focusEl(all[0]); return; }
+    const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best = null, bs = 1e12;
+    for (const e of all) {
+      const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const dx = x - ax, dy = y - ay;
+      let ok, prim, sec;
+      if (dir === 'ArrowRight') { ok = r.left >= a.right - 4 || dx > a.width / 2; prim = Math.max(0, r.left - a.right); sec = Math.abs(dy); }
+      else if (dir === 'ArrowLeft') { ok = r.right <= a.left + 4 || dx < -a.width / 2; prim = Math.max(0, a.left - r.right); sec = Math.abs(dy); }
+      else if (dir === 'ArrowDown') { ok = r.top >= a.bottom - 4 || dy > a.height / 2; prim = Math.max(0, r.top - a.bottom); sec = Math.abs(dx); }
+      else { ok = r.bottom <= a.top + 4 || dy < -a.height / 2; prim = Math.max(0, a.top - r.bottom); sec = Math.abs(dx); }
+      if (!ok) continue;
+      const sc = prim + sec * 2.2;
+      if (sc < bs) { bs = sc; best = e; }
+    }
+    if (best) focusEl(best); else window.scrollBy(0, dir === 'ArrowDown' ? 160 : dir === 'ArrowUp' ? -160 : 0);
+  }
+  document.addEventListener('keydown', e => {
+    const t = e.target, tag = (t.tagName || '');
+    if (/^Arrow/.test(e.key)) {
+      if (tag === 'SELECT') return;
+      if ((tag === 'INPUT' || tag === 'TEXTAREA') && /Left|Right/.test(e.key) && !/^(checkbox|radio|button|submit|color|range)$/.test(t.type || '')) return;
+      if (tag === 'TEXTAREA' && /Up|Down/.test(e.key)) return;
+      e.preventDefault(); nav(e.key);
+    } else if (e.key === 'Enter' && t.hasAttribute && t.hasAttribute('data-act') && tag !== 'BUTTON' && tag !== 'A') { e.preventDefault(); t.click(); }
+    else if ((e.key === 'Enter' || e.key === ' ') && tag === 'INPUT' && /^(checkbox|radio)$/.test(t.type)) { e.preventDefault(); t.click(); }
+  }, true);
+  window.ftBack = () => {
+    if ($('#modal .ov')) { closeModal(); return true; }
+    if (typeof sleeping !== 'undefined' && sleeping) { wake(); return true; }
+    if (view !== 'home') { view = 'home'; localStorage.ft_view = view; render(true); return true; }
+    return false;
+  };
+  const _render = render;
+  render = function (force) {
+    const key = fkey(document.activeElement), inModal = !!$('#modal .ov');
+    _render(force);
+    prep();
+    setTimeout(() => {
+      prep();
+      const cur = document.activeElement;
+      if (cur && cur !== document.body && document.contains(cur) && vis(cur)) return;
+      const hit = key && items().find(e => fkey(e) === key);
+      focusEl(hit || items().find(e => e.closest('.nav') && e.classList.contains('on')) || items()[0]);
+    }, 30);
+  };
+  new MutationObserver(() => { prep(); const m = $('#modal'); if (m && m.firstElementChild && !m.contains(document.activeElement)) focusEl(items()[0]); }).observe($('#modal'), { childList: true });
+  setTimeout(() => { prep(); focusEl(items().find(e => e.closest('.nav') && e.classList.contains('on')) || items()[0]); }, 800);
 })();
 </script>
 </body>

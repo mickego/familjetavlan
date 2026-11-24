@@ -14,3 +14,6 @@
 
 ## 1.2.1
 - Hemskärmen: dra och släpp för att ordna om kort, samt fäll ihop/ut kort via rubriken.
+
+## 1.3.0
+- Google TV / Android TV: styrning med fjärrkontroll (piltangenter, OK, Tillbaka), tydlig fokusram, större text och bredare kort. Android-appen känner av TV automatiskt.

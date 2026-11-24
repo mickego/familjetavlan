@@ -91,6 +91,13 @@ rest_command:
     payload: '{"kind":"urgent","text":"{{ text }}","to":[]}'
 ```
 
+## Google TV / Android TV (1.3)
+Android-appen startar från TV:ns startskärm (med banner) och känner själv av att den körs på en TV. Då gäller:
+- **Fjärrkontroll:** piltangenterna flyttar markeringen mellan knappar och kort (en orange ram visar var du står), **OK** trycker, **Tillbaka** stänger rutor, väcker från viloläge och går sedan till Tavla innan appen stängs.
+- Större text och marginaler, och kort i bredare kolumner. Skärmen hålls tänd.
+- **Meny**-knappen öppnar appens inställningar (adress/PIN). Ange adressen första gången med en mus/tangentbord eller via en tangentbordsapp på TV:n.
+- Du kan tvinga läget av/på under Inställningar → Den här skärmen → TV-läge, och även prova det i en webbläsare med `?tv=1` efter adressen.
+
 ## Android-appen
 Hämta **Familjetavlan.apk** från GitHub → *Releases*, installera och ange `http://<HA-IP>:8765` (+ ev. extern adress och PIN).
 Fungerar på telefon, surfplatta och Google TV (öppna app-inställningar med *Meny*-knappen på fjärrkontrollen). Appen provar lokal adress först, sedan extern.
