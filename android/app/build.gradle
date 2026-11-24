@@ -2,6 +2,8 @@ plugins {
     id 'com.android.application'
 }
 
+def verCodeInt = Integer.parseInt((project.findProperty('verCode') ?: '1').toString())
+
 android {
     namespace 'se.navet.familjetavlan'
     compileSdk 34
@@ -10,8 +12,8 @@ android {
         applicationId 'se.navet.familjetavlan'
         minSdk 24
         targetSdk 34
-        versionCode (project.findProperty('verCode') ?: '1').toInteger()
-        versionName '1.0.' + (project.findProperty('verCode') ?: '1')
+        versionCode = verCodeInt
+        versionName = '1.0.' + verCodeInt
     }
 
     signingConfigs {
