@@ -1,0 +1,35 @@
+name: Familjetavlan
+version: "1.0.0"
+slug: familjetavlan
+description: Familjetavla med inköp, sysslor, kalender, måltider och mer – för väggskärm, telefon och Android-app
+url: https://github.com/mickego/ha-addons
+arch:
+  - aarch64
+  - amd64
+  - armv7
+init: false
+startup: application
+boot: auto
+homeassistant_api: true
+ingress: true
+ingress_port: 8765
+panel_icon: mdi:fridge-outline
+panel_title: Familjetavlan
+ports:
+  8765/tcp: 8765
+ports_description:
+  8765/tcp: "Direktåtkomst för Android-appen och väggskärmar (webbadress http://<HA-IP>:8765)"
+options:
+  pin: ""
+  notify_service: ""
+  repeat_minutes: 10
+  publish_sensors: true
+  timezone: ""
+  log_level: info
+schema:
+  pin: str?
+  notify_service: str?
+  repeat_minutes: int(1,240)
+  publish_sensors: bool
+  timezone: str?
+  log_level: list(debug|info|warning|error)

@@ -1,0 +1,20 @@
+configuration:
+  pin:
+    name: PIN code
+    description: Protects direct access (port 8765 / the Android app). Leave empty for no PIN. Access through the Home Assistant sidebar is always authenticated by HA.
+  notify_service:
+    name: Notify service for urgent messages
+    description: E.g. notify.mobile_app_annas_phone (separate several with commas). Urgent messages are sent as notifications and repeated until someone taps "Got it".
+  repeat_minutes:
+    name: Repeat notification every (minutes)
+    description: How often an unacknowledged urgent message is re-sent.
+  publish_sensors:
+    name: Create sensors in Home Assistant
+    description: Creates sensor.familjetavla_* (shopping, chores left, next event, coins, ...).
+  timezone:
+    name: Time zone
+    description: Leave empty to use the Home Assistant time zone.
+  log_level:
+    name: Log level
+network:
+  8765/tcp: Direct access (Android app / wall display)

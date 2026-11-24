@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ff7a45">
+<title>Familjetavlan</title>
+<style>
+:root{--bg:#f5f1ea;--card:#fff;--fg:#27221d;--muted:#8b8279;--line:#ebe4da;--acc:#ff7a45;--acc-s:#fff0e8;--ok:#2f9e7a;--ok-s:#e3f5ee;--danger:#e5484d;--danger-s:#fdebec;--r:20px;--sh:0 2px 10px rgba(70,45,20,.07)}
+body.dark{--bg:#121418;--card:#1c1f25;--fg:#ece9e4;--muted:#8d949e;--line:#2a2e36;--acc-s:#33241d;--ok-s:#17302a;--danger-s:#3a1f21;--sh:none}
+*{box-sizing:border-box}
+html{font-size:16px}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--fg);-webkit-tap-highlight-color:transparent;transition:background .4s}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+#app{display:flex;min-height:100vh}
+.nav{position:sticky;top:0;height:100vh;width:92px;flex:none;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:10px 6px;gap:4px;overflow-y:auto}
+.nav button{background:none;border:0;border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.72rem;color:var(--muted);position:relative}
+.nav button .i{font-size:1.5rem;line-height:1}
+.nav button.on{background:var(--acc-s);color:var(--acc);font-weight:600}
+.nav .badge{position:absolute;top:4px;right:14px;background:var(--danger);color:#fff;border-radius:10px;font-size:.65rem;padding:1px 5px}
+.nav .sp{flex:1}
+main{flex:1;min-width:0;padding:18px 22px 60px;max-width:1500px;margin:0 auto}
+@media(max-width:760px){
+ #app{flex-direction:column-reverse}
+ .nav{position:fixed;bottom:0;left:0;right:0;top:auto;height:64px;width:auto;flex-direction:row;border-right:0;border-top:1px solid var(--line);overflow-x:auto;overflow-y:hidden;padding:4px;z-index:20}
+ .nav button{min-width:66px;padding:6px 2px}
+ .nav .sp{display:none}
+ main{padding:14px 12px 90px}
+}
+h1{font-size:1.6rem;margin:0 0 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h2{font-size:1.1rem;margin:0 0 10px}
+h3{font-size:.95rem;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.muted{color:var(--muted)}
+.sm{font-size:.82rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:start}
+.card{background:var(--card);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);border:1px solid var(--line)}
+.card>h2{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.card>h2 .ttl{display:flex;gap:8px;align-items:center}
+.card.wide{grid-column:span 2}
+.grid.home{display:block;column-width:330px;column-gap:16px}
+.grid.home>.card{break-inside:avoid;margin-bottom:16px;display:inline-block;width:100%}
+.grid.home>.card.wide{column-span:none}
+@media(max-width:760px){.card.wide{grid-column:auto}.grid{grid-template-columns:1fr}}
+.row{display:flex;align-items:center;gap:10px;padding:9px 6px;border-radius:12px;min-height:44px}
+.row+.row{border-top:1px solid var(--line)}
+.row.tap{cursor:pointer}
+.row.tap:active{background:var(--acc-s)}
+.row .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.row.done .t{text-decoration:line-through;color:var(--muted)}
+.chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center;font-size:.9rem;color:#fff}
+.done .chk{background:var(--ok);border-color:var(--ok)}
+.em{font-size:1.3rem;flex:none}
+.coin{font-size:.78rem;background:var(--acc-s);color:var(--acc);border-radius:10px;padding:2px 8px;white-space:nowrap}
+.av{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;font-size:1.2rem;flex:none;color:#fff}
+.av.s{width:24px;height:24px;font-size:.85rem}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:.78rem;background:var(--line);color:var(--fg)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.btn{border:0;border-radius:14px;padding:10px 16px;background:var(--acc);color:#fff;font-weight:600}
+.btn.sec{background:var(--line);color:var(--fg)}
+.btn.ok{background:var(--ok)}
+.btn.danger{background:var(--danger-s);color:var(--danger)}
+.btn.sm{padding:6px 12px;font-size:.85rem;border-radius:10px}
+.btn.ghost{background:none;color:var(--muted)}
+.ib{background:none;border:0;font-size:1.15rem;padding:6px;border-radius:10px;color:var(--muted)}
+.ib:active{background:var(--line)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+.bar .grow{flex:1}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=url],input[type=password],input[type=search],input:not([type]),select,textarea{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;outline:0}
+input:focus,select:focus,textarea:focus{border-color:var(--acc)}
+textarea{min-height:90px;resize:vertical}
+input[type=color]{width:46px;height:40px;border:1.5px solid var(--line);border-radius:10px;padding:2px;background:var(--card)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+.fl{display:block;margin:0 0 12px}
+.fl>span{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+.fl.inl{display:flex;gap:8px;align-items:center}
+.fl.inl>span{margin:0}
+.fl.inl input{width:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font-size:.88rem;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.chip.on{background:var(--acc-s);border-color:var(--acc);color:var(--acc);font-weight:600}
+label.chip input{display:none}
+.empty{color:var(--muted);text-align:center;padding:18px 8px;font-size:.95rem}
+.sub{background:var(--bg);border-radius:12px;padding:10px;margin:0 0 12px}
+.hide{display:none!important}
+/* modal */
+#modal .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;display:flex;align-items:center;justify-content:center;padding:14px}
+#modal .md{background:var(--card);border-radius:24px;padding:20px;width:min(520px,100%);max-height:92vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#modal .md.wide{width:min(760px,100%)}
+#modal .md h2{font-size:1.25rem;margin-bottom:14px}
+.mdbar{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#222;color:#fff;border-radius:14px;padding:10px 18px;z-index:300;opacity:0;pointer-events:none;transition:opacity .3s}
+#toast.on{opacity:1}
+/* banner */
+.urgent{background:var(--danger);color:#fff;border-radius:var(--r);padding:16px 20px;margin:0 0 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;animation:pulse 2s infinite}
+.urgent .tx{flex:1;min-width:200px;font-size:1.25rem;font-weight:600}
+.urgent .btn{background:#fff;color:var(--danger)}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(229,72,77,.25)}}
+/* clock card */
+.clk{text-align:center}
+.clk-time{font-size:4.2rem;font-weight:300;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.clk-date{margin-top:6px;color:var(--muted);text-transform:capitalize}
+.wx{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px;flex-wrap:wrap}
+.wx .big{font-size:2.6rem}
+.wx .tmp{font-size:1.8rem;font-weight:600}
+.fc{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.fc div{text-align:center;font-size:.8rem;padding:6px 10px;background:var(--bg);border-radius:12px;min-width:58px}
+.fc b{display:block;font-size:1.2rem;font-weight:400}
+/* person blocks */
+.pblk{margin:0 0 6px}
+.pblk>.ph{display:flex;align-items:center;gap:8px;font-weight:600;margin:6px 0 2px}
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .hd{text-align:center;font-size:.78rem;color:var(--muted);padding:4px 0}
+.cal .d{background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:96px;padding:5px;cursor:pointer;overflow:hidden}
+.cal .d.o{opacity:.45}
+.cal .d.t{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.cal .d .n{font-size:.82rem;font-weight:600;margin-bottom:2px}
+.cal .ev{font-size:.7rem;border-radius:5px;padding:1px 4px;margin-top:2px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .more{font-size:.68rem;color:var(--muted)}
+@media(max-width:760px){.cal .d{min-height:62px;padding:3px}.cal .ev{font-size:.6rem}}
+.evr{display:flex;gap:10px;align-items:center;padding:8px 4px}
+.evr+.evr{border-top:1px solid var(--line)}
+.evr .tm{width:56px;font-size:.85rem;color:var(--muted);flex:none}
+.evr .bar2{width:5px;align-self:stretch;border-radius:3px;flex:none}
+.dayh{font-weight:600;margin:12px 0 2px;text-transform:capitalize}
+/* habits */
+.hbars{display:flex;gap:3px;align-items:flex-end;height:28px}
+.hbars i{display:block;width:10px;background:var(--line);border-radius:3px;min-height:3px}
+.hbars i.f{background:var(--ok)}
+.prog{height:8px;border-radius:5px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ok)}
+/* aisle */
+.aisle{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 0 2px}
+.qty{background:var(--line);border-radius:8px;padding:1px 7px;font-size:.8rem}
+/* sleep */
+#sleep{position:fixed;inset:0;z-index:200;background:#000;color:#fff;display:none;overflow:hidden}
+#sleep.on{display:block}
+#sleep .ph{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 2.5s}
+#sleep .ph.on{opacity:1}
+#sleep .shade{position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.65))}
+#sleep.nophoto{background:radial-gradient(circle at 30% 20%,#2b3a55,#0d1017 70%)}
+#sleep .si{position:absolute;left:5vw;bottom:6vh;right:5vw;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+#sleep .sc{font-size:min(16vw,11rem);font-weight:200;line-height:1;font-variant-numeric:tabular-nums}
+#sleep .sd{font-size:min(4vw,1.8rem);opacity:.85;text-transform:capitalize;margin-top:6px}
+#sleep .sw{text-align:right;font-size:min(5vw,2.2rem)}
+#sleep .sn{font-size:min(3vw,1.2rem);opacity:.8;margin-top:8px}
+#sleep.dim{filter:brightness(.28)}
+#sleep.dim .ph{display:none}
+#sleep.f-minimal .sc{font-weight:100;font-size:min(22vw,15rem)}
+#sleep.f-minimal .si{justify-content:center;text-align:center;bottom:30vh}
+#sleep.f-minimal .sw{display:none}
+#sleep.f-analog .si{align-items:center}
+#sleep svg{width:min(52vw,52vh);height:min(52vw,52vh)}
+.wheelw{display:flex;flex-direction:column;align-items:center;gap:12px}
+#wheel{max-width:100%;width:380px;height:auto}
+.hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px}
+.photos div{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--line)}
+.photos img{width:100%;height:100%;object-fit:cover}
+.photos button{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:50%;width:24px;height:24px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="sleep"></div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ====== Hjälpfunktioner ====== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAYS = ['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'];
+const MONTHS = ['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pdate = s => { const [a,b,c] = s.slice(0,10).split('-').map(Number); return new Date(a, b-1, c); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const mondayOf = d => addDays(d, -((d.getDay()+6)%7));
+function fmtDay(s) {
+  const k = s.slice(0,10), d = pdate(k), t = new Date();
+  if (k === ymd(t)) return 'Idag';
+  if (k === ymd(addDays(t,1))) return 'Imorgon';
+  return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0,3)}`;
+}
+const weekNo = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-n); const y0 = new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y0)/86400000+1)/7); };
+const WMO = {0:['☀️','Klart'],1:['🌤️','Mest klart'],2:['⛅','Växlande molnighet'],3:['☁️','Mulet'],45:['🌫️','Dimma'],48:['🌫️','Rimdimma'],51:['🌦️','Duggregn'],53:['🌦️','Duggregn'],55:['🌧️','Duggregn'],56:['🌧️','Underkylt regn'],57:['🌧️','Underkylt regn'],61:['🌧️','Lätt regn'],63:['🌧️','Regn'],65:['🌧️','Kraftigt regn'],66:['🌧️','Isregn'],67:['🌧️','Isregn'],71:['🌨️','Lätt snö'],73:['🌨️','Snöfall'],75:['❄️','Kraftigt snöfall'],77:['🌨️','Snökorn'],80:['🌦️','Skurar'],81:['🌧️','Skurar'],82:['⛈️','Kraftiga skurar'],85:['🌨️','Snöbyar'],86:['🌨️','Snöbyar'],95:['⛈️','Åska'],96:['⛈️','Åska'],99:['⛈️','Åska']};
+const wx = c => WMO[c] || ['🌡️',''];
+const PALETTE = ['#ff6b6b','#ff9f43','#f7c531','#2f9e7a','#27b3c7','#4f8cff','#8e6bff','#e263b9','#8a7968','#3b4a5a'];
+const EMOJIS = ['👩','👨','👧','👦','🧒','👵','👴','🧑','🐶','🐱','🐰','🦊'];
+const SUGGEST = [['🍽️','Duka av',2],['🧺','Hänga tvätt',3],['🗑️','Ta ut soporna',3],['🛏️','Bädda sängen',1],['🧹','Dammsuga',4],['🧽','Torka bänkar',2],['🐶','Rasta hunden',3],['🐱','Mata katten',1],['🪴','Vattna blommorna',1],['🍴','Tömma diskmaskinen',2],['🧸','Plocka undan leksaker',1],['🚿','Städa badrummet',5],['👕','Vika tvätt',2],['🛒','Handla mat',4],['🍳','Laga middag',5],['📦','Sortera återvinning',2],['🧼','Moppa golvet',4],['🪟','Putsa fönster',5],['🚗','Tvätta bilen',5],['🍞','Baka bröd',3],['🎒','Packa skolväskan',1],['🧦','Para ihop strumpor',1],['🗂️','Städa sitt rum',3],['🌱','Klippa gräset',6],['❄️','Skotta snö',6],['🔥','Hugga ved',4],['🧴','Fylla på tvål',1],['🐟','Mata fiskarna',1],['🪣','Rengöra kattlådan',3],['🛁','Byta sängkläder',4]];
+const ICON_FALLBACK = '🙂';
+
+let ST = null, EV = [], WX = null, HAS = [], CAL = [], pendingRender = false;
+let view = localStorage.ft_view || 'home';
+let me = localStorage.ft_me || '';
+const dev = k => localStorage.getItem(k);
+const setdev = (k, v) => (v === '' || v == null) ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+
+const S = () => ST.state;
+const people = () => S().people;
+const person = id => people().find(p => p.id === id);
+const chore = id => S().chores.find(c => c.id === id);
+const pcolor = id => (person(id) || {}).color || '#8a7968';
+const av = (p, cls = '') => p ? `<span class="av ${cls}" style="background:${esc(p.color)}" title="${esc(p.name)}">${esc(p.emoji || ICON_FALLBACK)}</span>` : '';
+const avId = (id, cls = '') => av(person(id), cls);
+
+async function api(method, path, body) {
+  const r = await fetch('api/' + path, { method, headers: body ? {'Content-Type': 'application/json'} : {}, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+  if (r.status === 401) { showPin(); throw new Error('pin'); }
+  if (!r.ok) { let t = ''; try { t = (await r.json()).error || ''; } catch (e) { try { t = await r.clone().text(); } catch (e2) {} } toast(t || ('Fel ' + r.status)); throw new Error(t || r.status); }
+  return r.json();
+}
+let toastT;
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
+
+/* ====== Modal ====== */
+function modal(html, wide) {
+  $('#modal').innerHTML = `<div class="ov" data-act="closemodal"><div class="md ${wide ? 'wide' : ''}">${html}</div></div>`;
+}
+function closeModal() { $('#modal').innerHTML = ''; }
+const inp = (l, n, v = '', t = 'text', x = '') => `<label class="fl"><span>${l}</span><input name="${n}" type="${t}" value="${esc(v)}" ${x}></label>`;
+const sel = (l, n, opts, v, x = '') => `<label class="fl"><span>${l}</span><select name="${n}" ${x}>${opts.map(([k, t]) => `<option value="${esc(k)}" ${String(k) === String(v ?? '') ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+const peopleChips = (name, sel_ = [], single = false) => people().map(p => `<label class="chip ${sel_.includes(p.id) ? 'on' : ''}"><input type="${single ? 'radio' : 'checkbox'}" name="${name}" value="${p.id}" ${sel_.includes(p.id) ? 'checked' : ''}>${av(p, 's')} ${esc(p.name)}</label>`).join('');
+function fd(form) {
+  const o = {};
+  for (const [k, v] of new FormData(form).entries()) {
+    if (k.endsWith('[]')) (o[k.slice(0, -2)] = o[k.slice(0, -2)] || []).push(v); else o[k] = v;
+  }
+  form.querySelectorAll('input[type=checkbox]:not([name$="[]"])').forEach(c => { o[c.name] = c.checked; });
+  return o;
+}
+function pickPerson(title, cb) {
+  if (!people().length) return toast('Lägg först till personer under Inställningar');
+  PICK = cb;
+  modal(`<h2>${esc(title)}</h2><div class="chips" style="gap:12px">${people().map(p => `<button class="chip" style="font-size:1.1rem;padding:10px 16px" data-act="picked" data-id="${p.id}">${av(p)} ${esc(p.name)}</button>`).join('')}</div>`);
+}
+let PICK = null;
+
+/* ====== Tema, klocka, viloläge ====== */
+function inDark() {
+  const t = dev('ft_theme') || 'auto';
+  if (t === 'dark') return true;
+  if (t === 'light') return false;
+  const st = ST ? S().settings : {};
+  const f = st.darkFrom || '22:00', to = st.darkTo || '06:00';
+  if (f === to) return false;
+  const n = new Date(), m = n.getHours() * 60 + n.getMinutes();
+  const a = +f.slice(0, 2) * 60 + +f.slice(3), b = +to.slice(0, 2) * 60 + +to.slice(3);
+  return a < b ? (m >= a && m < b) : (m >= a || m < b);
+}
+function applyTheme() {
+  document.body.classList.toggle('dark', inDark());
+  document.documentElement.style.fontSize = (16 * (+dev('ft_scale') || 1)) + 'px';
+  const sl = $('#sleep'); if (sl) sl.classList.toggle('dim', inDark());
+}
+let sleeping = false, lastAct = Date.now(), photoIdx = 0, photoT = null, phA = true;
+function wake() { sleeping = false; lastAct = Date.now(); $('#sleep').classList.remove('on'); clearInterval(photoT); }
+function goSleep() {
+  if (!ST || sleeping) return;
+  sleeping = true;
+  const st = S().settings, photos = ST.photos || [];
+  const face = dev('ft_face') || st.clockFace || 'digital';
+  const el = $('#sleep');
+  el.className = 'on f-' + face + (photos.length ? '' : ' nophoto') + (inDark() ? ' dim' : '');
+  el.innerHTML = `<div class="ph on" id="phA"></div><div class="ph" id="phB"></div><div class="shade"></div>
+   <div class="si"><div>${face === 'analog' ? '<div id="anl"></div>' : '<div class="sc" id="scT"></div>'}<div class="sd" id="scD"></div><div class="sn" id="scN"></div></div><div class="sw" id="scW"></div></div>`;
+  phA = true; photoIdx = Math.floor(Math.random() * Math.max(1, photos.length));
+  showPhoto();
+  clearInterval(photoT);
+  photoT = setInterval(showPhoto, Math.max(4, +st.photoSeconds || 12) * 1000);
+  updateClock();
+}
+function showPhoto() {
+  const photos = ST.photos || []; if (!photos.length) return;
+  const a = $('#phA'), b = $('#phB'); if (!a || !b) return;
+  const next = phA ? b : a, prev = phA ? a : b;
+  next.style.backgroundImage = `url("photos/${encodeURIComponent(photos[photoIdx % photos.length])}")`;
+  next.classList.add('on'); prev.classList.remove('on');
+  phA = !phA; photoIdx++;
+}
+function analogSvg(d) {
+  const s = d.getSeconds(), m = d.getMinutes() + s / 60, h = (d.getHours() % 12) + m / 60;
+  let t = '';
+  for (let i = 0; i < 60; i++) { const a = i * 6 * Math.PI / 180, big = i % 5 === 0, r1 = big ? 86 : 91, r2 = 96; t += `<line x1="${100 + r1 * Math.sin(a)}" y1="${100 - r1 * Math.cos(a)}" x2="${100 + r2 * Math.sin(a)}" y2="${100 - r2 * Math.cos(a)}" stroke="#fff" stroke-width="${big ? 2.5 : 1}" opacity="${big ? 1 : .5}"/>`; }
+  const hand = (deg, len, w, c) => `<line x1="100" y1="100" x2="${100 + len * Math.sin(deg * Math.PI / 180)}" y2="${100 - len * Math.cos(deg * Math.PI / 180)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 200 200">${t}${hand(h * 30, 50, 5, '#fff')}${hand(m * 6, 75, 3.5, '#fff')}${hand(s * 6, 82, 1.5, '#ff7a45')}<circle cx="100" cy="100" r="4" fill="#ff7a45"/></svg>`;
+}
+function updateClock() {
+  const d = new Date(), hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const ds = `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  document.querySelectorAll('.clk-time').forEach(e => e.textContent = hm);
+  document.querySelectorAll('.clk-date').forEach(e => e.textContent = `${ds} · vecka ${weekNo(d)}`);
+  if (sleeping) {
+    const t = $('#scT'); if (t) t.textContent = hm;
+    const a = $('#anl'); if (a) a.innerHTML = analogSvg(d);
+    const dd = $('#scD'); if (dd) dd.textContent = ds;
+    const w = $('#scW');
+    if (w && WX && WX.current) { const [ic, tx] = wx(WX.current.weather_code); w.innerHTML = `${ic} ${Math.round(WX.current.temperature_2m)}°<div style="font-size:.5em;opacity:.8">${esc(tx)}</div>`; }
+    const n = $('#scN');
+    if (n) { const nx = EV.find(e => (e.allDay ? e.start.slice(0,10) >= ymd(d) : e.start >= `${ymd(d)}T${hm}`)); n.textContent = nx ? `${nx.allDay ? fmtDay(nx.start) : fmtDay(nx.start) + ' ' + nx.start.slice(11)} · ${nx.title}` : ''; }
+  }
+}
+let lastDay = ymd(new Date()), lastTheme = 0;
+setInterval(() => {
+  if (!ST) return;
+  updateClock();
+  const m = dev('ft_sleep') !== null && dev('ft_sleep') !== '' ? +dev('ft_sleep') : +S().settings.sleepMinutes || 0;
+  if (!sleeping && m > 0 && Date.now() - lastAct > m * 60000) goSleep();
+  if (Date.now() - lastTheme > 30000) { lastTheme = Date.now(); applyTheme(); }
+  if (ymd(new Date()) !== lastDay) { lastDay = ymd(new Date()); load(); }
+}, 1000);
+['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(e => addEventListener(e, () => { lastAct = Date.now(); if (sleeping) wake(); }, { passive: true }));
+
+/* ====== Data ====== */
+let loading = false;
+async function load() {
+  if (loading) return; loading = true;
+  try {
+    ST = await api('GET', 'state');
+    const t = new Date();
+    EV = await api('GET', `calendar?from=${ymd(t)}&to=${ymd(addDays(t, 14))}`);
+    applyTheme();
+    if (!WX && !wxT) loadWeather();
+    if (S().settings.haEntities.length) loadHA();
+    if (document.querySelector('#pin')) document.querySelector('#pin').remove();
+    render();
+    if (sleeping && urgentList().length) wake();
+  } catch (e) { if (e.message !== 'pin') console.error(e); }
+  loading = false;
+}
+let wxT = null;
+async function loadWeather() {
+  try { const r = await fetch('api/weather', { cache: 'no-store' }); if (r.ok) { WX = await r.json(); if (WX.error) WX = null; else render(); } } catch (e) {}
+  clearTimeout(wxT); wxT = setTimeout(loadWeather, 900000);
+}
+async function loadHA() { try { const ids = S().settings.haEntities.join(','); HAS = await api('GET', 'ha/states?ids=' + encodeURIComponent(ids)); if (view === 'home' || view === 'extra') render(); } catch (e) {} }
+setInterval(() => { if (ST && S().settings.haEntities.length && !sleeping && (view === 'home' || view === 'extra')) loadHA(); }, 15000);
+
+function connectSSE() {
+  let es;
+  try { es = new EventSource('api/events'); } catch (e) { return; }
+  es.onmessage = m => { try { const v = JSON.parse(m.data).ver; if (!ST || v !== ST.ver) load(); } catch (e) {} };
+  es.onerror = () => { es.close(); setTimeout(connectSSE, 5000); };
+}
+setInterval(async () => { if (!ST) return; try { const h = await (await fetch('api/health', { cache: 'no-store' })).json(); if (h.ver !== ST.ver) load(); } catch (e) {} }, 20000);
+
+function showPin() {
+  if ($('#pin')) return;
+  const d = document.createElement('div'); d.id = 'pin';
+  d.innerHTML = `<div class="ov" style="position:fixed;inset:0;background:var(--bg);z-index:500;display:flex;align-items:center;justify-content:center"><form class="card" style="width:min(340px,92vw);text-align:center" data-submit="login"><div style="font-size:3rem">🏠</div><h2>Familjetavlan</h2><p class="muted">Ange PIN-kod</p><input name="pin" type="password" inputmode="numeric" autofocus autocomplete="current-password" style="text-align:center;font-size:1.5rem"><br><br><button class="btn" style="width:100%">Öppna</button></form></div>`;
+  document.body.appendChild(d);
+}
+
+/* ====== Meddelanden (brådskande) ====== */
+function acked(m) { const a = (m.ack || []).map(x => x.by); return (m.to && m.to.length) ? m.to.every(t => a.includes(t)) : a.length > 0; }
+const urgentList = () => ST ? S().messages.filter(m => m.kind === 'urgent' && !acked(m)) : [];
+function banner() {
+  return urgentList().map(m => {
+    const from = person(m.from);
+    const got = (m.ack || []).map(x => x.by);
+    let btns;
+    if (me && (!m.to || !m.to.length || m.to.includes(me))) btns = `<button class="btn" data-act="ack" data-id="${m.id}" data-by="${me}">Uppfattat ✓</button>`;
+    else if (m.to && m.to.length) btns = m.to.filter(t => !got.includes(t)).map(t => `<button class="btn" data-act="ack" data-id="${m.id}" data-by="${t}">${esc((person(t) || {}).name || '?')} – uppfattat ✓</button>`).join('');
+    else btns = `<button class="btn" data-act="ack" data-id="${m.id}" data-by="anon">Uppfattat ✓</button>`;
+    return `<div class="urgent"><span style="font-size:2rem">⚠️</span><div class="tx">${esc(m.text)}${from ? `<div class="sm" style="opacity:.85;font-weight:400">Från ${esc(from.name)}</div>` : ''}</div>${btns}</div>`;
+  }).join('');
+}
+
+/* ====== Navigation + rendering ====== */
+const NAV = [['home', '🏠', 'Tavla'], ['shop', '🛒', 'Inköp'], ['chores', '✅', 'Sysslor'], ['cal', '📅', 'Kalender'], ['meals', '🍽️', 'Mat'], ['habits', '💪', 'Vanor'], ['msgs', '💬', 'Meddelanden'], ['lists', '📝', 'Listor'], ['extra', '🎡', 'Mer'], ['settings', '⚙️', 'Inställn.']];
+const VIEWS = {};
+function render(force) {
+  if (!ST) return;
+  const ae = document.activeElement;
+  let keep = null;
+  if (ae && ae.closest && ae.closest('#app') && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) {
+    if (!force && ae.value) { pendingRender = true; return; }
+    const f = ae.closest('form');
+    if (f && f.dataset.submit && ae.name) keep = `form[data-submit="${f.dataset.submit}"] [name="${ae.name}"]`;
+  }
+  pendingRender = false;
+  const sy = window.scrollY;
+  const u = urgentList().length;
+  const nav = `<nav class="nav">${NAV.map(([k, i, t]) => `<button class="${view === k ? 'on' : ''}" data-act="nav" data-v="${k}"><span class="i">${i}</span>${t}${k === 'msgs' && u ? `<span class="badge">${u}</span>` : ''}</button>`).join('')}<div class="sp"></div><button data-act="meMenu"><span class="i">${me && person(me) ? esc(person(me).emoji) : '👥'}</span>${me && person(me) ? esc(person(me).name) : 'Delad'}</button></nav>`;
+  $('#app').innerHTML = nav + `<main>${banner()}${(VIEWS[view] || VIEWS.home)()}</main>`;
+  window.scrollTo(0, sy);
+  if (keep && !force) { const n = document.querySelector(keep); if (n) n.focus(); }
+  updateClock();
+  const post = VIEWS[view + '_post']; if (post) post();
+}
+document.addEventListener('focusout', () => { setTimeout(() => { if (pendingRender && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) render(); }, 150); });
+
+/* ====== Händelser (delegering) ====== */
+const ACT = {}, SUB = {}, CHG = {};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const a = el.dataset.act;
+  if (a === 'closemodal' && e.target !== el) return;
+  if (ACT[a]) { try { const r = ACT[a](el, e); if (r && r.catch) r.catch(err => { if (err.message !== 'pin') console.error(err); }); } catch (err) { console.error(err); } }
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-submit]'); if (!f) return;
+  e.preventDefault();
+  const n = f.dataset.submit;
+  if (SUB[n]) { const r = SUB[n](fd(f), f); if (r && r.catch) r.catch(err => { if (err.message !== 'pin') console.error(err); }); }
+});
+document.addEventListener('change', e => { const f = e.target.closest('[data-change]'); if (f && CHG[f.dataset.change]) CHG[f.dataset.change](e.target, e); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal').innerHTML) closeModal(); });
+
+ACT.closemodal = () => closeModal();
+ACT.nav = el => { view = el.dataset.v; localStorage.ft_view = view; window.scrollTo(0, 0); render(true); };
+ACT.picked = el => { const cb = PICK; closeModal(); if (cb) cb(el.dataset.id); };
+ACT.meMenu = () => pickMe();
+function pickMe() {
+  modal(`<h2>Vem använder den här skärmen?</h2><p class="muted sm">Används för att kvittera meddelanden och ge mynt rätt person. Välj "Delad skärm" för en tavla på väggen.</p><div class="chips" style="gap:10px"><button class="chip ${!me ? 'on' : ''}" data-act="setme" data-id=""><span class="av" style="background:#8a7968">🏠</span> Delad skärm</button>${people().map(p => `<button class="chip ${me === p.id ? 'on' : ''}" data-act="setme" data-id="${p.id}">${av(p)} ${esc(p.name)}</button>`).join('')}</div>`);
+}
+ACT.setme = el => { me = el.dataset.id; setdev('ft_me', me); closeModal(); render(true); };
+ACT.ack = async el => { await api('POST', `messages/${el.dataset.id}/ack`, { by: el.dataset.by }); };
+SUB.login = async d => { await api('POST', 'login', { pin: d.pin }); load(); connectSSE(); };
+/* ====== TAVLA (hem) ====== */
+function cardOrder() {
+  try { const l = JSON.parse(dev('ft_cards') || 'null'); if (Array.isArray(l)) return l; } catch (e) {}
+  return S().settings.cards || [];
+}
+const evColor = e => e.person && person(e.person) ? person(e.person).color : (e.color || '#ff7a45');
+function evRow(e, showDay) {
+  const tm = e.allDay ? 'Heldag' : e.start.slice(11) + (e.end && e.end !== e.start ? '–' + e.end.slice(11) : '');
+  return `<div class="evr"><span class="bar2" style="background:${esc(evColor(e))}"></span><div class="tm">${showDay ? esc(fmtDay(e.start)) + '<br>' : ''}${tm}</div><div class="t" style="flex:1;min-width:0"><div>${esc(e.title)}</div>${e.place ? `<div class="muted sm">📍 ${esc(e.place)}</div>` : ''}</div>${e.person && person(e.person) ? avId(e.person, 's') : ''}</div>`;
+}
+function choreRow(inst, dateKey) {
+  const c = chore(inst.chore); if (!c) return '';
+  return `<div class="row tap chore ${inst.done ? 'done' : ''}" data-act="choretap" data-id="${c.id}" data-person="${inst.person || ''}" data-done="${inst.done ? 1 : 0}" data-any="${inst.anytime ? 1 : 0}" data-date="${dateKey}" data-by="${inst.by || ''}"><span class="chk">${inst.done ? '✓' : ''}</span><span class="em">${esc(c.emoji || '🧹')}</span><span class="t">${esc(c.title)}</span>${inst.anytime && inst.count ? `<span class="muted sm">×${inst.count}</span>` : ''}${c.coins ? `<span class="coin">+${c.coins} ⭐</span>` : ''}</div>`;
+}
+function choreBlocks(list, dateKey, showEmpty) {
+  const by = {};
+  list.forEach(i => { (by[i.anytime ? '_any' : (i.person || '')] = by[i.anytime ? '_any' : (i.person || '')] || []).push(i); });
+  let h = '';
+  const order = [...people().map(p => p.id), '', '_any'];
+  order.forEach(k => {
+    const l = by[k]; if (!l) return;
+    const head = k === '_any' ? `<span class="em">⏱️</span> När som helst` : k === '' ? `<span class="em">👪</span> Alla / valfri` : `${avId(k, 's')} ${esc(person(k).name)}`;
+    h += `<div class="pblk"><div class="ph">${head}</div>${l.map(i => choreRow(i, dateKey)).join('')}</div>`;
+  });
+  return h || (showEmpty ? '<div class="empty">Inga sysslor idag 🎉</div>' : '');
+}
+const CARDS = {
+  clock() {
+    let w = '';
+    if (WX && WX.current) {
+      const [ic, tx] = wx(WX.current.weather_code), d = WX.daily;
+      w = `<div class="wx"><span class="big">${ic}</span><div><div class="tmp">${Math.round(WX.current.temperature_2m)}°</div><div class="muted sm">${esc(tx)} · ${Math.round(WX.current.wind_speed_10m)} m/s</div></div></div>
+      <div class="fc">${d.time.slice(1, 5).map((t, i) => `<div>${DAYS[pdate(t).getDay()].slice(0, 3)}<b>${wx(d.weather_code[i + 1])[0]}</b>${Math.round(d.temperature_2m_max[i + 1])}°<span class="muted">/${Math.round(d.temperature_2m_min[i + 1])}°</span></div>`).join('')}</div>`;
+    }
+    return `<div class="card wide clk"><div class="clk-time"></div><div class="clk-date"></div>${w}</div>`;
+  },
+  chores() {
+    const t = ST.today;
+    return `<div class="card"><h2><span class="ttl">✅ Sysslor idag</span><button class="btn sm sec" data-act="whatnow">Vad nu?</button></h2>${choreBlocks(t.chores, t.date, true)}</div>`;
+  },
+  events() {
+    const ev = EV.slice(0, 40), byDay = {};
+    ev.forEach(e => { const d = e.start.slice(0, 10); (byDay[d] = byDay[d] || []).push(e); });
+    const days = Object.keys(byDay).slice(0, 6);
+    return `<div class="card"><h2><span class="ttl">📅 Kommande</span><button class="ib" data-act="newevent" title="Ny händelse">＋</button></h2>${days.length ? days.map(d => `<div class="dayh">${esc(fmtDay(d))}</div>${byDay[d].map(e => evRow(e)).join('')}`).join('') : '<div class="empty">Inget inplanerat närmaste tiden</div>'}</div>`;
+  },
+  shopping() {
+    const open = S().shopping.filter(i => !i.done);
+    const aisles = S().settings.aisles;
+    let h = '';
+    aisles.forEach(a => {
+      const l = open.filter(i => i.aisle === a); if (!l.length) return;
+      h += `<div class="aisle">${esc(a)}</div>` + l.map(i => `<div class="row tap" data-act="shoptoggle" data-id="${i.id}"><span class="chk"></span><span class="t">${esc(i.text)}</span>${i.n > 1 ? `<span class="qty">×${i.n}</span>` : ''}</div>`).join('');
+    });
+    return `<div class="card"><h2><span class="ttl">🛒 Inköp <span class="pill">${open.length}</span></span><button class="ib" data-act="nav" data-v="shop">Öppna ›</button></h2>${h || '<div class="empty">Listan är tom</div>'}</div>`;
+  },
+  meals() {
+    const t = new Date(), rows = [0, 1].map(n => { const k = ymd(addDays(t, n)), m = S().meals[k] || {}; return `<div class="row tap" data-act="mealedit" data-date="${k}"><div style="width:76px" class="muted sm">${n ? 'Imorgon' : 'Idag'}</div><div class="t">${m.lunch ? `<div class="sm muted">Lunch: ${esc(m.lunch)}</div>` : ''}${m.dinner ? esc(m.dinner) : '<span class="muted">Inte planerad</span>'}</div></div>`; });
+    return `<div class="card"><h2><span class="ttl">🍽️ Middag</span><button class="ib" data-act="nav" data-v="meals">Veckan ›</button></h2>${rows.join('')}</div>`;
+  },
+  coins() {
+    const cv = +S().settings.coinValue || 0, cur = S().settings.currency || 'kr';
+    return `<div class="card"><h2><span class="ttl">⭐ Mynt</span><button class="ib" data-act="nav" data-v="chores">Belöningar ›</button></h2>${people().filter(p => p.role !== 'adult' || +p.coins > 0 || true).map(p => `<div class="row">${av(p)}<div class="t"><b>${esc(p.name)}</b></div><div style="text-align:right"><b style="font-size:1.25rem">${+p.coins || 0} ⭐</b>${cv ? `<div class="muted sm">${((+p.coins || 0) * cv).toLocaleString('sv-SE')} ${esc(cur)}</div>` : ''}</div></div>`).join('') || '<div class="empty">Lägg till personer i Inställningar</div>'}</div>`;
+  },
+  habits() {
+    const k = ymd(new Date());
+    return `<div class="card"><h2><span class="ttl">💪 Vanor</span><button class="ib" data-act="nav" data-v="habits">Alla ›</button></h2>${S().habits.map(h => { const n = +((h.log || {})[k] || 0), tg = Math.max(1, +h.target || 1); return `<div class="row tap" data-act="habitinc" data-id="${h.id}" data-d="1"><span class="em">${esc(h.emoji || '💧')}</span><div class="t">${esc(h.title)}<div class="prog" style="margin-top:4px"><i style="width:${Math.min(100, n / tg * 100)}%"></i></div></div><b>${n}/${tg}</b>${h.person ? avId(h.person, 's') : ''}</div>`; }).join('') || '<div class="empty">Inga vanor än</div>'}</div>`;
+  },
+  countdown() {
+    const l = S().countdowns.map(c => ({ c, n: Math.round((pdate(c.date) - pdate(ymd(new Date()))) / 86400000) })).filter(x => x.n >= 0).sort((a, b) => a.n - b.n).slice(0, 5);
+    return `<div class="card"><h2><span class="ttl">⏳ Nedräkning</span><button class="ib" data-act="nav" data-v="extra">＋</button></h2>${l.map(x => `<div class="row"><span class="em">${esc(x.c.emoji || '🎉')}</span><div class="t">${esc(x.c.title)}</div><b style="font-size:1.3rem">${x.n === 0 ? 'Idag!' : x.n + ' d'}</b></div>`).join('') || '<div class="empty">Inga nedräkningar</div>'}</div>`;
+  },
+  ha() {
+    if (!S().settings.haEntities.length) return '';
+    return `<div class="card"><h2><span class="ttl">🏠 Hemmet</span><button class="ib" data-act="nav" data-v="extra">›</button></h2>${haRows()}</div>`;
+  },
+  lists() {
+    const ls = S().lists; if (!ls.length) return '';
+    return ls.slice(0, 4).map(l => `<div class="card"><h2><span class="ttl">📝 ${esc(l.title)}</span></h2>${(l.items || []).filter(i => !i.done).slice(0, 8).map(i => `<div class="row tap" data-act="listtoggle" data-id="${l.id}" data-item="${i.id}"><span class="chk"></span><span class="t">${esc(i.text)}</span></div>`).join('') || '<div class="empty">Tom</div>'}</div>`).join('');
+  },
+  numbers() {
+    const n = S().numbers; if (!n.length) return '';
+    return `<div class="card"><h2><span class="ttl">📞 Viktiga nummer</span></h2>${n.map(x => `<a class="row" style="text-decoration:none;color:inherit" href="tel:${esc(x.phone)}"><span class="t">${esc(x.title)}</span><b>${esc(x.phone)}</b></a>`).join('')}</div>`;
+  },
+  notes() {
+    const l = S().messages.filter(m => m.kind !== 'urgent').slice(-4).reverse();
+    if (!l.length) return '';
+    return `<div class="card"><h2><span class="ttl">💌 Lappar</span><button class="ib" data-act="nav" data-v="msgs">›</button></h2>${l.map(m => `<div class="row">${m.emoji ? `<span class="em">${esc(m.emoji)}</span>` : ''}<div class="t">${esc(m.text)}${person(m.from) ? `<div class="muted sm">– ${esc(person(m.from).name)}</div>` : ''}</div></div>`).join('')}</div>`;
+  },
+};
+function haRows() {
+  return HAS.map(e => { const dom = e.id.split('.')[0], tog = ['switch', 'light', 'input_boolean', 'scene', 'script', 'lock', 'cover', 'fan', 'automation', 'button', 'input_button'].includes(dom), on = ['on', 'unlocked', 'open'].includes(e.state);
+    return `<div class="row ${tog ? 'tap' : ''}" ${tog ? `data-act="hatoggle" data-id="${esc(e.id)}"` : ''}><span class="em">${on ? '🟢' : tog ? '⚪' : '📟'}</span><div class="t">${esc(e.name)}</div><b>${esc(e.state)}${e.unit ? ' ' + esc(e.unit) : ''}</b></div>`; }).join('') || '<div class="empty">Väljer entiteter under Mer</div>';
+}
+VIEWS.home = () => {
+  if (!people().length) return `<div class="card" style="max-width:560px;margin:40px auto;text-align:center"><div style="font-size:3.5rem">🏠</div><h2>Välkommen till Familjetavlan!</h2><p class="muted">Börja med att lägga till de som bor här – sedan kan du skapa sysslor, inköpslistor och kalendrar.</p><p><button class="btn" data-act="nav" data-v="settings">Lägg till familjemedlemmar</button></p></div>`;
+  const order = cardOrder();
+  return `<div class="grid home">${order.map(k => CARDS[k] ? CARDS[k]() : '').join('')}</div>`;
+};
+ACT.shoptoggle = async el => { const it = S().shopping.find(i => i.id === el.dataset.id); await api('PATCH', 'shopping/' + it.id, { done: !it.done }); };
+ACT.listtoggle = async el => { const l = S().lists.find(x => x.id === el.dataset.id); const items = l.items.map(i => i.id === el.dataset.item ? { ...i, done: !i.done } : i); await api('PATCH', 'lists/' + l.id, { items }); };
+ACT.habitinc = async el => { await api('POST', `habits/${el.dataset.id}/log`, { delta: +el.dataset.d, date: ST.today.date }); };
+ACT.hatoggle = async el => { await api('POST', 'ha/toggle', { entity_id: el.dataset.id }); toast('Skickat'); setTimeout(loadHA, 1200); };
+ACT.whatnow = () => {
+  const open = ST.today.chores.filter(i => !i.done).map(i => ({ t: chore(i.chore), i })).filter(x => x.t);
+  const any = S().chores.filter(c => (c.repeat || {}).type === 'anytime');
+  const pool = [...open.map(x => x.t), ...any];
+  const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  const s = SUGGEST[Math.floor(Math.random() * SUGGEST.length)];
+  modal(`<h2>Vad ska jag göra nu?</h2><div style="text-align:center;font-size:1.6rem;margin:16px 0">${pick ? `${esc(pick.emoji || '🧹')}<br><b>${esc(pick.title)}</b>` : `${s[0]}<br><b>${esc(s[1])}</b><div class="muted sm">(Förslag – inga sysslor kvar idag!)</div>`}</div><div class="mdbar"><button class="btn sec" data-act="whatnow">Ett annat förslag</button><button class="btn" data-act="closemodal">Okej!</button></div>`);
+};
+
+/* ====== Sysslor: tryck ====== */
+ACT.choretap = async el => {
+  const id = el.dataset.id, date = el.dataset.date, done = el.dataset.done === '1', any = el.dataset.any === '1';
+  if (done && !any) { await api('POST', `chores/${id}/undo`, { date, by: el.dataset.by || null }); return; }
+  const doIt = async by => { await api('POST', `chores/${id}/done`, { date, by }); const c = chore(id); if (c && c.coins) toast(`+${c.coins} ⭐ till ${(person(by) || {}).name || ''}`); };
+  const pre = el.dataset.person || me;
+  if (pre && person(pre)) return doIt(pre);
+  pickPerson('Vem gjorde det?', doIt);
+};
+
+/* ====== INKÖP ====== */
+let shopOpenDone = false;
+VIEWS.shop = () => {
+  const items = S().shopping, open = items.filter(i => !i.done), done = items.filter(i => i.done);
+  const hist = [...new Set(items.map(i => i.text))].slice(-40);
+  let h = '';
+  S().settings.aisles.forEach(a => {
+    const l = open.filter(i => i.aisle === a); if (!l.length) return;
+    h += `<div class="aisle">${esc(a)}</div>` + l.map(shopRow).join('');
+  });
+  const other = open.filter(i => !S().settings.aisles.includes(i.aisle));
+  if (other.length) h += `<div class="aisle">Övrigt</div>` + other.map(shopRow).join('');
+  return `<h1>🛒 Inköpslista <span class="pill">${open.length}</span></h1>
+  <div class="card" style="max-width:760px">
+   <form data-submit="shopadd" class="bar"><input class="grow" name="text" list="shophist" placeholder="Lägg till vara… (t.ex. 2 mjölk)" autocomplete="off" autocapitalize="sentences"><datalist id="shophist">${hist.map(t => `<option value="${esc(t)}">`).join('')}</datalist><button class="btn">Lägg till</button></form>
+   ${h || '<div class="empty">Listan är tom 🎉</div>'}
+   ${done.length ? `<h3>Klara (${done.length})</h3>${done.map(shopRow).join('')}<div class="mdbar"><button class="btn sec sm" data-act="shopclear">Rensa klara</button></div>` : ''}
+   <hr class="hr"><div class="bar"><button class="btn sec sm" data-act="shopbulk">📋 Klistra in flera</button><button class="btn sec sm" data-act="shopaisles">↕ Ordning i butiken</button></div>
+  </div>`;
+};
+function shopRow(i) {
+  return `<div class="row ${i.done ? 'done' : ''}"><div class="row tap" style="flex:1;border:0;padding:0" data-act="shoptoggle" data-id="${i.id}"><span class="chk">${i.done ? '✓' : ''}</span><span class="t">${esc(i.text)}</span>${i.n > 1 ? `<span class="qty">×${i.n}</span>` : ''}</div><button class="ib sm" data-act="shopedit" data-id="${i.id}" title="Ändra">✏️</button></div>`;
+}
+SUB.shopadd = async (d, f) => { const t = d.text.trim(); if (!t) return; f.reset(); await api('POST', 'shopping', { text: t }); };
+ACT.shopclear = () => api('POST', 'shopping/clear_done', {});
+ACT.shopbulk = () => modal(`<h2>Klistra in flera varor</h2><form data-submit="shopbulk"><textarea name="t" placeholder="En vara per rad" style="min-height:160px"></textarea><div class="mdbar"><button type="button" class="btn sec" data-act="closemodal">Avbryt</button><button class="btn">Lägg till</button></div></form>`);
+SUB.shopbulk = async d => { closeModal(); await api('POST', 'shopping/bulk', { items: d.t.split('\n').map(s => s.trim()).filter(Boolean) }); };
+ACT.shopedit = el => {
+  const i = S().shopping.find(x => x.id === el.dataset.id);
+  modal(`<h2>Ändra vara</h2><form data-submit="shopsave" data-id="${i.id}"><input type="hidden" name="id" value="${i.id}">${inp('Vara', 'text', i.text)}${inp('Antal', 'n', i.n, 'number', 'min="1"')}${sel('Avdelning', 'aisle', S().settings.aisles.map(a => [a, a]), i.aisle)}<div class="mdbar"><button type="button" class="btn danger" data-act="shopdel" data-id="${i.id}">Ta bort</button><button class="btn">Spara</button></div></form>`);
+};
+SUB.shopsave = async d => { closeModal(); await api('PATCH', 'shopping/' + d.id, { text: d.text, n: +d.n || 1, aisle: d.aisle }); };
+ACT.shopdel = async el => { closeModal(); await api('DELETE', 'shopping/' + el.dataset.id); };
+ACT.shopaisles = () => {
+  const a = S().settings.aisles;
+  modal(`<h2>Ordning i butiken</h2><p class="muted sm">Listan sorteras i den här ordningen så att du går ett varv i butiken.</p>${a.map((x, i) => `<div class="row"><span class="t">${esc(x)}</span><button class="ib" data-act="aislemove" data-i="${i}" data-d="-1">▲</button><button class="ib" data-act="aislemove" data-i="${i}" data-d="1">▼</button></div>`).join('')}<div class="mdbar"><button class="btn" data-act="closemodal">Klar</button></div>`);
+};
+ACT.aislemove = async el => {
+  const a = [...S().settings.aisles], i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= a.length) return;
+  [a[i], a[j]] = [a[j], a[i]]; await api('PUT', 'settings', { aisles: a }); ACT.shopaisles();
+};
+
+/* ====== SYSSLOR ====== */
+let choreDate = null, CHDAY = null;
+VIEWS.chores = () => {
+  const today = ST.today.date, dk = choreDate || today;
+  if (dk !== today && (!CHDAY || CHDAY.date !== dk || CHDAY.ver !== ST.ver)) { api('GET', 'chores/day?date=' + dk).then(d => { CHDAY = { ...d, ver: ST.ver }; render(true); }); }
+  const data = dk === today ? ST.today : (CHDAY && CHDAY.date === dk ? CHDAY : { chores: [] });
+  const cv = +S().settings.coinValue || 0, cur = S().settings.currency || 'kr';
+  const led = [...S().ledger].reverse().slice(0, 12);
+  return `<h1>✅ Sysslor & belöningar</h1>
+  <div class="grid">
+   <div class="card wide"><h2><span class="ttl">📆 ${esc(fmtDay(dk))}</span><span class="bar" style="margin:0"><button class="btn sec sm" data-act="chday" data-d="-1">‹</button><button class="btn sec sm" data-act="chday" data-d="0">Idag</button><button class="btn sec sm" data-act="chday" data-d="1">›</button></span></h2>${choreBlocks(data.chores, dk, true)}</div>
+   <div class="card"><h2><span class="ttl">🧹 Alla sysslor</span><button class="btn sm" data-act="choreedit" data-id="">＋ Ny</button></h2>${S().chores.map(c => `<div class="row tap" data-act="choreedit" data-id="${c.id}"><span class="em">${esc(c.emoji || '🧹')}</span><div class="t">${esc(c.title)}<div class="muted sm">${repeatText(c)}${(c.people || []).length ? ' · ' + c.people.map(p => (person(p) || {}).name).filter(Boolean).join(', ') : ''}</div></div>${c.coins ? `<span class="coin">${c.coins} ⭐</span>` : ''}${c.paused ? '<span class="pill">pausad</span>' : ''}</div>`).join('') || '<div class="empty">Inga sysslor än – skapa en!</div>'}</div>
+   <div class="card"><h2><span class="ttl">🎁 Belöningar</span><button class="btn sm" data-act="rewardedit" data-id="">＋ Ny</button></h2>${S().rewards.map(r => `<div class="row"><span class="em">${esc(r.emoji || '🎁')}</span><div class="t">${esc(r.title)}</div><span class="coin">${r.cost} ⭐</span><button class="btn sm ok" data-act="redeem" data-id="${r.id}">Lös in</button><button class="ib" data-act="rewardedit" data-id="${r.id}">✏️</button></div>`).join('') || '<div class="empty">Lägg till belöningar barnen kan spara till</div>'}
+     <hr class="hr"><h3>Mynt</h3>${people().map(p => `<div class="row">${av(p, 's')}<div class="t">${esc(p.name)}</div><b>${+p.coins || 0} ⭐</b>${cv ? `<span class="muted sm">${((+p.coins || 0) * cv).toLocaleString('sv-SE')} ${esc(cur)}</span>` : ''}<button class="btn sm sec" data-act="payout" data-id="${p.id}">Betala ut</button></div>`).join('')}</div>
+   <div class="card"><h2>🧾 Historik</h2>${led.map(l => `<div class="row"><span class="t sm">${esc((person(l.person) || {}).name || '')}: ${esc(l.reason)}</span><b style="color:${l.delta < 0 ? 'var(--danger)' : 'var(--ok)'}">${l.delta > 0 ? '+' : ''}${l.delta}</b></div>`).join('') || '<div class="empty">Ingen historik än</div>'}</div>
+  </div>`;
+};
+function repeatText(c) {
+  const r = c.repeat || { type: 'daily' }, t = r.type;
+  if (t === 'daily') return 'Varje dag';
+  if (t === 'weekly') return 'Varje ' + (r.days || []).map(d => DAYS[d].slice(0, 3)).join(', ');
+  if (t === 'monthly') return `Den ${r.day}:e varje månad`;
+  if (t === 'once') return 'Engång ' + (r.date || '');
+  if (t === 'interval') return `Var ${r.every}:e dag`;
+  return 'När som helst';
+}
+ACT.chday = el => { const d = +el.dataset.d, cur = pdate(choreDate || ST.today.date); choreDate = d === 0 ? null : ymd(addDays(cur, d)); if (choreDate === ST.today.date) choreDate = null; render(true); };
+ACT.choreedit = el => {
+  const c = el.dataset.id ? chore(el.dataset.id) : { emoji: '🧹', coins: 1, repeat: { type: 'daily' }, assign: 'anyone', people: [] };
+  const r = c.repeat || { type: 'daily' };
+  modal(`<h2>${c.id ? 'Ändra syssla' : 'Ny syssla'}</h2><form data-submit="chores"><input type="hidden" name="id" value="${c.id || ''}">
+   ${c.id ? '' : `<div class="chips" style="margin-bottom:12px">${SUGGEST.slice(0, 12).map(s => `<button type="button" class="chip" data-act="sugg" data-e="${s[0]}" data-t="${esc(s[1])}" data-c="${s[2]}">${s[0]} ${esc(s[1])}</button>`).join('')}</div>`}
+   <div class="two" style="grid-template-columns:90px 1fr">${inp('Ikon', 'emoji', c.emoji)}${inp('Namn', 'title', c.title || '', 'text', 'required')}</div>
+   ${inp('Mynt för att klara den', 'coins', c.coins || 0, 'number', 'min="0"')}
+   ${sel('Återkommer', 'rtype', [['daily', 'Varje dag'], ['weekly', 'Vissa veckodagar'], ['monthly', 'Viss dag i månaden'], ['interval', 'Var N:e dag'], ['once', 'Bara en gång'], ['anytime', 'När som helst (valfritt jobb)']], r.type, 'data-change="repeatToggle"')}
+   <div class="sub" data-for="weekly"><div class="chips">${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="chip ${(r.days || []).includes(d) ? 'on' : ''}"><input type="checkbox" name="days[]" value="${d}" ${(r.days || []).includes(d) ? 'checked' : ''}>${DAYS[d].slice(0, 3)}</label>`).join('')}</div></div>
+   <div class="sub" data-for="monthly">${inp('Dag i månaden', 'mday', r.day || 1, 'number', 'min="1" max="31"')}</div>
+   <div class="sub" data-for="interval"><div class="two">${inp('Var N:e dag', 'every', r.every || 2, 'number', 'min="1"')}${inp('Från och med', 'start', r.start || ymd(new Date()), 'date')}</div></div>
+   <div class="sub" data-for="once">${inp('Datum', 'odate', r.date || ymd(new Date()), 'date')}</div>
+   ${sel('Vem gör den?', 'assign', [['anyone', 'Vem som helst'], ['person', 'En bestämd person'], ['all', 'Alla valda (var och en)'], ['rotate-daily', 'Turas om – dag för dag'], ['rotate-weekly', 'Turas om – vecka för vecka']], c.assign || 'anyone')}
+   <div class="fl"><span>Personer</span><div class="chips">${peopleChips('people[]', c.people || [])}</div></div>
+   <label class="fl inl"><input type="checkbox" name="paused" ${c.paused ? 'checked' : ''}><span>Pausad</span></label>
+   <div class="mdbar">${c.id ? `<button type="button" class="btn danger" data-act="chdel" data-id="${c.id}">Ta bort</button>` : ''}<button type="button" class="btn sec" data-act="closemodal">Avbryt</button><button class="btn">Spara</button></div></form>`);
+  CHG.repeatToggle($('#modal select[name=rtype]'));
+};
+CHG.repeatToggle = s => { const v = s.value; s.closest('form').querySelectorAll('.sub[data-for]').forEach(e => e.classList.toggle('hide', e.dataset.for !== v)); };
+document.addEventListener('change', e => { if (e.target.closest('label.chip') && e.target.type === 'checkbox') e.target.closest('label.chip').classList.toggle('on', e.target.checked); if (e.target.type === 'radio' && e.target.closest('label.chip')) { e.target.closest('form').querySelectorAll(`input[name="${e.target.name}"]`).forEach(r => r.closest('label.chip').classList.toggle('on', r.checked)); } });
+ACT.sugg = el => { const f = el.closest('form'); f.querySelector('[name=emoji]').value = el.dataset.e; f.querySelector('[name=title]').value = el.dataset.t; f.querySelector('[name=coins]').value = el.dataset.c; };
+SUB.chores = async d => {
+  const r = { type: d.rtype };
+  if (d.rtype === 'weekly') r.days = (d.days || []).map(Number);
+  if (d.rtype === 'monthly') r.day = +d.mday || 1;
+  if (d.rtype === 'interval') { r.every = +d.every || 1; r.start = d.start; }
+  if (d.rtype === 'once') r.date = d.odate;
+  const body = { title: d.title, emoji: d.emoji || '🧹', coins: +d.coins || 0, repeat: r, assign: d.assign, people: d.people || [], paused: !!d.paused };
+  closeModal();
+  await (d.id ? api('PATCH', 'chores/' + d.id, body) : api('POST', 'chores', body));
+};
+ACT.chdel = async el => { if (!confirm('Ta bort syssla?')) return; closeModal(); await api('DELETE', 'chores/' + el.dataset.id); };
+ACT.rewardedit = el => {
+  const r = el.dataset.id ? S().rewards.find(x => x.id === el.dataset.id) : { emoji: '🎁', cost: 20 };
+  modal(`<h2>${r.id ? 'Ändra belöning' : 'Ny belöning'}</h2><form data-submit="rewards"><input type="hidden" name="id" value="${r.id || ''}"><div class="two" style="grid-template-columns:90px 1fr">${inp('Ikon', 'emoji', r.emoji)}${inp('Namn', 'title', r.title || '', 'text', 'required')}</div>${inp('Kostar (mynt)', 'cost', r.cost, 'number', 'min="1"')}<div class="mdbar">${r.id ? `<button type="button" class="btn danger" data-act="rwdel" data-id="${r.id}">Ta bort</button>` : ''}<button class="btn">Spara</button></div></form>`);
+};
+SUB.rewards = async d => { closeModal(); const b = { title: d.title, emoji: d.emoji, cost: +d.cost || 1 }; await (d.id ? api('PATCH', 'rewards/' + d.id, b) : api('POST', 'rewards', b)); };
+ACT.rwdel = async el => { closeModal(); await api('DELETE', 'rewards/' + el.dataset.id); };
+ACT.redeem = el => pickPerson('Vem löser in?', async pid => { await api('POST', `rewards/${el.dataset.id}/redeem`, { person: pid }); toast('Belöning inlöst 🎉'); });
+ACT.payout = el => {
+  const p = person(el.dataset.id), cv = +S().settings.coinValue || 0;
+  modal(`<h2>Betala ut till ${esc(p.name)}</h2><p class="muted">${+p.coins || 0} mynt ${cv ? `(${(p.coins * cv).toLocaleString('sv-SE')} ${esc(S().settings.currency)})` : ''}</p><form data-submit="payout"><input type="hidden" name="id" value="${p.id}">${inp('Antal mynt', 'coins', p.coins || 0, 'number', `min="1" max="${p.coins || 0}"`)}<div class="mdbar"><button class="btn">Betala ut</button></div></form>`);
+};
+SUB.payout = async d => { closeModal(); await api('POST', `people/${d.id}/payout`, { coins: +d.coins }); toast('Utbetalt'); };
+/* ====== KALENDER ====== */
+let calMode = localStorage.ft_calmode || 'month', calCur = new Date(), calKey = '', CALEV = [];
+function calRange() {
+  if (calMode === 'month') { const f = new Date(calCur.getFullYear(), calCur.getMonth(), 1), s = mondayOf(f), e = addDays(s, 41); return [s, e]; }
+  if (calMode === 'week') { const s = mondayOf(calCur); return [s, addDays(s, 6)]; }
+  const s = new Date(); return [s, addDays(s, 30)];
+}
+function evDays(ev) { let a = pdate(ev.start), b = pdate(ev.end.slice(0, 10)); if (ev.allDay && ev.end > ev.start) b = addDays(b, -1); if (b < a) b = a; const r = []; for (let d = a; d <= b && r.length < 60; d = addDays(d, 1)) r.push(ymd(d)); return r; }
+VIEWS.cal = () => {
+  const [s, e] = calRange(), key = ymd(s) + ymd(e) + ST.ver;
+  if (key !== calKey) { calKey = key; api('GET', `calendar?from=${ymd(s)}&to=${ymd(e)}`).then(d => { CALEV = d; render(true); }); }
+  const title = calMode === 'month' ? `${MONTHS[calCur.getMonth()]} ${calCur.getFullYear()}` : calMode === 'week' ? `Vecka ${weekNo(s)} · ${s.getFullYear()}` : 'Kommande 30 dagar';
+  const tabs = [['month', 'Månad'], ['week', 'Vecka'], ['agenda', 'Lista']].map(([k, t]) => `<button class="chip ${calMode === k ? 'on' : ''}" data-act="calmode" data-m="${k}">${t}</button>`).join('');
+  const legend = people().map(p => `<span class="pill" style="background:${esc(p.color)};color:#fff">${esc(p.name)}</span>`).join(' ');
+  let body = '';
+  const byDay = {};
+  CALEV.forEach(ev => evDays(ev).forEach(k => (byDay[k] = byDay[k] || []).push(ev)));
+  if (calMode === 'month') {
+    body = `<div class="cal">${['Mån', 'Tis', 'Ons', 'Tor', 'Fre', 'Lör', 'Sön'].map(d => `<div class="hd">${d}</div>`).join('')}`;
+    for (let d = s; d <= e; d = addDays(d, 1)) {
+      const k = ymd(d), l = byDay[k] || [];
+      body += `<div class="d ${d.getMonth() !== calCur.getMonth() ? 'o' : ''} ${k === ymd(new Date()) ? 't' : ''}" data-act="calday" data-d="${k}"><div class="n">${d.getDate()}</div>${l.slice(0, 3).map(ev => `<div class="ev" style="background:${esc(evColor(ev))}">${ev.allDay ? '' : ev.start.slice(11) + ' '}${esc(ev.title)}</div>`).join('')}${l.length > 3 ? `<div class="more">+${l.length - 3} till</div>` : ''}</div>`;
+    }
+    body += '</div>';
+  } else {
+    const days = calMode === 'week' ? Array.from({ length: 7 }, (_, i) => ymd(addDays(s, i))) : Object.keys(byDay).sort();
+    body = `<div class="card">${days.map(k => `<div class="dayh">${esc(fmtDay(k))} <button class="ib" data-act="newevent" data-d="${k}">＋</button></div>${(byDay[k] || []).map(ev => `<div data-act="evopen" data-id="${esc(ev.id)}" data-d="${k}" style="cursor:pointer">${evRow(ev)}</div>`).join('') || '<div class="muted sm" style="padding:4px">–</div>'}`).join('') || '<div class="empty">Inget inplanerat</div>'}</div>`;
+  }
+  return `<h1>📅 Kalender</h1><div class="bar"><button class="btn sec sm" data-act="calnav" data-d="-1">‹</button><b style="font-size:1.2rem;text-transform:capitalize;min-width:180px;text-align:center">${esc(title)}</b><button class="btn sec sm" data-act="calnav" data-d="1">›</button><button class="btn sec sm" data-act="calnav" data-d="0">Idag</button><span class="grow"></span><div class="chips">${tabs}</div><button class="btn sm" data-act="newevent">＋ Händelse</button></div><div class="bar sm">${legend}</div>${body}`;
+};
+ACT.calmode = el => { calMode = el.dataset.m; localStorage.ft_calmode = calMode; calKey = ''; render(true); };
+ACT.calnav = el => { const d = +el.dataset.d; if (!d) calCur = new Date(); else if (calMode === 'month') calCur = new Date(calCur.getFullYear(), calCur.getMonth() + d, 1); else calCur = addDays(calCur, 7 * d); calKey = ''; render(true); };
+ACT.calday = el => {
+  const k = el.dataset.d, l = CALEV.filter(ev => evDays(ev).includes(k));
+  modal(`<h2>${esc(fmtDay(k))}</h2>${l.map(ev => `<div data-act="evopen" data-id="${esc(ev.id)}" data-d="${k}" style="cursor:pointer">${evRow(ev)}</div>`).join('') || '<div class="empty">Inget den här dagen</div>'}<div class="mdbar"><button class="btn sec" data-act="closemodal">Stäng</button><button class="btn" data-act="newevent" data-d="${k}">＋ Ny händelse</button></div>`);
+};
+ACT.evopen = el => {
+  const ev = CALEV.concat(EV).find(x => x.id === el.dataset.id);
+  if (ev && ev.src) return ACT.newevent({ dataset: { id: ev.src } });
+  if (ev) modal(`<h2>${esc(ev.title)}</h2>${evRow(ev, true)}<p class="muted sm">Från en synkad kalender (skrivskyddad). Ändra den i originalkalendern.</p><div class="mdbar"><button class="btn" data-act="closemodal">Stäng</button></div>`);
+};
+ACT.newevent = el => {
+  const d = el && el.dataset || {};
+  const e = d.id ? S().events.find(x => x.id === d.id) : { date: d.d || ymd(new Date()), time: '', repeat: { type: 'none' } };
+  const r = e.repeat || { type: 'none' };
+  modal(`<h2>${e.id ? 'Ändra händelse' : 'Ny händelse'}</h2><form data-submit="events"><input type="hidden" name="id" value="${e.id || ''}">${inp('Rubrik', 'title', e.title || '', 'text', 'required')}
+   <div class="three">${inp('Datum', 'date', e.date, 'date', 'required')}${inp('Start (tom = heldag)', 'time', e.time || '', 'time')}${inp('Slut', 'endTime', e.endTime || '', 'time')}</div>
+   <div class="fl"><span>Vem</span><div class="chips"><label class="chip ${!e.person ? 'on' : ''}"><input type="radio" name="person" value="" ${!e.person ? 'checked' : ''}>Alla</label>${peopleChips('person', e.person ? [e.person] : [], true)}</div></div>
+   ${inp('Plats', 'place', e.place || '')}
+   <div class="two">${sel('Upprepas', 'rtype', [['none', 'Aldrig'], ['daily', 'Dagligen'], ['weekly', 'Veckovis'], ['monthly', 'Månadsvis'], ['yearly', 'Årligen']], r.type)}${inp('Var N:e', 'every', r.every || 1, 'number', 'min="1"')}</div>
+   ${inp('Upprepas till (valfritt)', 'until', r.until || '', 'date')}
+   <div class="mdbar">${e.id ? `<button type="button" class="btn danger" data-act="evdel" data-id="${e.id}">Ta bort</button>` : ''}<button type="button" class="btn sec" data-act="closemodal">Avbryt</button><button class="btn">Spara</button></div></form>`);
+};
+SUB.events = async d => {
+  const b = { title: d.title, date: d.date, time: d.time, endTime: d.endTime, person: d.person || '', place: d.place, repeat: { type: d.rtype, every: +d.every || 1, until: d.until } };
+  closeModal(); await (d.id ? api('PATCH', 'events/' + d.id, b) : api('POST', 'events', b));
+};
+ACT.evdel = async el => { if (!confirm('Ta bort händelsen (alla upprepningar)?')) return; closeModal(); await api('DELETE', 'events/' + el.dataset.id); };
+
+/* ====== MAT ====== */
+let mealWeek = mondayOf(new Date());
+VIEWS.meals = () => {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(mealWeek, i));
+  return `<h1>🍽️ Matplanering</h1><div class="bar"><button class="btn sec sm" data-act="mealnav" data-d="-1">‹</button><b>Vecka ${weekNo(mealWeek)}</b><button class="btn sec sm" data-act="mealnav" data-d="1">›</button><button class="btn sec sm" data-act="mealnav" data-d="0">Idag</button><span class="grow"></span><button class="btn sm" data-act="shopweek">🛒 Veckans ingredienser → inköp</button></div>
+  <div class="grid"><div class="card wide">${days.map(d => { const k = ymd(d), m = S().meals[k] || {}, r = m.recipe ? S().recipes.find(x => x.id === m.recipe) : null;
+    return `<div class="row tap" data-act="mealedit" data-date="${k}"><div style="width:96px" class="${k === ymd(new Date()) ? '' : 'muted'}"><b style="text-transform:capitalize">${DAYS[d.getDay()]}</b><div class="sm">${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}</div></div><div class="t">${m.lunch ? `<div class="sm muted">Lunch: ${esc(m.lunch)}</div>` : ''}${m.dinner ? `<b>${esc(m.dinner)}</b>` : '<span class="muted">+ Middag</span>'}${r ? ' <span class="pill">📖 recept</span>' : ''}${m.cook && person(m.cook) ? `<span class="muted sm"> · lagar: ${esc(person(m.cook).name)}</span>` : ''}</div></div>`; }).join('')}</div>
+  <div class="card wide"><h2><span class="ttl">📖 Receptbok</span><span><button class="btn sm sec" data-act="recipeimport">🔗 Importera från länk</button> <button class="btn sm" data-act="recipeedit" data-id="">＋ Nytt</button></span></h2>${S().recipes.map(r => `<div class="row tap" data-act="recipeview" data-id="${r.id}"><span class="em">📖</span><div class="t">${esc(r.title)}<div class="muted sm">${(r.ingredients || []).length} ingredienser${r.servings ? ' · ' + esc(r.servings) + ' port' : ''}</div></div></div>`).join('') || '<div class="empty">Importera recept från en webbadress eller skriv in egna</div>'}</div></div>`;
+};
+ACT.mealnav = el => { const d = +el.dataset.d; mealWeek = d ? addDays(mealWeek, 7 * d) : mondayOf(new Date()); render(true); };
+ACT.mealedit = el => {
+  const k = el.dataset.date, m = S().meals[k] || {};
+  modal(`<h2 style="text-transform:capitalize">${esc(fmtDay(k))}</h2><form data-submit="meal"><input type="hidden" name="date" value="${k}">${inp('Lunch', 'lunch', m.lunch || '')}${inp('Middag', 'dinner', m.dinner || '')}${sel('Recept', 'recipe', [['', '– inget recept –'], ...S().recipes.map(r => [r.id, r.title])], m.recipe || '')}
+   <div class="fl"><span>Vem lagar?</span><div class="chips"><label class="chip ${!m.cook ? 'on' : ''}"><input type="radio" name="cook" value="" ${!m.cook ? 'checked' : ''}>Ingen</label>${peopleChips('cook', m.cook ? [m.cook] : [], true)}</div></div>
+   <div class="mdbar"><button type="button" class="btn sec" data-act="mealshop" data-date="${k}">🛒 Ingredienser → inköp</button><button class="btn">Spara</button></div></form>`);
+};
+SUB.meal = async d => {
+  const r = d.recipe ? S().recipes.find(x => x.id === d.recipe) : null;
+  const dinner = d.dinner || (r ? r.title : '');
+  closeModal(); await api('PUT', 'meals/' + d.date, { lunch: d.lunch, dinner, recipe: d.recipe, cook: d.cook || '' });
+};
+ACT.mealshop = async el => { const k = el.dataset.date, f = el.closest('form'); if (f && f.recipe && f.recipe.value) await api('PUT', 'meals/' + k, { recipe: f.recipe.value }); const r = await api('POST', `meals/${k}/shop`, {}); toast(r.added ? `${r.added} varor lades på listan` : 'Inget recept valt för dagen'); };
+ACT.shopweek = async () => { let n = 0; for (let i = 0; i < 7; i++) { const k = ymd(addDays(mealWeek, i)); if ((S().meals[k] || {}).recipe) n += (await api('POST', `meals/${k}/shop`, {})).added; } toast(n ? `${n} varor lades på inköpslistan` : 'Inga recept planerade den här veckan'); };
+ACT.recipeimport = () => modal(`<h2>Importera recept</h2><form data-submit="recipeimp"><p class="muted sm">Klistra in adressen till ett recept (funkar med de flesta recept­sajter).</p>${inp('Webbadress', 'url', '', 'url', 'required placeholder="https://…"')}<div class="mdbar"><button class="btn">Importera</button></div></form>`);
+SUB.recipeimp = async d => { toast('Hämtar recept…'); const r = await api('POST', 'recipes/import', { url: d.url }); closeModal(); toast('Importerat: ' + r.title); };
+ACT.recipeview = el => {
+  const r = S().recipes.find(x => x.id === el.dataset.id);
+  modal(`<h2>${esc(r.title)}</h2>${r.image ? `<img src="${esc(r.image)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:16px;margin-bottom:10px" onerror="this.remove()">` : ''}${r.servings ? `<div class="muted sm">Portioner: ${esc(r.servings)}</div>` : ''}<h3>Ingredienser</h3>${(r.ingredients || []).map(i => `<div class="row tap" onclick="this.classList.toggle('done')"><span class="chk"></span><span class="t">${esc(i)}</span></div>`).join('')}<h3>Gör så här</h3><ol style="padding-left:20px;line-height:1.5">${(r.method || '').split('\n').filter(Boolean).map(s => `<li style="margin-bottom:8px">${esc(s)}</li>`).join('')}</ol>${r.source ? `<a class="sm muted" href="${esc(r.source)}" target="_blank" rel="noopener">Källa</a>` : ''}<div class="mdbar"><button class="btn sec sm" data-act="recipeedit" data-id="${r.id}">Redigera</button><button class="btn" data-act="recipeshop" data-id="${r.id}">🛒 Till inköpslistan</button></div>`, true);
+};
+ACT.recipeshop = async el => { const r = S().recipes.find(x => x.id === el.dataset.id); const res = await api('POST', 'shopping/bulk', { items: r.ingredients }); toast(`${res.added} varor lades på inköpslistan`); closeModal(); };
+ACT.recipeedit = el => {
+  const r = el.dataset.id ? S().recipes.find(x => x.id === el.dataset.id) : { ingredients: [] };
+  modal(`<h2>${r.id ? 'Redigera recept' : 'Nytt recept'}</h2><form data-submit="recipe"><input type="hidden" name="id" value="${r.id || ''}">${inp('Namn', 'title', r.title || '', 'text', 'required')}${inp('Portioner', 'servings', r.servings || '')}<label class="fl"><span>Ingredienser (en per rad)</span><textarea name="ing" style="min-height:130px">${esc((r.ingredients || []).join('\n'))}</textarea></label><label class="fl"><span>Gör så här (ett steg per rad)</span><textarea name="method" style="min-height:130px">${esc(r.method || '')}</textarea></label>${inp('Bild (webbadress)', 'image', r.image || '', 'url')}<div class="mdbar">${r.id ? `<button type="button" class="btn danger" data-act="recipedel" data-id="${r.id}">Ta bort</button>` : ''}<button class="btn">Spara</button></div></form>`, true);
+};
+SUB.recipe = async d => { const b = { title: d.title, servings: d.servings, ingredients: d.ing.split('\n').map(s => s.trim()).filter(Boolean), method: d.method, image: d.image }; closeModal(); await (d.id ? api('PATCH', 'recipes/' + d.id, b) : api('POST', 'recipes', b)); };
+ACT.recipedel = async el => { if (!confirm('Ta bort receptet?')) return; closeModal(); await api('DELETE', 'recipes/' + el.dataset.id); };
+
+/* ====== VANOR ====== */
+VIEWS.habits = () => {
+  const t = new Date();
+  return `<h1>💪 Vanor</h1><div class="bar"><button class="btn sm" data-act="habitedit" data-id="">＋ Ny vana</button></div><div class="grid">${S().habits.map(h => {
+    const tg = Math.max(1, +h.target || 1), log = h.log || {};
+    const bars = Array.from({ length: 7 }, (_, i) => { const d = addDays(t, i - 6), n = +log[ymd(d)] || 0; return `<i class="${n >= tg ? 'f' : ''}" style="height:${Math.max(3, Math.min(28, n / tg * 28))}px" title="${DAYS[d.getDay()]}: ${n}"></i>`; }).join('');
+    const n = +log[ymd(t)] || 0;
+    return `<div class="card"><div class="row" style="border:0"><span class="em" style="font-size:2rem">${esc(h.emoji || '💧')}</span><div class="t"><b>${esc(h.title)}</b><div class="muted sm">Mål: ${tg} ${esc(h.unit || 'gång/dag')}${h.coins ? ` · +${h.coins} ⭐` : ''}</div></div>${h.person ? avId(h.person) : ''}<button class="ib" data-act="habitedit" data-id="${h.id}">✏️</button></div>
+    <div class="row" style="border:0"><div class="hbars">${bars}</div><span style="flex:1"></span><button class="btn sec" data-act="habitinc" data-id="${h.id}" data-d="-1">−</button><b style="font-size:1.6rem;min-width:70px;text-align:center">${n}/${tg}</b><button class="btn ok" data-act="habitinc" data-id="${h.id}" data-d="1">＋</button></div><div class="prog"><i style="width:${Math.min(100, n / tg * 100)}%"></i></div></div>`; }).join('') || '<div class="card empty">Inga vanor – lägg till t.ex. "Drick vatten" eller "Läsa 20 min"</div>'}</div>`;
+};
+ACT.habitedit = el => {
+  const h = el.dataset.id ? S().habits.find(x => x.id === el.dataset.id) : { emoji: '💧', target: 1, coins: 0 };
+  modal(`<h2>${h.id ? 'Ändra vana' : 'Ny vana'}</h2><form data-submit="habit"><input type="hidden" name="id" value="${h.id || ''}"><div class="two" style="grid-template-columns:90px 1fr">${inp('Ikon', 'emoji', h.emoji)}${inp('Namn', 'title', h.title || '', 'text', 'required')}</div><div class="two">${inp('Mål per dag', 'target', h.target || 1, 'number', 'min="1"')}${inp('Enhet (valfri)', 'unit', h.unit || '', 'text', 'placeholder="glas, sidor…"')}</div>
+   <div class="fl"><span>Vems vana?</span><div class="chips"><label class="chip ${!h.person ? 'on' : ''}"><input type="radio" name="person" value="" ${!h.person ? 'checked' : ''}>Alla</label>${peopleChips('person', h.person ? [h.person] : [], true)}</div></div>${inp('Mynt när målet nås (kräver vald person)', 'coins', h.coins || 0, 'number', 'min="0"')}
+   <div class="mdbar">${h.id ? `<button type="button" class="btn danger" data-act="habitdel" data-id="${h.id}">Ta bort</button>` : ''}<button class="btn">Spara</button></div></form>`);
+};
+SUB.habit = async d => { const b = { emoji: d.emoji, title: d.title, target: +d.target || 1, unit: d.unit, person: d.person || '', coins: +d.coins || 0 }; closeModal(); await (d.id ? api('PATCH', 'habits/' + d.id, b) : api('POST', 'habits', b)); };
+ACT.habitdel = async el => { if (!confirm('Ta bort vanan?')) return; closeModal(); await api('DELETE', 'habits/' + el.dataset.id); };
+
+/* ====== MEDDELANDEN ====== */
+VIEWS.msgs = () => {
+  const l = [...S().messages].reverse();
+  return `<h1>💬 Meddelanden</h1><div class="grid"><div class="card"><h2>Skicka</h2><form data-submit="msg">
+   <div class="chips" style="margin-bottom:12px">${[['urgent', '⚠️ Brådskande'], ['note', '💌 Lapp'], ['info', 'ℹ️ Info']].map(([k, t], i) => `<label class="chip ${i === 0 ? 'on' : ''}"><input type="radio" name="kind" value="${k}" ${i === 0 ? 'checked' : ''}>${t}</label>`).join('')}</div>
+   <label class="fl"><span>Meddelande</span><textarea name="text" required placeholder="T.ex. Hämta Liam kl 15!"></textarea></label>
+   <div class="fl"><span>Till (tomt = alla)</span><div class="chips">${peopleChips('to[]')}</div></div>
+   <p class="muted sm">Brådskande meddelanden visas överst på alla skärmar och upprepas${ST.notifyConfigured ? ' som notis i Home Assistant' : ''} tills någon trycker "Uppfattat".</p>
+   <button class="btn">Skicka</button></form></div>
+   <div class="card"><h2>Historik</h2>${l.map(m => `<div class="row"><span class="em">${m.kind === 'urgent' ? (acked(m) ? '✅' : '⚠️') : m.kind === 'note' ? '💌' : 'ℹ️'}</span><div class="t">${esc(m.text)}<div class="muted sm">${person(m.from) ? 'Från ' + esc(person(m.from).name) + ' · ' : ''}${new Date(m.ts * 1000).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${m.to && m.to.length ? ' · till ' + m.to.map(t => esc((person(t) || {}).name)).join(', ') : ''}${(m.ack || []).length ? ' · uppfattat av ' + m.ack.map(a => esc((person(a.by) || { name: 'någon' }).name)).join(', ') : ''}</div></div><button class="ib" data-act="msgdel" data-id="${m.id}">🗑️</button></div>`).join('') || '<div class="empty">Inga meddelanden</div>'}</div></div>`;
+};
+SUB.msg = async (d, f) => { await api('POST', 'messages', { kind: d.kind, text: d.text, to: d.to || [], from: me || '' }); f.reset(); toast('Skickat'); };
+ACT.msgdel = el => api('DELETE', 'messages/' + el.dataset.id);
+
+/* ====== LISTOR ====== */
+VIEWS.lists = () => `<h1>📝 Egna listor</h1><div class="bar"><button class="btn sm" data-act="listnew">＋ Ny lista</button><span class="muted sm">T.ex. Packlista, Presentidéer, Rester</span></div><div class="grid">${S().lists.map(l => `<div class="card"><h2><span class="ttl">${esc(l.title)}</span><span><button class="ib" data-act="listrename" data-id="${l.id}">✏️</button><button class="ib" data-act="listdel" data-id="${l.id}">🗑️</button></span></h2>
+ <form data-submit="listadd" data-id="${l.id}" class="bar"><input type="hidden" name="id" value="${l.id}"><input class="grow" name="text" placeholder="Lägg till…" autocomplete="off"><button class="btn sm">＋</button></form>
+ ${(l.items || []).map(i => `<div class="row ${i.done ? 'done' : ''}"><div class="row tap" style="flex:1;border:0;padding:0" data-act="listtoggle" data-id="${l.id}" data-item="${i.id}"><span class="chk">${i.done ? '✓' : ''}</span><span class="t">${esc(i.text)}</span></div><button class="ib sm" data-act="listitemdel" data-id="${l.id}" data-item="${i.id}">✕</button></div>`).join('') || '<div class="empty">Tom lista</div>'}
+ ${(l.items || []).some(i => i.done) ? `<div class="mdbar"><button class="btn sec sm" data-act="listclear" data-id="${l.id}">Rensa klara</button></div>` : ''}</div>`).join('') || '<div class="card empty">Inga listor än</div>'}</div>`;
+ACT.listnew = () => modal(`<h2>Ny lista</h2><form data-submit="listnew">${inp('Namn', 'title', '', 'text', 'required')}<div class="mdbar"><button class="btn">Skapa</button></div></form>`);
+SUB.listnew = async d => { closeModal(); await api('POST', 'lists', { title: d.title, items: [] }); };
+ACT.listrename = el => { const l = S().lists.find(x => x.id === el.dataset.id); modal(`<h2>Byt namn</h2><form data-submit="listren"><input type="hidden" name="id" value="${l.id}">${inp('Namn', 'title', l.title, 'text', 'required')}<div class="mdbar"><button class="btn">Spara</button></div></form>`); };
+SUB.listren = async d => { closeModal(); await api('PATCH', 'lists/' + d.id, { title: d.title }); };
+ACT.listdel = async el => { if (confirm('Ta bort listan?')) await api('DELETE', 'lists/' + el.dataset.id); };
+SUB.listadd = async (d, f) => { if (!d.text.trim()) return; f.reset(); const l = S().lists.find(x => x.id === d.id); await api('PATCH', 'lists/' + l.id, { items: [...(l.items || []), { id: Math.random().toString(36).slice(2, 9), text: d.text.trim(), done: false }] }); };
+ACT.listitemdel = async el => { const l = S().lists.find(x => x.id === el.dataset.id); await api('PATCH', 'lists/' + l.id, { items: l.items.filter(i => i.id !== el.dataset.item) }); };
+ACT.listclear = async el => { const l = S().lists.find(x => x.id === el.dataset.id); await api('PATCH', 'lists/' + l.id, { items: l.items.filter(i => !i.done) }); };
+
+/* ====== MER: nedräkning, nummer, hjul, hemmet ====== */
+VIEWS.extra = () => `<h1>🎡 Mer</h1><div class="grid">
+ <div class="card"><h2><span class="ttl">⏳ Nedräkningar</span><button class="btn sm" data-act="cdedit" data-id="">＋</button></h2>${S().countdowns.map(c => { const n = Math.round((pdate(c.date) - pdate(ymd(new Date()))) / 86400000); return `<div class="row tap" data-act="cdedit" data-id="${c.id}"><span class="em">${esc(c.emoji || '🎉')}</span><div class="t">${esc(c.title)}<div class="muted sm">${esc(c.date)}</div></div><b>${n < 0 ? 'passerat' : n === 0 ? 'Idag!' : n + ' dagar'}</b></div>`; }).join('') || '<div class="empty">Semester, födelsedagar, skolavslutning…</div>'}</div>
+ <div class="card"><h2><span class="ttl">📞 Viktiga nummer</span><button class="btn sm" data-act="numedit" data-id="">＋</button></h2>${S().numbers.map(n => `<div class="row"><div class="t">${esc(n.title)}</div><a href="tel:${esc(n.phone)}" class="btn sm sec" style="text-decoration:none">${esc(n.phone)}</a><button class="ib" data-act="numedit" data-id="${n.id}">✏️</button></div>`).join('') || '<div class="empty">Skola, barnvakt, vårdcentral…</div>'}</div>
+ <div class="card"><h2><span class="ttl">🎡 Beslutshjul</span><button class="btn sm sec" data-act="wheeledit">Alternativ</button></h2><div class="wheelw"><canvas id="wheel" width="380" height="380"></canvas><button class="btn" data-act="spin" style="font-size:1.2rem;padding:12px 32px">SNURRA!</button></div></div>
+ <div class="card"><h2><span class="ttl">🏠 Home Assistant</span><button class="btn sm sec" data-act="haedit">Välj entiteter</button></h2>${ST.ha ? haRows() : '<div class="empty">Home Assistant är inte kopplat (kör som tillägg för att använda)</div>'}</div></div>`;
+VIEWS.extra_post = () => drawWheel(0);
+ACT.cdedit = el => { const c = el.dataset.id ? S().countdowns.find(x => x.id === el.dataset.id) : { emoji: '🎉', date: ymd(new Date()) }; modal(`<h2>Nedräkning</h2><form data-submit="cd"><input type="hidden" name="id" value="${c.id || ''}"><div class="two" style="grid-template-columns:90px 1fr">${inp('Ikon', 'emoji', c.emoji)}${inp('Namn', 'title', c.title || '', 'text', 'required')}</div>${inp('Datum', 'date', c.date, 'date', 'required')}<div class="mdbar">${c.id ? `<button type="button" class="btn danger" data-act="cddel" data-id="${c.id}">Ta bort</button>` : ''}<button class="btn">Spara</button></div></form>`); };
+SUB.cd = async d => { const b = { emoji: d.emoji, title: d.title, date: d.date }; closeModal(); await (d.id ? api('PATCH', 'countdowns/' + d.id, b) : api('POST', 'countdowns', b)); };
+ACT.cddel = async el => { closeModal(); await api('DELETE', 'countdowns/' + el.dataset.id); };
+ACT.numedit = el => { const n = el.dataset.id ? S().numbers.find(x => x.id === el.dataset.id) : {}; modal(`<h2>Nummer</h2><form data-submit="num"><input type="hidden" name="id" value="${n.id || ''}">${inp('Namn', 'title', n.title || '', 'text', 'required')}${inp('Telefon', 'phone', n.phone || '', 'text', 'required')}<div class="mdbar">${n.id ? `<button type="button" class="btn danger" data-act="numdel" data-id="${n.id}">Ta bort</button>` : ''}<button class="btn">Spara</button></div></form>`); };
+SUB.num = async d => { const b = { title: d.title, phone: d.phone }; closeModal(); await (d.id ? api('PATCH', 'numbers/' + d.id, b) : api('POST', 'numbers', b)); };
+ACT.numdel = async el => { closeModal(); await api('DELETE', 'numbers/' + el.dataset.id); };
+/* hjul */
+let wheelAng = 0, spinning = false;
+function drawWheel(a) {
+  const c = $('#wheel'); if (!c) return;
+  const o = S().settings.wheel || [], x = c.getContext('2d'), n = Math.max(o.length, 1), r = 180, cx = 190;
+  x.clearRect(0, 0, 380, 380);
+  for (let i = 0; i < n; i++) {
+    const s = a + i * 2 * Math.PI / n, e = s + 2 * Math.PI / n;
+    x.beginPath(); x.moveTo(cx, cx); x.arc(cx, cx, r, s, e); x.closePath(); x.fillStyle = PALETTE[i % PALETTE.length]; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
+    x.save(); x.translate(cx, cx); x.rotate(s + Math.PI / n); x.fillStyle = '#fff'; x.font = 'bold 18px system-ui'; x.textAlign = 'right'; x.fillText((o[i] || '').slice(0, 16), r - 14, 6); x.restore();
+  }
+  x.beginPath(); x.arc(cx, cx, 22, 0, 7); x.fillStyle = '#fff'; x.fill();
+  x.beginPath(); x.moveTo(cx + r + 4, cx - 14); x.lineTo(cx + r + 4, cx + 14); x.lineTo(cx + r - 26, cx); x.closePath(); x.fillStyle = '#222'; x.fill();
+}
+ACT.spin = () => {
+  const o = S().settings.wheel || []; if (spinning || o.length < 2) return toast('Lägg till minst två alternativ');
+  spinning = true; const start = wheelAng, total = (6 + Math.random() * 4) * 2 * Math.PI, dur = 4200, t0 = performance.now();
+  const step = t => { const k = Math.min(1, (t - t0) / dur), ease = 1 - Math.pow(1 - k, 3); wheelAng = start + total * ease; drawWheel(wheelAng);
+    if (k < 1) requestAnimationFrame(step); else { spinning = false; const n = o.length, pos = ((-wheelAng) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); const idx = Math.floor(pos / (2 * Math.PI / n)) % n; modal(`<h2 style="text-align:center">🎉</h2><div style="text-align:center;font-size:2rem;font-weight:700;margin:10px 0 20px">${esc(o[idx])}</div><div class="mdbar"><button class="btn" data-act="closemodal">Okej</button></div>`); } };
+  requestAnimationFrame(step);
+};
+ACT.wheeledit = () => modal(`<h2>Hjulets alternativ</h2><form data-submit="wheel"><label class="fl"><span>Ett alternativ per rad</span><textarea name="o" style="min-height:160px">${esc((S().settings.wheel || []).join('\n'))}</textarea></label><div class="mdbar"><button class="btn">Spara</button></div></form>`);
+SUB.wheel = async d => { closeModal(); await api('PUT', 'settings', { wheel: d.o.split('\n').map(s => s.trim()).filter(Boolean) }); };
+ACT.haedit = async () => {
+  modal(`<h2>Välj entiteter</h2><p class="muted">Hämtar…</p>`, true);
+  const all = await api('GET', 'ha/entities'), cur = S().settings.haEntities;
+  window._haAll = all;
+  modal(`<h2>Visa på tavlan</h2><input type="search" id="hasearch" placeholder="Sök…" data-change="hasearch" oninput="haFilter(this.value)" style="margin-bottom:10px"><form data-submit="haset"><div id="halist" style="max-height:55vh;overflow:auto">${all.map(e => `<label class="row" data-n="${esc((e.name + ' ' + e.id).toLowerCase())}"><input type="checkbox" name="e[]" value="${esc(e.id)}" ${cur.includes(e.id) ? 'checked' : ''}><span class="t">${esc(e.name)}<div class="muted sm">${esc(e.id)}</div></span><span class="muted sm">${esc(e.state)}</span></label>`).join('')}</div><div class="mdbar"><button class="btn">Spara</button></div></form>`, true);
+};
+window.haFilter = v => { v = v.toLowerCase(); document.querySelectorAll('#halist label').forEach(l => l.classList.toggle('hide', !!v && !l.dataset.n.includes(v))); };
+SUB.haset = async d => { closeModal(); await api('PUT', 'settings', { haEntities: d.e || [] }); setTimeout(loadHA, 300); };
+
+/* ====== INSTÄLLNINGAR ====== */
+VIEWS.settings = () => {
+  const st = S().settings, order = cardOrder();
+  const ALLC = { clock: 'Klocka & väder', chores: 'Sysslor idag', events: 'Kommande händelser', shopping: 'Inköp', meals: 'Middag', coins: 'Mynt', habits: 'Vanor', countdown: 'Nedräkning', ha: 'Home Assistant', lists: 'Egna listor', numbers: 'Viktiga nummer', notes: 'Lappar' };
+  const rest = Object.keys(ALLC).filter(k => !order.includes(k));
+  return `<h1>⚙️ Inställningar</h1><div class="grid">
+  <div class="card"><h2>👪 Personer</h2>${people().map(p => `<div class="row tap" data-act="personedit" data-id="${p.id}">${av(p)}<div class="t">${esc(p.name)}<div class="muted sm">${p.role === 'child' ? 'Barn' : 'Vuxen'} · ${+p.coins || 0} ⭐</div></div>›</div>`).join('') || '<div class="empty">Ingen än</div>'}<div class="mdbar"><button class="btn" data-act="personedit" data-id="">＋ Ny person</button></div></div>
+  <div class="card"><h2>🗓️ Kalendrar (ICS)</h2><p class="muted sm">Lägg till hemliga iCal-adresser från Google, Outlook, iCloud eller skolans/klubbens kalender. De synkas var 30:e minut (läsning).</p>${S().calendars.map(c => { const s = (ST.calStatus || {})[c.id]; return `<div class="row tap" data-act="caledit" data-id="${c.id}"><span class="dot" style="background:${esc(c.color || '#888')}"></span><div class="t">${esc(c.name)}<div class="sm ${s && !s.ok ? '' : 'muted'}" style="${s && !s.ok ? 'color:var(--danger)' : ''}">${s ? (s.ok ? `${s.count} händelser · synkad ${new Date(s.last * 1000).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}` : 'Fel: ' + esc(s.error)) : 'Väntar…'}</div></div>›</div>`; }).join('')}<div class="mdbar"><button class="btn sec" data-act="calsync">↻ Synka nu</button><button class="btn" data-act="caledit" data-id="">＋ Lägg till</button></div></div>
+  <div class="card"><h2>🏷️ Allmänt</h2><form data-submit="general">${inp('Namn på tavlan', 'title', st.title)}<div class="two">${inp('Latitud (väder)', 'lat', st.lat ?? '', 'number', 'step="any"')}${inp('Longitud', 'lon', st.lon ?? '', 'number', 'step="any"')}</div>${inp('Ort (visas)', 'city', st.city || '')}<div class="two">${inp('Värde per mynt', 'coinValue', st.coinValue, 'number', 'step="any" min="0"')}${inp('Valuta', 'currency', st.currency || 'kr')}</div><button class="btn">Spara</button></form></div>
+  <div class="card"><h2>🖥️ Den här skärmen</h2><p class="muted sm">Gäller bara den här enheten.</p><form data-submit="device">
+   ${sel('Tema', 'theme', [['auto', 'Automatiskt (mörkt på natten)'], ['light', 'Alltid ljust'], ['dark', 'Alltid mörkt']], dev('ft_theme') || 'auto')}
+   ${inp('Textstorlek (1 = normal)', 'scale', dev('ft_scale') || 1, 'number', 'step="0.1" min="0.7" max="2"')}
+   ${inp('Vilolägesskärm efter (minuter, tomt = standard, 0 = av)', 'sleep', dev('ft_sleep') ?? '', 'number', `min="0" placeholder="${st.sleepMinutes}"`)}
+   ${sel('Klockstil i viloläge', 'face', [['', 'Standard'], ['digital', 'Digital'], ['minimal', 'Stor & enkel'], ['analog', 'Analog']], dev('ft_face') || '')}
+   <div class="mdbar" style="justify-content:space-between"><button type="button" class="btn sec" data-act="fullscreen">⛶ Helskärm</button><button type="button" class="btn sec" data-act="sleepnow">😴 Vilolägesskärm nu</button>${window.FTApp ? '<button type="button" class="btn sec" data-act="appsettings">📱 Appinställningar</button>' : ''}<button class="btn">Spara</button></div></form></div>
+  <div class="card"><h2>🌙 Viloläge & natt (alla skärmar)</h2><form data-submit="sleepset"><div class="two">${inp('Vilolägesskärm efter (min, 0 = av)', 'sleepMinutes', st.sleepMinutes, 'number', 'min="0"')}${inp('Sekunder per bild', 'photoSeconds', st.photoSeconds || 12, 'number', 'min="4"')}</div><div class="two">${inp('Mörkt läge från', 'darkFrom', st.darkFrom, 'time')}${inp('till', 'darkTo', st.darkTo, 'time')}</div>${sel('Klockstil', 'clockFace', [['digital', 'Digital'], ['minimal', 'Stor & enkel'], ['analog', 'Analog']], st.clockFace)}<button class="btn">Spara</button></form>
+   <hr class="hr"><h3>📷 Bilder (${ST.photos.length})</h3><div class="photos">${ST.photos.map(n => `<div><img src="photos/${encodeURIComponent(n)}" loading="lazy"><button data-act="photodel" data-n="${esc(n)}">✕</button></div>`).join('')}</div><div class="mdbar" style="justify-content:flex-start"><label class="btn sec" style="cursor:pointer">＋ Ladda upp bilder<input type="file" accept="image/*" multiple hidden data-change="photoup"></label></div></div>
+  <div class="card wide"><h2>🧩 Kort på tavlan (den här skärmen)</h2><p class="muted sm">Välj och sortera vilka kort som visas på startsidan. Varje skärm kan ha sin egen layout; spara som standard för alla nya skärmar.</p>${order.map((k, i) => ALLC[k] ? `<div class="row"><span class="t">${ALLC[k]}</span><button class="ib" data-act="cardmove" data-i="${i}" data-d="-1">▲</button><button class="ib" data-act="cardmove" data-i="${i}" data-d="1">▼</button><button class="ib" data-act="cardrm" data-k="${k}">✕</button></div>` : '').join('')}${rest.length ? `<div class="chips" style="margin-top:10px">${rest.map(k => `<button class="chip" data-act="cardadd" data-k="${k}">＋ ${ALLC[k]}</button>`).join('')}</div>` : ''}<div class="mdbar"><button class="btn sec" data-act="cardreset">Återställ</button><button class="btn" data-act="cardsdefault">Spara som standard för alla</button></div></div>
+  <div class="card"><h2>💾 Säkerhetskopia</h2><p class="muted sm">Allt lagras i tilläggets /data. Ladda ner en kopia ibland.</p><div class="mdbar" style="justify-content:flex-start"><a class="btn sec" href="api/backup" style="text-decoration:none">⬇ Ladda ner</a><label class="btn sec" style="cursor:pointer">⬆ Återställ<input type="file" accept=".json" hidden data-change="restore"></label></div>${ST.pin ? '<p class="muted sm">🔒 PIN-skydd är aktivt för direktåtkomst (appen/webbläsaren).</p>' : '<p class="muted sm">🔓 Ingen PIN satt – ange en i tilläggets inställningar om tavlan ska nås utanför hemmet.</p>'}</div></div>`;
+};
+function setCards(l) { setdev('ft_cards', JSON.stringify(l)); render(true); }
+ACT.cardmove = el => { const l = [...cardOrder()], i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; setCards(l); };
+ACT.cardrm = el => setCards(cardOrder().filter(k => k !== el.dataset.k));
+ACT.cardadd = el => setCards([...cardOrder(), el.dataset.k]);
+ACT.cardreset = () => { setdev('ft_cards', ''); render(true); };
+ACT.cardsdefault = async () => { await api('PUT', 'settings', { cards: cardOrder() }); toast('Sparat som standard'); };
+SUB.general = async d => { await api('PUT', 'settings', { title: d.title, lat: d.lat === '' ? null : +d.lat, lon: d.lon === '' ? null : +d.lon, city: d.city, coinValue: +d.coinValue || 0, currency: d.currency }); WX = null; loadWeather(); toast('Sparat'); };
+SUB.device = d => { setdev('ft_theme', d.theme === 'auto' ? '' : d.theme); setdev('ft_scale', +d.scale === 1 ? '' : d.scale); setdev('ft_sleep', d.sleep); setdev('ft_face', d.face); applyTheme(); toast('Sparat för den här skärmen'); render(true); };
+SUB.sleepset = async d => { await api('PUT', 'settings', { sleepMinutes: +d.sleepMinutes || 0, photoSeconds: +d.photoSeconds || 12, darkFrom: d.darkFrom, darkTo: d.darkTo, clockFace: d.clockFace }); toast('Sparat'); };
+ACT.fullscreen = () => { const e = document.documentElement; (e.requestFullscreen || e.webkitRequestFullscreen || (() => toast('Helskärm stöds inte här'))).call(e); };
+ACT.sleepnow = () => goSleep();
+ACT.appsettings = () => { try { window.FTApp.openSettings(); } catch (e) {} };
+ACT.personedit = el => {
+  const p = el.dataset.id ? person(el.dataset.id) : { color: PALETTE[people().length % PALETTE.length], emoji: EMOJIS[people().length % EMOJIS.length], role: 'adult' };
+  modal(`<h2>${p.id ? 'Ändra person' : 'Ny person'}</h2><form data-submit="person"><input type="hidden" name="id" value="${p.id || ''}"><div class="two" style="grid-template-columns:90px 1fr">${inp('Ikon', 'emoji', p.emoji)}${inp('Namn', 'name', p.name || '', 'text', 'required')}</div><div class="chips" style="margin-bottom:12px">${EMOJIS.map(e => `<button type="button" class="chip" data-act="pickemoji" data-e="${e}">${e}</button>`).join('')}</div>
+   <div class="fl"><span>Färg</span><div class="chips">${PALETTE.map(c => `<button type="button" class="av" style="background:${c};border:3px solid ${p.color === c ? 'var(--fg)' : 'transparent'}" data-act="pickcolor" data-c="${c}"></button>`).join('')}<input type="color" name="color" value="${p.color}"></div></div>
+   ${sel('Roll', 'role', [['adult', 'Vuxen'], ['child', 'Barn']], p.role)}
+   ${inp('Notistjänst i Home Assistant (valfri, t.ex. notify.mobile_app_annas_telefon)', 'notify', p.notify || '')}
+   ${p.id ? `<div class="fl"><span>Mynt (justera)</span><div class="bar" style="margin:0"><b>${+p.coins || 0} ⭐</b><button type="button" class="btn sec sm" data-act="coinadj" data-id="${p.id}" data-d="5">+5</button><button type="button" class="btn sec sm" data-act="coinadj" data-id="${p.id}" data-d="-5">−5</button></div></div>` : ''}
+   <div class="mdbar">${p.id ? `<button type="button" class="btn danger" data-act="persondel" data-id="${p.id}">Ta bort</button>` : ''}<button class="btn">Spara</button></div></form>`);
+};
+ACT.pickemoji = el => { el.closest('form').querySelector('[name=emoji]').value = el.dataset.e; };
+ACT.pickcolor = el => { const f = el.closest('form'); f.querySelector('[name=color]').value = el.dataset.c; f.querySelectorAll('[data-act=pickcolor]').forEach(b => b.style.borderColor = b === el ? 'var(--fg)' : 'transparent'); };
+ACT.coinadj = async el => { await api('POST', `people/${el.dataset.id}/adjust`, { delta: +el.dataset.d }); closeModal(); };
+SUB.person = async d => { const b = { name: d.name, emoji: d.emoji, color: d.color, role: d.role, notify: d.notify }; closeModal(); await (d.id ? api('PATCH', 'people/' + d.id, b) : api('POST', 'people', b)); };
+ACT.persondel = async el => { if (!confirm('Ta bort personen?')) return; closeModal(); await api('DELETE', 'people/' + el.dataset.id); };
+ACT.caledit = el => {
+  const c = el.dataset.id ? S().calendars.find(x => x.id === el.dataset.id) : { color: PALETTE[S().calendars.length % PALETTE.length] };
+  modal(`<h2>${c.id ? 'Ändra kalender' : 'Lägg till kalender'}</h2><form data-submit="cal"><input type="hidden" name="id" value="${c.id || ''}">${inp('Namn', 'name', c.name || '', 'text', 'required')}${inp('ICS-/iCal-adress', 'url', c.url || '', 'text', 'required placeholder="https://… eller webcal://…"')}<div class="two"><label class="fl"><span>Färg</span><input type="color" name="color" value="${c.color}"></label><div class="fl"><span>Hör till</span><div class="chips"><label class="chip ${!c.person ? 'on' : ''}"><input type="radio" name="person" value="" ${!c.person ? 'checked' : ''}>Alla</label>${peopleChips('person', c.person ? [c.person] : [], true)}</div></div></div>
+   <p class="muted sm">Google: Kalenderinställningar → "Hemlig adress i iCal-format". Outlook: Publicera kalender → ICS. iCloud: Dela kalender → Offentlig kalender.</p><div class="mdbar">${c.id ? `<button type="button" class="btn danger" data-act="caldel" data-id="${c.id}">Ta bort</button>` : ''}<button class="btn">Spara</button></div></form>`);
+};
+SUB.cal = async d => { const b = { name: d.name, url: d.url.trim(), color: d.color, person: d.person || '' }; closeModal(); await (d.id ? api('PATCH', 'calendars/' + d.id, b) : api('POST', 'calendars', b)); toast('Hämtar kalender…'); };
+ACT.caldel = async el => { closeModal(); await api('DELETE', 'calendars/' + el.dataset.id); };
+ACT.calsync = async () => { toast('Synkar…'); await api('POST', 'calendars/sync', {}); toast('Klart'); };
+CHG.photoup = async inp_ => {
+  for (const f of inp_.files) {
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(f); });
+      const k = Math.min(1, 1920 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
+      const r = await fetch('api/photos', { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+      if (!r.ok) toast((await r.json()).error || 'Kunde inte ladda upp');
+    } catch (e) { toast('Kunde inte läsa bilden'); }
+  }
+  inp_.value = '';
+};
+ACT.photodel = async el => { await api('DELETE', 'photos/' + encodeURIComponent(el.dataset.n)); };
+CHG.restore = async i => { const f = i.files[0]; if (!f || !confirm('Ersätt ALL nuvarande data med säkerhetskopian?')) return; await api('POST', 'restore', JSON.parse(await f.text())); toast('Återställt'); };
+
+/* ====== Start ====== */
+addEventListener('load', () => { applyTheme(); load().then(() => { connectSSE(); }); });
+</script>
+</body>
+</html>

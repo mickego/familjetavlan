@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'se.navet.familjetavlan'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'se.navet.familjetavlan'
+        minSdk 24
+        targetSdk 34
+        versionCode (project.findProperty('verCode') ?: '1').toInteger()
+        versionName '1.0.' + (project.findProperty('verCode') ?: '1')
+    }
+
+    signingConfigs {
+        release {
+            // Fast nyckel i repot så att uppdateringar kan installeras över tidigare version.
+            storeFile file('release.jks')
+            storePassword 'familjetavlan'
+            keyAlias 'familjetavlan'
+            keyPassword 'familjetavlan'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

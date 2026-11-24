@@ -1,0 +1,20 @@
+configuration:
+  pin:
+    name: PIN-kod
+    description: Skyddar direktåtkomst (port 8765 / Android-appen). Lämna tomt för ingen PIN. Åtkomst via Home Assistants sidopanel är alltid inloggad via HA.
+  notify_service:
+    name: Notistjänst för brådskande meddelanden
+    description: T.ex. notify.mobile_app_annas_telefon (flera kan skiljas med komma). Brådskande meddelanden skickas som notis och upprepas tills någon trycker Uppfattat.
+  repeat_minutes:
+    name: Upprepa notis var (minuter)
+    description: Hur ofta ett obekräftat brådskande meddelande skickas om.
+  publish_sensors:
+    name: Skapa sensorer i Home Assistant
+    description: Skapar sensor.familjetavla_* (inköp, sysslor kvar, nästa händelse, mynt m.m.).
+  timezone:
+    name: Tidszon
+    description: Lämna tomt för att använda Home Assistants tidszon.
+  log_level:
+    name: Loggnivå
+network:
+  8765/tcp: Direktåtkomst (Android-app / väggskärm)

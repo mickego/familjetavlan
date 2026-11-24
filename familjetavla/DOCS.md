@@ -1,0 +1,84 @@
+# Familjetavlan
+
+En familjetavla för Home Assistant – inspirerad av FridgeBoard. Körs som tillägg hemma hos dig, ingen molntjänst, ingen prenumeration.
+*A family board for Home Assistant. Runs locally as an add-on; web UI + Android app.*
+
+## Öppna tavlan
+- **Home Assistant:** sidopanelen **Familjetavlan** (fungerar även utanför hemmet via Nabu Casa + HA-appen).
+- **Direkt:** `http://<HA-IP>:8765` – för väggskärm/surfplatta och Android-appen.
+- Sätt en **PIN** i tilläggets inställningar om du vill skydda direktåtkomsten (rekommenderas).
+
+## Kom igång (3 minuter)
+1. **Inställningar → Personer:** lägg till familjemedlemmarna (färg, ikon, vuxen/barn).
+2. **Inställningar → Kalendrar:** klistra in hemliga iCal/ICS-adresser (Google, Outlook, iCloud, skolan, klubben).
+3. **Sysslor:** skapa sysslor (återkommande, turas om, "när som helst"-jobb) och belöningar. Barnen tjänar ⭐ mynt.
+4. Öppna **Tavla** på väggskärmen. Välj kort och ordning under *Inställningar → Kort på tavlan* (varje skärm kan ha egen layout).
+5. Lägg bilder under *Viloläge* – efter några minuter visas bildspel, klocka och väder. Mörkt läge på natten.
+
+## Funktioner
+| Del | Vad du kan göra |
+|---|---|
+| 🛒 Inköp | Auto-sorterad per avdelning (ordningen kan ändras), antal slås ihop, klistra in flera, receptingredienser |
+| ✅ Sysslor | Mynt, belöningar, utbetalning, turordning dag/vecka, "när som helst"-jobb, "Vad ska jag göra nu?" |
+| 📅 Kalender | Egna händelser (med upprepning) + ICS-kalendrar, vy månad/vecka/lista |
+| 🍽️ Mat | Veckoplan, receptbok, **import av recept från länk**, ingredienser → inköpslistan |
+| 💪 Vanor | Bock eller räknare, veckodiagram, valfria mynt |
+| 💬 Meddelanden | **Brådskande** visas överst på alla skärmar och som notis tills någon trycker *Uppfattat* |
+| 📝 Listor, ⏳ Nedräkning, 📞 Nummer, 🎡 Beslutshjul | Egna listor m.m. |
+| 🏠 Home Assistant | Visa/styr valfria entiteter på tavlan; tavlans data som sensorer |
+| 😴 Viloläge | Bildspel, klocka (digital/stor/analog), väder, nästa händelse, schemalagt mörkt läge |
+
+Allt synkas live mellan alla skärmar och telefoner.
+
+## Inställningar (tilläggets Konfiguration)
+| Alternativ | Beskrivning |
+|---|---|
+| `pin` | PIN för direktåtkomst (port 8765). HA-sidopanelen kräver ingen PIN. |
+| `notify_service` | T.ex. `notify.mobile_app_annas_telefon` (flera med komma). Brådskande meddelanden skickas hit och upprepas var `repeat_minutes` tills de är kvitterade – knappen **Uppfattat** i notisen kvitterar också. Per person kan egen notistjänst anges under Personer. |
+| `repeat_minutes` | Hur ofta notisen upprepas (standard 10). |
+| `publish_sensors` | Skapar sensorer i HA (standard på). |
+| `timezone` | Tomt = HA:s tidszon. |
+
+## Sensorer & händelser i Home Assistant
+- `sensor.familjetavla_inkopslista` (antal + `items`)
+- `sensor.familjetavla_sysslor_kvar` (antal kvar idag + `chores`)
+- `sensor.familjetavla_meddelanden` (obekräftade brådskande)
+- `sensor.familjetavla_nasta_handelse`, `sensor.familjetavla_middag_idag`
+- `sensor.familjetavla_<namn>_mynt` per person
+- Händelse `familjetavla_message_acked` när ett brådskande meddelande kvitteras
+
+### Lägg till på inköpslistan från HA (rest_command)
+```yaml
+rest_command:
+  familjetavla_inkop:
+    url: "http://192.168.1.50:8765/api/shopping"   # byt till din HA-IP
+    method: POST
+    content_type: "application/json"
+    headers:
+      X-Pin: "1234"                                 # ta bort raden om du inte har PIN
+    payload: '{"text": "{{ vara }}"}'
+```
+Anropa med `service: rest_command.familjetavla_inkop` + `data: {vara: "mjölk"}`.
+
+Skicka ett brådskande meddelande från en automation:
+```yaml
+rest_command:
+  familjetavla_meddelande:
+    url: "http://192.168.1.50:8765/api/messages"
+    method: POST
+    content_type: "application/json"
+    headers: { X-Pin: "1234" }
+    payload: '{"kind":"urgent","text":"{{ text }}","to":[]}'
+```
+
+## Android-appen
+Hämta **Familjetavlan.apk** från GitHub → *Releases*, installera och ange `http://<HA-IP>:8765` (+ ev. extern adress och PIN).
+Fungerar på telefon, surfplatta och Google TV (öppna app-inställningar med *Meny*-knappen på fjärrkontrollen). Appen provar lokal adress först, sedan extern.
+
+## Utanför hemmet
+1. **HA-appen** → sidopanelen *Familjetavlan* (enklast, fungerar med Nabu Casa).
+2. **VPN** (Tailscale/WireGuard) och samma lokala adress i appen.
+3. Egen port/tunnel mot port 8765 – använd då alltid PIN.
+
+## Säkerhetskopia
+Data ligger i tilläggets `/data` och tas med i Home Assistants säkerhetskopior. Du kan även ladda ner en JSON-kopia under *Inställningar → Säkerhetskopia*.
