@@ -72,12 +72,12 @@ def today():
 # State
 # --------------------------------------------------------------------------
 SRV_TXT = {
-    "sv": {"from": "Från", "ack": "Uppfattat", "none": "Inget", "nomeal": "Ej planerad", "n_shop": "Familjetavlan inköp", "n_chores": "Familjetavlan sysslor kvar idag", "n_msgs": "Familjetavlan obekräftade meddelanden", "n_next": "Familjetavlan nästa händelse", "n_meal": "Familjetavlan middag idag"},
-    "en": {"from": "From", "ack": "Noted", "none": "None", "nomeal": "Not planned", "n_shop": "Family Board shopping", "n_chores": "Family Board chores left today", "n_msgs": "Family Board unacknowledged messages", "n_next": "Family Board next event", "n_meal": "Family Board dinner today"},
-    "fi": {"from": "Lähettäjä", "ack": "Huomattu", "none": "Ei mitään", "nomeal": "Ei suunniteltu", "n_shop": "Perhetaulu ostokset", "n_chores": "Perhetaulu askareita jäljellä tänään", "n_msgs": "Perhetaulu kuittaamattomat viestit", "n_next": "Perhetaulu seuraava tapahtuma", "n_meal": "Perhetaulu illallinen tänään"},
-    "nb": {"from": "Fra", "ack": "Notert", "none": "Ingenting", "nomeal": "Ikke planlagt", "n_shop": "Familietavlen handling", "n_chores": "Familietavlen oppgaver igjen i dag", "n_msgs": "Familietavlen ukvitterte meldinger", "n_next": "Familietavlen neste hendelse", "n_meal": "Familietavlen middag i dag"},
-    "da": {"from": "Fra", "ack": "Noteret", "none": "Intet", "nomeal": "Ikke planlagt", "n_shop": "Familietavlen indkøb", "n_chores": "Familietavlen pligter tilbage i dag", "n_msgs": "Familietavlen ukvitterede beskeder", "n_next": "Familietavlen næste begivenhed", "n_meal": "Familietavlen aftensmad i dag"},
-    "de": {"from": "Von", "ack": "Gelesen", "none": "Nichts", "nomeal": "Nicht geplant", "n_shop": "Familientafel Einkauf", "n_chores": "Familientafel Aufgaben heute übrig", "n_msgs": "Familientafel unquittierte Nachrichten", "n_next": "Familientafel nächstes Ereignis", "n_meal": "Familientafel Abendessen heute"},
+    "sv": {"from": "Från", "ack": "Uppfattat", "none": "Inget", "nomeal": "Ej planerad", "n_shop": "Familjetavlan inköp", "n_chores": "Familjetavlan sysslor kvar idag", "n_msgs": "Familjetavlan obekräftade meddelanden", "n_next": "Familjetavlan nästa händelse", "n_meal": "Familjetavlan middag idag", "n_last": "Familjetavlan senast utförd syssla", "rem_a": "Startar om", "rem_b": "min", "done_a": "Klar av", "done_b": "kl", "btn_done": "✅ Klar", "btn_will": "👍 Fixar det"},
+    "en": {"from": "From", "ack": "Noted", "none": "None", "nomeal": "Not planned", "n_shop": "Family Board shopping", "n_chores": "Family Board chores left today", "n_msgs": "Family Board unacknowledged messages", "n_next": "Family Board next event", "n_meal": "Family Board dinner today", "n_last": "Family Board last completed chore", "rem_a": "Starts in", "rem_b": "min", "done_a": "Done by", "done_b": "at", "btn_done": "✅ Done", "btn_will": "👍 On it"},
+    "fi": {"from": "Lähettäjä", "ack": "Huomattu", "none": "Ei mitään", "nomeal": "Ei suunniteltu", "n_shop": "Perhetaulu ostokset", "n_chores": "Perhetaulu askareita jäljellä tänään", "n_msgs": "Perhetaulu kuittaamattomat viestit", "n_next": "Perhetaulu seuraava tapahtuma", "n_meal": "Perhetaulu illallinen tänään", "n_last": "Perhetaulu viimeksi tehty askare", "rem_a": "Alkaa", "rem_b": "min kuluttua", "done_a": "Tehnyt", "done_b": "klo", "btn_done": "✅ Valmis", "btn_will": "👍 Hoidan sen"},
+    "nb": {"from": "Fra", "ack": "Notert", "none": "Ingenting", "nomeal": "Ikke planlagt", "n_shop": "Familietavlen handling", "n_chores": "Familietavlen oppgaver igjen i dag", "n_msgs": "Familietavlen ukvitterte meldinger", "n_next": "Familietavlen neste hendelse", "n_meal": "Familietavlen middag i dag", "n_last": "Familietavlen sist utførte oppgave", "rem_a": "Starter om", "rem_b": "min", "done_a": "Utført av", "done_b": "kl.", "btn_done": "✅ Ferdig", "btn_will": "👍 Jeg fikser det"},
+    "da": {"from": "Fra", "ack": "Noteret", "none": "Intet", "nomeal": "Ikke planlagt", "n_shop": "Familietavlen indkøb", "n_chores": "Familietavlen pligter tilbage i dag", "n_msgs": "Familietavlen ukvitterede beskeder", "n_next": "Familietavlen næste begivenhed", "n_meal": "Familietavlen aftensmad i dag", "n_last": "Familietavlen senest udførte pligt", "rem_a": "Starter om", "rem_b": "min", "done_a": "Udført af", "done_b": "kl.", "btn_done": "✅ Færdig", "btn_will": "👍 Jeg klarer det"},
+    "de": {"from": "Von", "ack": "Gelesen", "none": "Nichts", "nomeal": "Nicht geplant", "n_shop": "Familientafel Einkauf", "n_chores": "Familientafel Aufgaben heute übrig", "n_msgs": "Familientafel unquittierte Nachrichten", "n_next": "Familientafel nächstes Ereignis", "n_meal": "Familientafel Abendessen heute", "n_last": "Familientafel zuletzt erledigte Aufgabe", "rem_a": "Startet in", "rem_b": "Min.", "done_a": "Erledigt von", "done_b": "um", "btn_done": "✅ Erledigt", "btn_will": "👍 Mach ich"},
 }
 
 
@@ -443,6 +443,13 @@ def chores_for_day(d):
                     out.append({"chore": c["id"], "dur": int(c.get("dur") or 30), "person": pid,
                                 "done": bool(mine), "by": mine[-1]["by"] if mine else None, "slot": m["time"],
                                 "time": m["time"], "late": late, "moved": True})
+    for c in S["chores"]:
+        for k in c.get("promised") or []:
+            if k.get("date") == ds:
+                for x in out:
+                    if x["chore"] == c["id"] and x.get("slot", "") == k.get("slot", "") and not x["done"] \
+                            and (c.get("assign") != "all" or x.get("person") == k.get("by")):
+                        x["promised"] = (person(k.get("by")) or {}).get("name", "")
     for c in S["chores"]:
         sk = [k for k in (c.get("skips") or []) if k.get("date") == ds]
         if sk:
@@ -977,6 +984,23 @@ def slug(s):
     return re.sub(r"[^a-z0-9]+", "_", s).strip("_") or "x"
 
 
+def last_done(limit=5):
+    """Senast utförda sysslor (nyast först) ur done-historiken; ångrade finns inte kvar."""
+    rows = []
+    pn = {p["id"]: p.get("name", "") for p in S["people"]}
+    for c in S["chores"]:
+        for ds, lst in (c.get("done") or {}).items():
+            for e in lst:
+                if e.get("ts"):
+                    rows.append((e["ts"], c, e, pn.get(e.get("by"), "")))
+    rows.sort(key=lambda r: r[0], reverse=True)
+    out = []
+    for ts, c, e, who in rows[:limit]:
+        out.append({"chore": c.get("title", ""), "by": who, "slot": e.get("slot", ""),
+                    "at": datetime.fromtimestamp(ts, LOCAL).strftime("%Y-%m-%dT%H:%M:%S%z"), "coins": int(c.get("coins", 0) or 0)})
+    return out
+
+
 async def publish_sensors():
     if not (SUP_TOKEN and PUBLISH):
         return
@@ -988,7 +1012,12 @@ async def publish_sensors():
     evs = [e for e in all_events(d, d + timedelta(days=30)) if e["start"] >= now().strftime("%Y-%m-%dT%H:%M") or e["allDay"]]
     nxt = evs[0] if evs else None
     meal = (S["meals"].get(d.isoformat()) or {}).get("dinner", "")
+    ld = last_done()
     sensors = {
+        "sensor.familjetavla_senaste_syssla": (ld[0]["chore"] if ld else T("none"), {
+            "friendly_name": T("n_last"), "icon": "mdi:check-circle-outline",
+            "by": ld[0]["by"] if ld else "", "at": ld[0]["at"] if ld else "", "coins": ld[0]["coins"] if ld else 0,
+            "recent": ld}),
         "sensor.familjetavla_inkopslista": (len(open_items), {"friendly_name": T("n_shop"), "icon": "mdi:cart",
                                                                 "items": [i["text"] for i in open_items], "unit_of_measurement": "st"}),
         "sensor.familjetavla_sysslor_kvar": (len(ch), {"friendly_name": T("n_chores"), "icon": "mdi:broom",
@@ -1097,6 +1126,26 @@ async def ack_from_notification(mid):
     log.info("Message %s acknowledged from phone notification", mid)
 
 
+async def chore_action_from_notification(act):
+    """Knappar i startnotisen: 'Klar' kvitterar sysslan, 'Fixar det' markerar att personen tar den."""
+    try:
+        kind, cid, ds, slot, pid = act.split("|", 4)
+    except ValueError:
+        return
+    c = find("chores", cid)
+    if not c or not person(pid):
+        return
+    if kind == "FT_DONE":
+        r = complete_chore(c, ds, pid, slot)
+        log.info("Chore %s done from notification by %s: %s", cid, pid, r)
+    else:
+        pr = [k for k in (c.get("promised") or []) if not (k.get("date") == ds and k.get("slot", "") == slot)]
+        pr.append({"date": ds, "slot": slot, "by": pid, "ts": int(time.time())})
+        cut = (today() - timedelta(days=7)).isoformat()
+        c["promised"] = [k for k in pr if k.get("date", "") >= cut]
+        bump()
+
+
 async def ha_ws_loop():
     """Listen for the 'Uppfattat' action button on mobile notifications."""
     if not SUP_TOKEN:
@@ -1119,6 +1168,8 @@ async def ha_ws_loop():
                             act = ((d.get("event") or {}).get("data") or {}).get("action", "")
                             if str(act).startswith("FT_ACK_"):
                                 await ack_from_notification(str(act)[7:])
+                            elif str(act).startswith(("FT_DONE|", "FT_WILL|")):
+                                await chore_action_from_notification(str(act))
         except asyncio.CancelledError:
             raise
         except Exception as e:
@@ -1376,9 +1427,10 @@ async def chore_done(req):
     if not c:
         raise web.HTTPNotFound()
     b = await req.json()
-    ds = b.get("date") or today().isoformat()
-    by = b.get("by") or ""
-    slot = b.get("slot") or ""
+    return web.json_response(complete_chore(c, b.get("date") or today().isoformat(), b.get("by") or "", b.get("slot") or ""))
+
+
+def complete_chore(c, ds, by, slot):
     t = (c.get("repeat") or {}).get("type", "daily")
     done = c.setdefault("done", {})
     entry = {"by": by, "ts": int(time.time()), "slot": slot}
@@ -1386,7 +1438,7 @@ async def chore_done(req):
         ds = today().isoformat()
         lst = done.setdefault(ds, [])
         if lst and time.time() - lst[-1].get("ts", 0) < 3:
-            return web.json_response({"ok": True, "dup": True})
+            return {"ok": True, "dup": True}
         entry["prev"] = c.get("nextDue", "")
         c["nextDue"] = next_after(c, naive_now())
     else:
@@ -1394,15 +1446,168 @@ async def chore_done(req):
         if t != "anytime":
             if c.get("assign") == "all":
                 if any(x["by"] == by and x.get("slot", "") == slot for x in lst):
-                    return web.json_response({"ok": True, "dup": True})
+                    return {"ok": True, "dup": True}
             elif any(x.get("slot", "") == slot for x in lst):
-                return web.json_response({"ok": True, "dup": True})
+                return {"ok": True, "dup": True}
     lst.append(entry)
     for k in sorted(done.keys())[:-60]:
         done.pop(k, None)
     add_coins(by, int(c.get("coins", 0)), f"Klar: {c.get('title', '')}")
     bump()
-    return web.json_response({"ok": True, "nextDue": c.get("nextDue")})
+    asyncio.create_task(notify_done(c, entry, ds, slot))
+    return {"ok": True, "nextDue": c.get("nextDue")}
+
+
+def rem_enabled(c, ds, slot, kind="start"):
+    """Notis före start (kind=start) resp. vid utförd (kind=done): sysslans standard, med överstyrning per tillfälle."""
+    pre, base = ("rem", "reminder") if kind == "start" else ("dn", "donenotify")
+    if any(k.get("date") == ds and k.get("slot", "") == slot for k in c.get(pre + "_off") or []):
+        return False
+    if any(k.get("date") == ds and k.get("slot", "") == slot for k in c.get(pre + "_on") or []):
+        return True
+    return bool((c.get(base) or {}).get("on"))
+
+
+async def notify_done(c, entry, ds, slot):
+    """Notis när en syssla blivit utförd: vilken syssla, när, av vem."""
+    if not SUP_TOKEN or not rem_enabled(c, ds, slot, "done"):
+        return
+    r = c.get("donenotify") or {}
+    by = entry.get("by") or ""
+    who = r.get("who", "all")
+    if who == "pick":
+        ids = list(r.get("persons") or [])
+    elif who == "assigned":
+        ids = list(c.get("people") or [])
+    else:
+        ids = [p["id"] for p in S["people"]]
+    svcs = []
+    for pid in ids:
+        if pid == by:
+            continue
+        p = person(pid)
+        if p and p.get("notify"):
+            svcs += [v.strip() for v in p["notify"].split(",") if v.strip()]
+    svcs = list(dict.fromkeys(svcs)) or list(NOTIFY)
+    nm = (person(by) or {}).get("name") or "?"
+    hhmm = datetime.fromtimestamp(entry.get("ts") or time.time(), LOCAL).strftime("%H:%M")
+    title = f"✅ {c.get('emoji') or '🧹'} {c.get('title', '')}"
+    msg = f"{T('done_a')} {nm} {T('done_b')} {hhmm}"
+    for svc in svcs:
+        if "." not in svc:
+            svc = "notify." + svc
+        dom, name = svc.split(".", 1)
+        try:
+            await ha_call("POST", f"/services/{dom}/{name}", {"message": msg, "title": title, "data": {"tag": f"ftdone_{c['id']}_{ds}_{slot}"}})
+        except Exception as e:
+            log.warning("done notify %s failed: %s", svc, e)
+
+
+def rem_targets(c, x):
+    """[(person_id, service)] för startnotisen. Utan egen tjänst används standardtjänsten."""
+    r = c.get("reminder") or {}
+    who = r.get("who", "assigned")
+    if who == "all":
+        ids = [p["id"] for p in S["people"]]
+    elif who == "pick":
+        ids = [i for i in r.get("persons") or []]
+    else:
+        ids = [x["person"]] if x.get("person") else [i for i in (c.get("people") or [])]
+    out, seen = [], set()
+    for pid in ids:
+        p = person(pid)
+        if p and p.get("notify"):
+            for v in p["notify"].split(","):
+                v = v.strip()
+                if v and v not in seen:
+                    seen.add(v)
+                    out.append((pid, v))
+    if not out:
+        pid = x.get("person") or ""
+        out = [(pid, v) for v in NOTIFY]
+    return out
+
+
+async def chore_reminders():
+    n = naive_now()
+    ds = n.date().isoformat()
+    sent = S.setdefault("remsent", {})
+    changed = False
+    cutoff = time.time() - 3 * 86400
+    for k in [k for k, v in sent.items() if v < cutoff]:
+        sent.pop(k, None)
+        changed = True
+    by_id = {c["id"]: c for c in S["chores"]}
+    for x in chores_for_day(n.date()):
+        c = by_id.get(x["chore"])
+        slot = x.get("slot") or ""
+        if not c or x.get("done") or x.get("anytime") or not slot or c.get("paused"):
+            continue
+        if not rem_enabled(c, ds, slot):
+            continue
+        before = int((c.get("reminder") or {}).get("before") or 15)
+        try:
+            start = datetime.strptime(ds + " " + slot, "%Y-%m-%d %H:%M")
+        except ValueError:
+            continue
+        if not (start - timedelta(minutes=before) <= n < start):
+            continue
+        key = f"{c['id']}|{ds}|{slot}|" + ((x.get("person") or "") if (c.get("reminder") or {}).get("who", "assigned") == "assigned" else "")
+        if key in sent:
+            continue
+        sent[key] = time.time()
+        changed = True
+        left = max(1, int((start - n).total_seconds() // 60 + 0.5))
+        title = f"{c.get('emoji') or '🧹'} {c.get('title', '')}"
+        msg = f"{slot} · {T('rem_a')} {left} {T('rem_b')}"
+        for pid, svc in rem_targets(c, x):
+            if "." not in svc:
+                svc = "notify." + svc
+            dom, name = svc.split(".", 1)
+            data = {"tag": "ftrem_" + key, "priority": "high", "importance": "high"}
+            if pid:
+                base = f"{c['id']}|{ds}|{slot}|{pid}"
+                data["actions"] = [{"action": "FT_DONE|" + base, "title": T("btn_done")},
+                                   {"action": "FT_WILL|" + base, "title": T("btn_will")}]
+            try:
+                await ha_call("POST", f"/services/{dom}/{name}", {"message": msg, "title": title, "data": data})
+            except Exception as e:
+                log.warning("chore reminder %s failed: %s", svc, e)
+    if changed:
+        save()
+
+
+async def reminder_loop():
+    while True:
+        await asyncio.sleep(20)
+        try:
+            if SUP_TOKEN:
+                await chore_reminders()
+        except Exception:
+            log.exception("reminder loop")
+
+
+async def chore_rem(req):
+    """Slå på/av påminnelsen för ETT tillfälle (datum+klockslag). mode: on | off | default."""
+    c = find("chores", req.match_info["id"])
+    if not c:
+        raise web.HTTPNotFound()
+    b = await req.json()
+    ds, slot, mode = b.get("date"), b.get("slot") or "", b.get("mode", "default")
+    pre = "dn" if b.get("kind") == "done" else "rem"
+    if not ds:
+        raise web.HTTPBadRequest(text="date saknas")
+    keep = lambda lst: [k for k in (lst or []) if not (k.get("date") == ds and k.get("slot", "") == slot)]
+    c[pre + "_off"], c[pre + "_on"] = keep(c.get(pre + "_off")), keep(c.get(pre + "_on"))
+    if mode == "off":
+        c[pre + "_off"].append({"date": ds, "slot": slot})
+    elif mode == "on":
+        c[pre + "_on"].append({"date": ds, "slot": slot})
+    cut = (today() - timedelta(days=30)).isoformat()
+    c[pre + "_off"] = [k for k in c[pre + "_off"] if k.get("date", "") >= cut]
+    c[pre + "_on"] = [k for k in c[pre + "_on"] if k.get("date", "") >= cut]
+    bump()
+    return web.json_response({"ok": True})
 
 
 async def chore_skip(req):
@@ -2106,7 +2311,7 @@ async def dayinfo(req):
 async def on_start(app):
     load_state()
     load_ics_cache()
-    app["tasks"] = [asyncio.create_task(f()) for f in (ics_loop, notify_loop, sensors_loop, ha_init, ha_ws_loop)]
+    app["tasks"] = [asyncio.create_task(f()) for f in (ics_loop, notify_loop, reminder_loop, sensors_loop, ha_init, ha_ws_loop)]
 
 
 async def on_stop(app):
@@ -2133,6 +2338,7 @@ def make_app():
     r.add_post("/api/chores/{id}/undo", chore_undo)
     r.add_post("/api/chores/{id}/move", chore_move)
     r.add_post("/api/chores/{id}/skip", chore_skip)
+    r.add_post("/api/chores/{id}/rem", chore_rem)
     r.add_post("/api/rewards/{id}/redeem", reward_redeem)
     r.add_post("/api/people/{id}/payout", person_payout)
     r.add_post("/api/people/{id}/adjust", person_adjust)

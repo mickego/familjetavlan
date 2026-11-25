@@ -125,7 +125,7 @@ label.chip input{display:none}
 @media(max-width:760px){.cal .d{min-height:62px;padding:3px}.cal .ev{font-size:.6rem}}
 .evr{display:flex;gap:10px;align-items:center;padding:8px 4px}
 .evr+.evr{border-top:1px solid var(--line)}
-.evr .tm{width:56px;font-size:.85rem;color:var(--muted);flex:none}
+.evr .tm{min-width:56px;white-space:nowrap;font-size:.85rem;color:var(--muted);flex:none}
 .evr .bar2{width:5px;align-self:stretch;border-radius:3px;flex:none}
 .dayh{font-weight:600;margin:12px 0 2px;text-transform:capitalize}
 /* habits */
@@ -149,6 +149,12 @@ label.chip input{display:none}
 #sleep .sd{font-size:min(4vw,1.8rem);opacity:.85;text-transform:capitalize;margin-top:6px}
 #sleep .sw{text-align:right;font-size:min(5vw,2.2rem)}
 #sleep .sn{font-size:min(3vw,1.2rem);opacity:.8;margin-top:8px}
+#sleep .scs{position:absolute;left:3vw;right:3vw;top:3vh;bottom:30vh;display:none;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-content:start;overflow:hidden;pointer-events:none}
+#sleep .scs.has{display:grid}
+#sleep .scs .card{background:rgba(0,0,0,.5);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,.18);box-shadow:none;margin:0;min-width:0;grid-column:auto!important;max-height:100%;overflow:hidden}
+#sleep .scs .card *{color:inherit}
+#sleep .scs .muted{opacity:.75}
+#sleep.f-minimal .scs,#sleep.f-analog .scs{bottom:42vh}
 #sleep.dim{filter:brightness(.28)}
 #sleep.dim .ph{display:none}
 #sleep.f-minimal .sc{font-weight:100;font-size:min(22vw,15rem)}
@@ -316,7 +322,23 @@ function applyTheme() {
   const sl = $('#sleep'); if (sl) sl.classList.toggle('dim', inDark());
 }
 let sleeping = false, lastAct = Date.now(), photoIdx = 0, photoT = null, phA = true;
-function wake() { sleeping = false; lastAct = Date.now(); $('#sleep').classList.remove('on'); clearInterval(photoT); }
+let sleepFS = false;
+function sleepFullscreen(on) {
+  if (dev('ft_sleepfs') === '0') return;
+  try {
+    if (window.FTApp && FTApp.setImmersive) { FTApp.setImmersive(on); return; }
+    if (on) { const e = document.documentElement; if (!document.fullscreenElement && e.requestFullscreen) { const p = e.requestFullscreen(); if (p && p.then) p.then(() => { sleepFS = true; }, () => {}); } }
+    else if (sleepFS && document.fullscreenElement && document.exitFullscreen) { sleepFS = false; document.exitFullscreen().catch(() => {}); }
+  } catch (e) {}
+}
+function sleepCardIds() { const l = (S().settings.sleepCards || []).filter(k => BUILTIN[k] || widgetById(k)); return l; }
+function renderSleepCards() {
+  const box = $('#scs'); if (!box) return;
+  const ids = sleepCardIds();
+  box.innerHTML = ids.map(k => { try { return (CARDS[k] ? CARDS[k]() : widgetCard(k)); } catch (e) { return ''; } }).join('');
+  box.classList.toggle('has', ids.length > 0);
+}
+function wake() { sleeping = false; lastAct = Date.now(); $('#sleep').classList.remove('on'); clearInterval(photoT); sleepFullscreen(false); }
 function goSleep() {
   if (!ST || sleeping) return;
   sleeping = true;
@@ -324,12 +346,14 @@ function goSleep() {
   const face = dev('ft_face') || st.clockFace || 'digital';
   const el = $('#sleep');
   el.className = 'on f-' + face + (photos.length ? '' : ' nophoto') + (inDark() ? ' dim' : '');
-  el.innerHTML = `<div class="ph on" id="phA"></div><div class="ph" id="phB"></div><div class="shade"></div>
+  el.innerHTML = `<div class="ph on" id="phA"></div><div class="ph" id="phB"></div><div class="shade"></div><div class="scs" id="scs"></div>
    <div class="si"><div>${face === 'analog' ? '<div id="anl"></div>' : '<div class="sc" id="scT"></div>'}<div class="sd" id="scD"></div><div class="sn" id="scN"></div></div><div class="sw" id="scW"></div></div>`;
   phA = true; photoIdx = Math.floor(Math.random() * Math.max(1, photos.length));
   showPhoto();
   clearInterval(photoT);
   photoT = setInterval(showPhoto, Math.max(4, +st.photoSeconds || 12) * 1000);
+  renderSleepCards();
+  sleepFullscreen(true);
   updateClock();
 }
 function showPhoto() {
@@ -353,6 +377,7 @@ function updateClock() {
   document.querySelectorAll('.clk-time').forEach(e => e.textContent = hm);
   document.querySelectorAll('.clk-date').forEach(e => e.textContent = `${ds} · vecka ${weekNo(d)}`);
   if (sleeping) {
+    if (d.getSeconds() % 20 === 0) renderSleepCards();
     const t = $('#scT'); if (t) t.textContent = hm;
     const a = $('#anl'); if (a) a.innerHTML = analogSvg(d);
     const dd = $('#scD'); if (dd) dd.textContent = ds;
@@ -644,7 +669,7 @@ function choreRow(inst, dateKey) {
   const c = chore(inst.chore); if (!c) return '';
   const tm = inst.time ? `<span class="tm ${inst.late && !inst.done ? 'late' : ''}">${inst.time}</span>` : '';
   const od = inst.overdue && !inst.done ? `<span class="pill late-pill">försenad · ${esc(fmtDay(inst.due))}</span>` : '';
-  return `<div class="row tap chore ${inst.done ? 'done' : ''}" data-act="choretap" data-id="${c.id}" data-person="${inst.person || ''}" data-done="${inst.done ? 1 : 0}" data-any="${inst.anytime ? 1 : 0}" data-date="${dateKey}" data-by="${inst.by || ''}" data-slot="${inst.slot || ''}"><span class="chk">${inst.done ? '✓' : ''}</span><span class="em">${esc(c.emoji || '🧹')}</span>${tm}<span class="t">${esc(c.title)} ${od}</span>${inst.anytime && inst.count ? `<span class="muted sm">×${inst.count}</span>` : ''}${c.coins ? `<span class="coin">+${c.coins} ⭐</span>` : ''}</div>`;
+  return `<div class="row tap chore ${inst.done ? 'done' : ''}" data-act="choretap" data-id="${c.id}" data-person="${inst.person || ''}" data-done="${inst.done ? 1 : 0}" data-any="${inst.anytime ? 1 : 0}" data-date="${dateKey}" data-by="${inst.by || ''}" data-slot="${inst.slot || ''}"><span class="chk">${inst.done ? '✓' : ''}</span><span class="em">${esc(c.emoji || '🧹')}</span>${tm}<span class="t">${esc(c.title)} ${od}</span>${inst.promised ? `<span class="muted sm">👍 ${esc(inst.promised)}</span>` : ''}${inst.anytime && inst.count ? `<span class="muted sm">×${inst.count}</span>` : ''}${c.coins ? `<span class="coin">+${c.coins} ⭐</span>` : ''}</div>`;
 }
 function choreBlocks(list, dateKey, showEmpty, filter) {
   const by = {};
@@ -662,14 +687,21 @@ ACT.gedit = () => { GEDIT = !GEDIT; render(true); };
 function choreMenu(el) {
   const id = el.dataset.id, date = el.dataset.date, slot = el.dataset.slot || '', c = chore(id); if (!c) return;
   const t = (c.repeat || {}).type, one = t === 'once' || t === 'anytime';
+  const hit = l => (l || []).some(k => k.date === date && (k.slot || '') === slot);
+  const dnOn = hit(c.dn_off) ? false : hit(c.dn_on) ? true : !!(c.donenotify || {}).on;
+  const remOn = hit(c.rem_off) ? false : hit(c.rem_on) ? true : !!(c.reminder || {}).on;
   const single = t === 'after' ? 'Hoppa över nästa gång' : 'Ta bort bara den här (' + fmtDay(date) + (slot ? ' ' + slot : '') + ')';
   modal(`<h2>${esc(c.emoji || '🧹')} ${esc(c.title)}</h2><div class="mdbar" style="flex-direction:column;align-items:stretch">
    <button class="btn sec" id="cm_edit">✏️ Ändra syssla</button>
+   ${slot ? `<button class="btn sec" id="cm_rem">${remOn ? '🔕 Stäng av notis för det här tillfället' : '🔔 Slå på notis för det här tillfället'}</button>` : ''}
+   ${el.dataset.done === '1' ? '' : `<button class="btn sec" id="cm_dn">${dnOn ? '🔕 Ingen notis när det här tillfället är klart' : '✅ Notis när det här tillfället är klart'}</button>`}
    ${one ? '' : `<button class="btn sec" id="cm_one">🗑️ ${esc(single)}</button>`}
    <button class="btn danger" id="cm_all">🗑️ ${t === 'after' || one ? 'Ta bort sysslan' : 'Ta bort hela serien'}</button>
    <button class="btn sec" data-act="closemodal">Avbryt</button></div>`);
   $('#cm_edit').onclick = () => { closeModal(); ACT.choreedit({ dataset: { id } }); };
   if ($('#cm_one')) $('#cm_one').onclick = async () => { closeModal(); await api('POST', `chores/${id}/skip`, { date, slot }); toast('Borttagen'); };
+  if ($('#cm_rem')) $('#cm_rem').onclick = async () => { closeModal(); const def = !!(c.reminder || {}).on; const want = !remOn; await api('POST', `chores/${id}/rem`, { date, slot, mode: want === def ? 'default' : want ? 'on' : 'off' }); toast(want ? 'Notis på' : 'Notis av'); };
+  if ($('#cm_dn')) $('#cm_dn').onclick = async () => { closeModal(); const def = !!(c.donenotify || {}).on; const want = !dnOn; await api('POST', `chores/${id}/rem`, { kind: 'done', date, slot, mode: want === def ? 'default' : want ? 'on' : 'off' }); toast(want ? 'Notis på' : 'Notis av'); };
   $('#cm_all').onclick = async () => { if (!confirm(`Ta bort "${c.title}" helt (alla tillfällen)?`)) return; closeModal(); await api('DELETE', 'chores/' + id); toast('Borttagen'); };
 }
 ['contextmenu'].forEach(ev => document.addEventListener(ev, e => {
@@ -787,6 +819,14 @@ ACT.choreedit = el => {
    <div class="sub" data-for="once">${inp('Datum', 'odate', r.date || ymd(new Date()), 'date')}</div>
    <div class="two">${inp('Klockslag (flera med komma)', 'times', (c.times || []).join(', '), 'text', 'placeholder="08:00, 18:00" autocomplete="off"')}${inp('Tar (minuter, för schemat)', 'dur', c.dur || 30, 'number', 'min="5" max="600"')}</div>
    <p class="muted sm" style="margin:-6px 0 12px">Flera klockslag = samma syssla flera gånger per dag, var och en kvitteras för sig.</p>
+   <div class="fl" style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:4px 0 12px"><label class="inl" style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" name="remon" ${(c.reminder || {}).on ? 'checked' : ''}><span>🔔 Notis före starttid</span></label>
+     <div class="two" style="margin-top:8px">${sel('Hur lång tid före', 'rembefore', [[5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 timme'], [120, '2 timmar'], [180, '3 timmar'], [1440, '1 dygn']], (c.reminder || {}).before || 15)}${sel('Vem får notisen', 'remwho', [['assigned', 'Den som ska göra den'], ['all', 'Alla'], ['pick', 'Valda personer']], (c.reminder || {}).who || 'assigned')}</div>
+     <div class="fl"><span>Valda personer</span><div class="chips">${peopleChips('rempersons[]', (c.reminder || {}).persons || [])}</div></div>
+     <p class="muted sm" style="margin:0">Gäller sysslor med klockslag. Du kan slå av eller på notisen för ett enskilt tillfälle i Schemat (✏️ Redigera → tryck på sysslan).</p></div>
+   <div class="fl" style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:4px 0 12px"><label class="inl" style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" name="dnon" ${(c.donenotify || {}).on ? 'checked' : ''}><span>✅ Notis när den är klar</span></label>
+     ${sel('Vem får notisen', 'dnwho', [['all', 'Alla'], ['assigned', 'De som ska göra den'], ['pick', 'Valda personer']], (c.donenotify || {}).who || 'all')}
+     <div class="fl"><span>Valda personer</span><div class="chips">${peopleChips('dnpersons[]', (c.donenotify || {}).persons || [])}</div></div>
+     <p class="muted sm" style="margin:0">Notisen visar vilken syssla som gjordes, när och av vem. Den som gjorde sysslan får ingen notis. Slå av/på för ett enskilt tillfälle i Schemat (✏️ Redigera → tryck på sysslan).</p></div>
    ${sel('Vem gör den?', 'assign', [['anyone', 'Vem som helst'], ['person', 'En bestämd person'], ['all', 'Alla valda (var och en)'], ['rotate-daily', 'Turas om – dag för dag'], ['rotate-weekly', 'Turas om – vecka för vecka']], c.assign || 'anyone')}
    <div class="fl"><span>Personer</span><div class="chips">${peopleChips('people[]', c.people || [])}</div></div>
    <label class="fl inl"><input type="checkbox" name="paused" ${c.paused ? 'checked' : ''}><span>Pausad</span></label>
@@ -803,7 +843,7 @@ SUB.chores = async d => {
   if (d.rtype === 'monthly') r.day = +d.mday || 1;
   if (d.rtype === 'interval') { r.every = +d.every || 1; r.start = d.start; }
   if (d.rtype === 'once') r.date = d.odate;
-  const body = { title: d.title, emoji: d.emoji || '🧹', coins: +d.coins || 0, repeat: r, assign: d.assign, people: d.people || [], paused: !!d.paused, times, dur: +d.dur || 30 };
+  const body = { title: d.title, emoji: d.emoji || '🧹', coins: +d.coins || 0, repeat: r, assign: d.assign, people: d.people || [], paused: !!d.paused, times, dur: +d.dur || 30, donenotify: { on: !!d.dnon, who: d.dnwho || 'all', persons: d.dnpersons || [] }, reminder: { on: !!d.remon, before: +d.rembefore || 15, who: d.remwho || 'assigned', persons: d.rempersons || [] } };
   if (d.rtype === 'after') {
     r.every = +d.aevery || 1; r.unit = d.aunit; r.from = d.afrom;
     let nd = d.nextDue || '';
@@ -1016,9 +1056,10 @@ VIEWS.settings = () => {
    ${sel('TV-läge (styrning med fjärrkontroll)', 'tv', [['', 'Automatiskt'], ['1', 'På'], ['0', 'Av']], dev('ft_tv') || '')}
    ${inp('Textstorlek (1 = normal)', 'scale', dev('ft_scale') || 1, 'number', 'step="0.1" min="0.7" max="2"')}
    ${inp('Vilolägesskärm efter (minuter, tomt = standard, 0 = av)', 'sleep', dev('ft_sleep') ?? '', 'number', `min="0" placeholder="${st.sleepMinutes}"`)}
+   <label class="fl inl"><input type="checkbox" name="sleepfs" ${dev('ft_sleepfs') === '0' ? '' : 'checked'}><span>Helskärm när vilolägesskärmen visas</span></label>
    ${sel('Klockstil i viloläge', 'face', [['', 'Standard'], ['digital', 'Digital'], ['minimal', 'Stor & enkel'], ['analog', 'Analog']], dev('ft_face') || '')}
    <div class="mdbar" style="justify-content:space-between"><button type="button" class="btn sec" data-act="fullscreen">⛶ Helskärm</button><button type="button" class="btn sec" data-act="sleepnow">😴 Vilolägesskärm nu</button>${window.FTApp ? '<button type="button" class="btn sec" data-act="appsettings">📱 Appinställningar</button>' : ''}<button class="btn">Spara</button></div></form></div>
-  <div class="card"><h2>🌙 Viloläge & natt (alla skärmar)</h2><form data-submit="sleepset"><div class="two">${inp('Vilolägesskärm efter (min, 0 = av)', 'sleepMinutes', st.sleepMinutes, 'number', 'min="0"')}${inp('Sekunder per bild', 'photoSeconds', st.photoSeconds || 12, 'number', 'min="4"')}</div><div class="two">${inp('Mörkt läge från', 'darkFrom', st.darkFrom, 'time')}${inp('till', 'darkTo', st.darkTo, 'time')}</div>${sel('Klockstil', 'clockFace', [['digital', 'Digital'], ['minimal', 'Stor & enkel'], ['analog', 'Analog']], st.clockFace)}<button class="btn">Spara</button></form>
+  <div class="card"><h2>🌙 Viloläge & natt (alla skärmar)</h2><form data-submit="sleepset"><div class="two">${inp('Vilolägesskärm efter (min, 0 = av)', 'sleepMinutes', st.sleepMinutes, 'number', 'min="0"')}${inp('Sekunder per bild', 'photoSeconds', st.photoSeconds || 12, 'number', 'min="4"')}</div><div class="two">${inp('Mörkt läge från', 'darkFrom', st.darkFrom, 'time')}${inp('till', 'darkTo', st.darkTo, 'time')}</div>${sel('Klockstil', 'clockFace', [['digital', 'Digital'], ['minimal', 'Stor & enkel'], ['analog', 'Analog']], st.clockFace)}<div class="fl"><span>Kort som visas ovanpå bakgrunden i viloläge</span><div class="chips">${Object.entries(BUILTIN).map(([k, t]) => `<label class="chip ${(st.sleepCards || []).includes(k) ? 'on' : ''}"><input type="checkbox" name="sleepcards[]" value="${k}" ${(st.sleepCards || []).includes(k) ? 'checked' : ''}>${esc(t)}</label>`).join('')}${(st.widgets || []).map(w => `<label class="chip ${(st.sleepCards || []).includes(w.id) ? 'on' : ''}"><input type="checkbox" name="sleepcards[]" value="${w.id}" ${(st.sleepCards || []).includes(w.id) ? 'checked' : ''}>${esc(w.title || (WTYPES[w.type] || {}).label || w.type)}</label>`).join('')}</div><p class="muted sm" style="margin:6px 0 0">Inget valt = bara bild, klocka, väder och nästa händelse.</p></div><button class="btn">Spara</button></form>
    <hr class="hr"><h3>📷 Bilder (${ST.photos.length})</h3><div class="photos">${ST.photos.map(n => `<div><img src="photos/${encodeURIComponent(n)}" loading="lazy"><button data-act="photodel" data-n="${esc(n)}">✕</button></div>`).join('')}</div><div class="mdbar" style="justify-content:flex-start"><label class="btn sec" style="cursor:pointer">＋ Ladda upp bilder<input type="file" accept="image/*" multiple hidden data-change="photoup"></label></div></div>
   ${cardsManager()}
   ${remindersSettings()}
@@ -1031,8 +1072,8 @@ ACT.cardadd = el => setCards([...cardOrder(), el.dataset.k]);
 ACT.cardreset = () => { setdev('ft_cards', ''); render(true); };
 ACT.cardsdefault = async () => { await api('PUT', 'settings', { cards: cardOrder() }); toast('Sparat som standard'); };
 SUB.general = async d => { await api('PUT', 'settings', { title: d.title, lat: d.lat === '' ? null : +d.lat, lon: d.lon === '' ? null : +d.lon, city: d.city, lang: d.srvlang, coinValue: +d.coinValue || 0, currency: d.currency }); WX = null; loadWeather(); toast('Sparat'); };
-SUB.device = d => { setdev('ft_tv', d.tv); if (d.lang !== LANG) { setdev('ft_lang', d.lang); setTimeout(() => location.reload(), 250); } setdev('ft_theme', d.theme === 'auto' ? '' : d.theme); setdev('ft_scale', +d.scale === 1 ? '' : d.scale); setdev('ft_sleep', d.sleep); setdev('ft_face', d.face); applyTheme(); toast('Sparat för den här skärmen'); render(true); };
-SUB.sleepset = async d => { await api('PUT', 'settings', { sleepMinutes: +d.sleepMinutes || 0, photoSeconds: +d.photoSeconds || 12, darkFrom: d.darkFrom, darkTo: d.darkTo, clockFace: d.clockFace }); toast('Sparat'); };
+SUB.device = d => { setdev('ft_tv', d.tv); if (d.lang !== LANG) { setdev('ft_lang', d.lang); setTimeout(() => location.reload(), 250); } setdev('ft_theme', d.theme === 'auto' ? '' : d.theme); setdev('ft_scale', +d.scale === 1 ? '' : d.scale); setdev('ft_sleep', d.sleep); setdev('ft_face', d.face); setdev('ft_sleepfs', d.sleepfs ? '' : '0'); applyTheme(); toast('Sparat för den här skärmen'); render(true); };
+SUB.sleepset = async d => { await api('PUT', 'settings', { sleepMinutes: +d.sleepMinutes || 0, photoSeconds: +d.photoSeconds || 12, darkFrom: d.darkFrom, darkTo: d.darkTo, clockFace: d.clockFace, sleepCards: d.sleepcards || [] }); toast('Sparat'); };
 ACT.fullscreen = () => { const e = document.documentElement; (e.requestFullscreen || e.webkitRequestFullscreen || (() => toast('Helskärm stöds inte här'))).call(e); };
 ACT.sleepnow = () => goSleep();
 ACT.appsettings = () => { try { window.FTApp.openSettings(); } catch (e) {} };
@@ -2083,6 +2124,28 @@ DICT_ROWS.push(
 ['Ta bort hela serien','Delete the whole series','Poista koko sarja','Slett hele serien','Slet hele serien','Ganze Serie löschen'],
 ['Hoppa över nästa gång','Skip next time','Ohita seuraava kerta','Hopp over neste gang','Spring næste gang over','Nächstes Mal überspringen'],
 ['Tryck på en syssla för att ändra eller ta bort den.','Tap a chore to edit or delete it.','Napauta askaretta muokataksesi tai poistaaksesi sen.','Trykk på en oppgave for å endre eller slette den.','Tryk på en pligt for at ændre eller slette den.','Tippe auf eine Aufgabe, um sie zu ändern oder zu löschen.'],
+['🔔 Notis före starttid','🔔 Notification before start time','🔔 Ilmoitus ennen alkamisaikaa','🔔 Varsel før starttid','🔔 Notifikation før starttidspunkt','🔔 Benachrichtigung vor Startzeit'],
+['Hur lång tid före','How long before','Kuinka kauan ennen','Hvor lenge før','Hvor lang tid før','Wie lange vorher'],
+['Vem får notisen','Who gets the notification','Kuka saa ilmoituksen','Hvem får varselet','Hvem får notifikationen','Wer die Benachrichtigung erhält'],
+['Den som ska göra den','The person doing it','Tekijä','Den som skal gjøre den','Den der skal gøre den','Die ausführende Person'],
+['Valda personer','Selected people','Valitut henkilöt','Valgte personer','Valgte personer','Ausgewählte Personen'],
+['1 timme','1 hour','1 tunti','1 time','1 time','1 Stunde'],
+['2 timmar','2 hours','2 tuntia','2 timer','2 timer','2 Stunden'],
+['3 timmar','3 hours','3 tuntia','3 timer','3 timer','3 Stunden'],
+['1 dygn','1 day','1 vuorokausi','1 døgn','1 døgn','1 Tag'],
+['Gäller sysslor med klockslag. Du kan slå av eller på notisen för ett enskilt tillfälle i Schemat (✏️ Redigera → tryck på sysslan).','Applies to chores with a time. You can turn the notification off or on for a single occurrence in the Schedule (✏️ Edit → tap the chore).','Koskee askareita, joilla on kellonaika. Voit kytkeä ilmoituksen pois tai päälle yksittäiselle kerralle aikataulussa (✏️ Muokkaa → napauta askaretta).','Gjelder oppgaver med klokkeslett. Du kan slå varselet av eller på for ett enkelt tilfelle i timeplanen (✏️ Rediger → trykk på oppgaven).','Gælder pligter med tidspunkt. Du kan slå notifikationen fra eller til for en enkelt forekomst i skemaet (✏️ Rediger → tryk på pligten).','Gilt für Aufgaben mit Uhrzeit. Im Zeitplan kannst du die Benachrichtigung für einen einzelnen Termin aus- oder einschalten (✏️ Bearbeiten → Aufgabe antippen).'],
+['🔕 Stäng av notis för det här tillfället','🔕 Turn off notification for this occurrence','🔕 Poista ilmoitus tältä kerralta','🔕 Slå av varsel for dette tilfellet','🔕 Slå notifikation fra for denne forekomst','🔕 Benachrichtigung für diesen Termin ausschalten'],
+['🔔 Slå på notis för det här tillfället','🔔 Turn on notification for this occurrence','🔔 Ota ilmoitus käyttöön tälle kerralle','🔔 Slå på varsel for dette tilfellet','🔔 Slå notifikation til for denne forekomst','🔔 Benachrichtigung für diesen Termin einschalten'],
+['Notis på','Notification on','Ilmoitus päällä','Varsel på','Notifikation til','Benachrichtigung an'],
+['Notis av','Notification off','Ilmoitus pois','Varsel av','Notifikation fra','Benachrichtigung aus'],
+['✅ Notis när den är klar','✅ Notification when it is done','✅ Ilmoitus kun valmis','✅ Varsel når den er ferdig','✅ Notifikation når den er færdig','✅ Benachrichtigung bei Erledigung'],
+['De som ska göra den','The people doing it','Tekijät','De som skal gjøre den','De der skal gøre den','Die ausführenden Personen'],
+['Notisen visar vilken syssla som gjordes, när och av vem. Den som gjorde sysslan får ingen notis. Slå av/på för ett enskilt tillfälle i Schemat (✏️ Redigera → tryck på sysslan).','The notification shows which chore was done, when and by whom. The person who did it gets no notification. Switch on/off for a single occurrence in the Schedule (✏️ Edit → tap the chore).','Ilmoitus näyttää minkä askareen tehtiin, milloin ja kuka. Tekijä ei saa ilmoitusta. Kytke päälle/pois yksittäiselle kerralle aikataulussa (✏️ Muokkaa → napauta askaretta).','Varselet viser hvilken oppgave som ble gjort, når og av hvem. Den som gjorde den får ikke varsel. Slå av/på for ett enkelt tilfelle i timeplanen (✏️ Rediger → trykk på oppgaven).','Notifikationen viser hvilken pligt der blev udført, hvornår og af hvem. Den der gjorde den, får ingen notifikation. Slå til/fra for en enkelt forekomst i skemaet (✏️ Rediger → tryk på pligten).','Die Benachrichtigung zeigt, welche Aufgabe wann und von wem erledigt wurde. Wer sie erledigt hat, erhält keine. Für einen einzelnen Termin im Zeitplan an-/ausschaltbar (✏️ Bearbeiten → Aufgabe antippen).'],
+['🔕 Ingen notis när det här tillfället är klart','🔕 No notification when this occurrence is done','🔕 Ei ilmoitusta kun tämä kerta on tehty','🔕 Ingen varsel når dette tilfellet er ferdig','🔕 Ingen notifikation når denne forekomst er færdig','🔕 Keine Benachrichtigung bei Erledigung dieses Termins'],
+['✅ Notis när det här tillfället är klart','✅ Notification when this occurrence is done','✅ Ilmoitus kun tämä kerta on tehty','✅ Varsel når dette tilfellet er ferdig','✅ Notifikation når denne forekomst er færdig','✅ Benachrichtigung bei Erledigung dieses Termins'],
+['Helskärm när vilolägesskärmen visas','Full screen when the sleep screen is shown','Koko näyttö kun lepotila näkyy','Fullskjerm når hvileskjermen vises','Fuld skærm når hvileskærmen vises','Vollbild, wenn der Ruhebildschirm erscheint'],
+['Kort som visas ovanpå bakgrunden i viloläge','Cards shown over the background in sleep mode','Lepotilassa taustan päällä näytettävät kortit','Kort som vises over bakgrunnen i hvilemodus','Kort der vises over baggrunden i hviletilstand','Karten, die im Ruhemodus über dem Hintergrund angezeigt werden'],
+['Inget valt = bara bild, klocka, väder och nästa händelse.','Nothing selected = just photo, clock, weather and next event.','Ei valintaa = vain kuva, kello, sää ja seuraava tapahtuma.','Ingen valgt = bare bilde, klokke, vær og neste hendelse.','Intet valgt = kun billede, ur, vejr og næste begivenhed.','Nichts gewählt = nur Foto, Uhr, Wetter und nächster Termin.'],
 ['Tillägg','Add-on','Lisäosa','Tillegg','Tilføjelse','Add-on']
 );
 /* ====== SPRÅK (i18n) ====== */
@@ -2167,6 +2230,7 @@ PATTERNS.push(
   [/^Belöning: (.+)$/, (x) => W('Belöning') + ': ' + x],
   [/^Ta bort bara den här \((.+)\)$/, (x) => ({ en: 'Delete only this one (', fi: 'Poista vain tämä (', nb: 'Slett bare denne (', da: 'Slet kun denne (', de: 'Nur diese löschen (' })[LANG] + x + ')'],
   [/^Ta bort "(.+)" helt \(alla tillfällen\)\?$/, (x) => ({ en: 'Delete "' + x + '" completely (all occurrences)?', fi: 'Poistetaanko "' + x + '" kokonaan (kaikki toistot)?', nb: 'Slette "' + x + '" helt (alle tilfeller)?', da: 'Slet "' + x + '" helt (alle gentagelser)?', de: '"' + x + '" komplett löschen (alle Termine)?' })[LANG]],
+  [/^(Idag|Imorgon|Igår) (.+)$/, (a, b) => W(a) + ' ' + b],
   [/^Justering$/, () => ({ en: 'Adjustment', fi: 'Korjaus', nb: 'Justering', da: 'Justering', de: 'Anpassung' })[LANG]],
   [/^Betala ut till (.+)$/, (n) => W('Betala ut till') + ' ' + n],
   [/^(\d+) mynt(.*)$/, (n, r) => n + ' ' + ({ en: 'coins', fi: 'kolikkoa', nb: 'mynter', da: 'mønter', de: 'Münzen' })[LANG] + r],
@@ -2199,9 +2263,9 @@ const HELP = [
  ['🛒', ['Inköpslista','Shopping list','Ostoslista','Handleliste','Indkøbsliste','Einkaufsliste'],
   ['Skriv en vara och tryck Enter. Varorna sorteras automatiskt efter butiksavdelning. Bocka av när du handlar, och använd "Rensa klara" för att städa. Du kan klistra in flera rader på en gång eller importera ingredienser från ett recept.','Type an item and press Enter. Items are sorted automatically by store aisle. Tick them off while shopping and use "Clear done" to tidy up. You can paste several lines at once or import ingredients from a recipe.','Kirjoita tuote ja paina Enter. Tuotteet lajitellaan automaattisesti kaupan osastoihin. Merkitse tehdyt ostoksilla ja siivoa "Tyhjennä valmiit" -toiminnolla. Voit liittää useita rivejä kerralla tai tuoda ainekset reseptistä.','Skriv en vare og trykk Enter. Varene sorteres automatisk etter butikkavdeling. Huk av når du handler, og bruk "Fjern ferdige" for å rydde. Du kan lime inn flere linjer samtidig eller importere ingredienser fra en oppskrift.','Skriv en vare og tryk Enter. Varerne sorteres automatisk efter butiksafdeling. Sæt flueben, mens du handler, og brug "Ryd færdige" til at rydde op. Du kan indsætte flere linjer ad gangen eller importere ingredienser fra en opskrift.','Artikel eintippen und Enter drücken. Die Artikel werden automatisch nach Supermarkt-Abteilung sortiert. Beim Einkaufen abhaken und mit "Erledigte löschen" aufräumen. Mehrere Zeilen lassen sich auf einmal einfügen, Zutaten aus einem Rezept importieren.']],
  ['✅', ['Sysslor','Chores','Askareet','Oppgaver','Pligter','Aufgaben'],
-  ['Skapa sysslor med klockslag, längd och upprepning (dagligen, veckodagar, månadsvis, var N:e dag eller efter utförd). Tilldela en eller flera personer och sätt mynt som belöning. Tryck på en syssla för att bocka av; "Ångra" tar tillbaka den och myntet.','Create chores with times, duration and repetition (daily, weekdays, monthly, every N days or after completion). Assign one or more people and set coins as a reward. Tap a chore to tick it off; "Undo" restores it and the coin.','Luo askareita kellonajalla, kestolla ja toistolla (päivittäin, viikonpäivät, kuukausittain, joka N. päivä tai suorituksen jälkeen). Anna yhdelle tai usealle henkilölle ja aseta kolikkopalkkio. Napauta askaretta merkitäksesi sen tehdyksi; "Kumoa" palauttaa sen ja kolikon.','Lag oppgaver med klokkeslett, varighet og gjentakelse (daglig, ukedager, månedlig, hver N. dag eller etter utført). Tildel én eller flere personer og sett mynter som belønning. Trykk på en oppgave for å huke av; "Angre" tar den tilbake sammen med mynten.','Opret pligter med tidspunkt, varighed og gentagelse (dagligt, ugedage, månedligt, hver N. dag eller efter udført). Tildel én eller flere personer og sæt mønter som belønning. Tryk på en pligt for at markere den; "Fortryd" tager den og mønten tilbage.','Aufgaben mit Uhrzeit, Dauer und Wiederholung anlegen (täglich, Wochentage, monatlich, alle N Tage oder nach Erledigung). Eine oder mehrere Personen zuweisen und Münzen als Belohnung festlegen. Zum Abhaken antippen; "Rückgängig" holt die Aufgabe und die Münze zurück.']],
+  ['Skapa sysslor med klockslag, längd och upprepning (dagligen, veckodagar, månadsvis, var N:e dag eller efter utförd). Tilldela en eller flera personer och sätt mynt som belöning. Tryck på en syssla för att bocka av (kan skicka notis om vem som gjorde vad och när; startnotisen har knapparna Klar / Fixar det); "Ångra" tar tillbaka den och myntet.','Create chores with times, duration and repetition (daily, weekdays, monthly, every N days or after completion). Assign one or more people and set coins as a reward. Tap a chore to tick it off (optionally notifying others who did it, when and what; a start notification has Done / On it buttons); "Undo" restores it and the coin.','Luo askareita kellonajalla, kestolla ja toistolla (päivittäin, viikonpäivät, kuukausittain, joka N. päivä tai suorituksen jälkeen). Anna yhdelle tai usealle henkilölle ja aseta kolikkopalkkio. Napauta askaretta merkitäksesi sen tehdyksi; "Kumoa" palauttaa sen ja kolikon.','Lag oppgaver med klokkeslett, varighet og gjentakelse (daglig, ukedager, månedlig, hver N. dag eller etter utført). Tildel én eller flere personer og sett mynter som belønning. Trykk på en oppgave for å huke av; "Angre" tar den tilbake sammen med mynten.','Opret pligter med tidspunkt, varighed og gentagelse (dagligt, ugedage, månedligt, hver N. dag eller efter udført). Tildel én eller flere personer og sæt mønter som belønning. Tryk på en pligt for at markere den; "Fortryd" tager den og mønten tilbage.','Aufgaben mit Uhrzeit, Dauer und Wiederholung anlegen (täglich, Wochentage, monatlich, alle N Tage oder nach Erledigung). Eine oder mehrere Personen zuweisen und Münzen als Belohnung festlegen. Zum Abhaken antippen; "Rückgängig" holt die Aufgabe und die Münze zurück.']],
  ['📊', ['Schema (Gantt) och dra-och-släpp','Schedule (Gantt) and drag & drop','Aikataulu (Gantt) ja vedä ja pudota','Timeplan (Gantt) og dra og slipp','Skema (Gantt) og træk og slip','Zeitplan (Gantt) und Drag & Drop'],
-  ['Schemat visar veckans sysslor på en tidsaxel per person. Dra en syssla till en annan dag eller tid, eller till en annan person. Välj sedan om flytten gäller bara den här gången eller alltid. Använd ✏️ Redigera (eller högerklick) för att ändra eller ta bort en syssla.','The schedule shows the week\'s chores on a time axis per person. Drag a chore to another day, time or person. Then choose whether the move applies just this once or always. Use ✏️ Edit (or right-click) to change or delete a chore.','Aikataulu näyttää viikon askareet aika-akselilla henkilöittäin. Vedä askare toiselle päivälle, ajalle tai henkilölle. Valitse sitten koskeeko siirto vain tätä kertaa vai aina. Käytä ✏️ Muokkaa-painiketta (tai hiiren oikeaa) muuttaaksesi tai poistaaksesi askareen.','Timeplanen viser ukens oppgaver på en tidsakse per person. Dra en oppgave til en annen dag, tid eller person. Velg deretter om flyttingen gjelder bare denne gangen eller alltid. Bruk ✏️ Rediger (eller høyreklikk) for å endre eller slette en oppgave.','Skemaet viser ugens pligter på en tidsakse pr. person. Træk en pligt til en anden dag, tid eller person. Vælg derefter, om flytningen kun gælder denne gang eller altid. Brug ✏️ Rediger (eller højreklik) for at ændre eller slette en pligt.','Der Zeitplan zeigt die Wochenaufgaben auf einer Zeitachse pro Person. Ziehe eine Aufgabe auf einen anderen Tag, eine andere Zeit oder Person. Wähle dann, ob die Verschiebung nur diesmal oder immer gilt. Mit ✏️ Bearbeiten (oder Rechtsklick) änderst oder löschst du eine Aufgabe.']],
+  ['Schemat visar veckans sysslor på en tidsaxel per person. Dra en syssla till en annan dag eller tid, eller till en annan person. Välj sedan om flytten gäller bara den här gången eller alltid. Använd ✏️ Redigera (eller högerklick) för att ändra eller ta bort en syssla, eller slå av/på dess notis för just det tillfället.','The schedule shows the week\'s chores on a time axis per person. Drag a chore to another day, time or person. Then choose whether the move applies just this once or always. Use ✏️ Edit (or right-click) to change or delete a chore, or to switch its notification on or off for that occurrence.','Aikataulu näyttää viikon askareet aika-akselilla henkilöittäin. Vedä askare toiselle päivälle, ajalle tai henkilölle. Valitse sitten koskeeko siirto vain tätä kertaa vai aina. Käytä ✏️ Muokkaa-painiketta (tai hiiren oikeaa) muuttaaksesi tai poistaaksesi askareen.','Timeplanen viser ukens oppgaver på en tidsakse per person. Dra en oppgave til en annen dag, tid eller person. Velg deretter om flyttingen gjelder bare denne gangen eller alltid. Bruk ✏️ Rediger (eller høyreklikk) for å endre eller slette en oppgave.','Skemaet viser ugens pligter på en tidsakse pr. person. Træk en pligt til en anden dag, tid eller person. Vælg derefter, om flytningen kun gælder denne gang eller altid. Brug ✏️ Rediger (eller højreklik) for at ændre eller slette en pligt.','Der Zeitplan zeigt die Wochenaufgaben auf einer Zeitachse pro Person. Ziehe eine Aufgabe auf einen anderen Tag, eine andere Zeit oder Person. Wähle dann, ob die Verschiebung nur diesmal oder immer gilt. Mit ✏️ Bearbeiten (oder Rechtsklick) änderst oder löschst du eine Aufgabe.']],
  ['⭐', ['Mynt och belöningar','Coins and rewards','Kolikot ja palkinnot','Mynter og belønninger','Mønter og belønninger','Münzen und Belohnungen'],
   ['Utförda sysslor och vanor ger mynt. Under Sysslor kan barnen lösa in mynt mot belöningar som du själv skapar. Vuxna kan betala ut mynt som riktiga pengar; värdet per mynt ställer du in under Inställningar. Historiken visar alla ändringar.','Completed chores and habits earn coins. Under Chores the children can redeem coins for rewards you create. Adults can pay out coins as real money; the value per coin is set under Settings. The history shows every change.','Tehdyt askareet ja tavat tuottavat kolikoita. Askareet-näkymässä lapset voivat lunastaa kolikoita itse luomillesi palkinnoille. Aikuiset voivat maksaa kolikot oikeana rahana; kolikon arvo asetetaan Asetuksissa. Historia näyttää kaikki muutokset.','Utførte oppgaver og vaner gir mynter. Under Oppgaver kan barna løse inn mynter mot belønninger du lager selv. Voksne kan betale ut mynter som ekte penger; verdien per mynt stilles inn under Innstillinger. Historikken viser alle endringer.','Udførte pligter og vaner giver mønter. Under Pligter kan børnene indløse mønter mod belønninger, du selv opretter. Voksne kan udbetale mønter som rigtige penge; værdien pr. mønt indstilles under Indstillinger. Historikken viser alle ændringer.','Erledigte Aufgaben und Gewohnheiten bringen Münzen. Unter Aufgaben können Kinder Münzen gegen selbst angelegte Belohnungen einlösen. Erwachsene können Münzen als echtes Geld auszahlen; der Wert pro Münze wird in den Einstellungen festgelegt. Der Verlauf zeigt jede Änderung.']],
  ['📅', ['Kalender och Reminders Pro','Calendar and Reminders Pro','Kalenteri ja Reminders Pro','Kalender og Reminders Pro','Kalender og Reminders Pro','Kalender und Reminders Pro'],

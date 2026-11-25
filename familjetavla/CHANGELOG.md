@@ -33,3 +33,25 @@
 ## 1.4.1
 - Radera sysslor: ✏️ Redigera (i Lista och Schema, eller högerklick) → välj *Ta bort bara den här*, *Ta bort hela serien* eller *Ändra syssla*. För "efter utförd"-sysslor finns *Hoppa över nästa gång*.
 - Nytt API: `POST /api/chores/{id}/skip`.
+
+## 1.4.2
+- Ny sensor `sensor.familjetavla_senaste_syssla`: visar vilken syssla som senast utfördes (attribut: `by`, `at`, `coins`, `recent` med de 5 senaste). Ångra flyttar tillbaka till föregående.
+
+## 1.5.0
+- Notis före starttid för sysslor med klockslag: i sysslans formulär väljer du *🔔 Notis före starttid*, hur lång tid före (5 min – 1 dygn) och vem som får den (den som ska göra den / alla / valda personer). Skickas som push via personernas notifieringstjänst (eller standardtjänsten).
+- Per tillfälle i Schemat: ✏️ Redigera → tryck på sysslan → *Stäng av / Slå på notis för det här tillfället*. Fungerar åt båda hållen (av om sysslan har notis, på om den inte har).
+- Nytt API: `POST /api/chores/{id}/rem` (`date`, `slot`, `mode` = on/off/default).
+
+## 1.6.0
+- Notis när en syssla är utförd: *✅ Notis när den är klar* i sysslans formulär. Meddelandet visar vilken syssla, vilken tid och vem som gjorde den (t.ex. "✅ 🧹 Dammsuga – Klar av Anna kl 14:32"). Mottagare: alla, de som ska göra den, eller valda personer. Den som gjorde sysslan får ingen notis.
+- Per tillfälle i Schemat: ✏️ Redigera → tryck på sysslan → *Notis när det här tillfället är klart* (av/på, oberoende av sysslans standard).
+- `POST /api/chores/{id}/rem` har nu `kind`: `start` (standard) eller `done`.
+
+## 1.7.0
+- Startnotisen (före starttid) har nu knappar direkt i notisen: **✅ Klar** kvitterar sysslan som den som tryckte, och **👍 Fixar det** markerar att personen tar den (visas som 👍 Namn på sysslan i listan). Kräver Home Assistant-appen på telefonen (Android/iOS-åtgärdsknappar).
+- "Klar" från notisen ger mynt och skickar vid behov klar-notis till andra, precis som vid kvittering i tavlan.
+
+## 1.8.0
+- Viloläge i helskärm: när vilolägesskärmen visas går enheten i helskärm (kan stängas av per enhet under *Den här skärmen*). I Android-appen döljs status- och navigeringsfält (kräver ny APK); i webbläsare begärs webbläsarens helskärm (vissa webbläsare kräver att du tidigare tryckt på ⛶ Helskärm).
+- Välj vilka kort som visas ovanpå bakgrunden i viloläge: Inställningar → Viloläge & natt → *Kort som visas ovanpå bakgrunden*. Inget valt = som förut. Alla inbyggda kort och egna widgets kan väljas; korten uppdateras var 20:e sekund.
+- Tidsintervall i händelselistor överlappar inte längre titeln.

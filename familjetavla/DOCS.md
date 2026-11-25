@@ -3,6 +3,18 @@
 En familjetavla för Home Assistant – inspirerad av FridgeBoard. Körs som tillägg hemma hos dig, ingen molntjänst, ingen prenumeration.
 *A family board for Home Assistant. Runs locally as an add-on; web UI + Android app.*
 
+## Notis före start (1.5)
+Sysslor med klockslag kan ge en push-notis en viss tid före start (formuläret → *🔔 Notis före starttid*). Mottagare: den som ska göra den, alla, eller valda personer. Per tillfälle slår du av/på notisen i Schemat via ✏️ Redigera → tryck på sysslan.
+
+## Viloläge: helskärm och kort (1.8)
+Inställningar → Viloläge & natt: välj vilka kort som ska synas ovanpå bakgrundsbilden. Helskärm vid viloläge slås av/på per enhet under *Den här skärmen*. Android-appen (ny APK) döljer status- och navigeringsfälten under viloläget.
+
+## Knappar i startnotisen (1.7)
+Notisen före starttid har knapparna **✅ Klar** (kvitterar sysslan åt dig) och **👍 Fixar det** (visas som 👍 Namn på sysslan). Kräver Home Assistant-appen och att add-onet når HA:s websocket (sker automatiskt).
+
+## Notis när syssla är klar (1.6)
+*✅ Notis när den är klar* skickar en push med syssla, klockslag och vem som gjorde den. Mottagare: alla, de som ska göra den eller valda personer (den som gjorde den får ingen). Av/på per tillfälle i Schemat via ✏️ Redigera.
+
 ## Språk och hjälp (1.4)
 - **Språk:** Svenska, English, Suomi, Norsk, Dansk, Deutsch. Inställningar → *Den här skärmen* → Språk (per enhet). *Allmänt → Språk för notiser och sensorer* styr serverns texter (Uppfattat-knappen, sensornamn).
 - **Hjälp:** ❓ i menyn – sökbar och på valt språk. En fullständig engelsk guide med skärmbilder finns som `Family-Board-Guide.pdf` i projektets rot.
@@ -66,6 +78,7 @@ nyhetsflöde (RSS, flera adresser per kort), TV-tablå (XMLTV-adress, välj kana
 ## Sensorer & händelser i Home Assistant
 - `sensor.familjetavla_inkopslista` (antal + `items`)
 - `sensor.familjetavla_sysslor_kvar` (antal kvar idag + `chores`)
+- `sensor.familjetavla_senaste_syssla` (namnet på senast utförda syssla; attribut `by`, `at`, `coins` och `recent` = de 5 senaste)
 - `sensor.familjetavla_meddelanden` (obekräftade brådskande)
 - `sensor.familjetavla_nasta_handelse`, `sensor.familjetavla_middag_idag`
 - `sensor.familjetavla_<namn>_mynt` per person
