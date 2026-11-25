@@ -71,6 +71,20 @@ def today():
 # --------------------------------------------------------------------------
 # State
 # --------------------------------------------------------------------------
+SRV_TXT = {
+    "sv": {"from": "Från", "ack": "Uppfattat", "none": "Inget", "nomeal": "Ej planerad", "n_shop": "Familjetavlan inköp", "n_chores": "Familjetavlan sysslor kvar idag", "n_msgs": "Familjetavlan obekräftade meddelanden", "n_next": "Familjetavlan nästa händelse", "n_meal": "Familjetavlan middag idag"},
+    "en": {"from": "From", "ack": "Noted", "none": "None", "nomeal": "Not planned", "n_shop": "Family Board shopping", "n_chores": "Family Board chores left today", "n_msgs": "Family Board unacknowledged messages", "n_next": "Family Board next event", "n_meal": "Family Board dinner today"},
+    "fi": {"from": "Lähettäjä", "ack": "Huomattu", "none": "Ei mitään", "nomeal": "Ei suunniteltu", "n_shop": "Perhetaulu ostokset", "n_chores": "Perhetaulu askareita jäljellä tänään", "n_msgs": "Perhetaulu kuittaamattomat viestit", "n_next": "Perhetaulu seuraava tapahtuma", "n_meal": "Perhetaulu illallinen tänään"},
+    "nb": {"from": "Fra", "ack": "Notert", "none": "Ingenting", "nomeal": "Ikke planlagt", "n_shop": "Familietavlen handling", "n_chores": "Familietavlen oppgaver igjen i dag", "n_msgs": "Familietavlen ukvitterte meldinger", "n_next": "Familietavlen neste hendelse", "n_meal": "Familietavlen middag i dag"},
+    "da": {"from": "Fra", "ack": "Noteret", "none": "Intet", "nomeal": "Ikke planlagt", "n_shop": "Familietavlen indkøb", "n_chores": "Familietavlen pligter tilbage i dag", "n_msgs": "Familietavlen ukvitterede beskeder", "n_next": "Familietavlen næste begivenhed", "n_meal": "Familietavlen aftensmad i dag"},
+    "de": {"from": "Von", "ack": "Gelesen", "none": "Nichts", "nomeal": "Nicht geplant", "n_shop": "Familientafel Einkauf", "n_chores": "Familientafel Aufgaben heute übrig", "n_msgs": "Familientafel unquittierte Nachrichten", "n_next": "Familientafel nächstes Ereignis", "n_meal": "Familientafel Abendessen heute"},
+}
+
+
+def T(k):
+    return SRV_TXT.get(S["settings"].get("lang") or "sv", SRV_TXT["sv"])[k]
+
+
 AISLES = ["Frukt & grönt", "Bröd", "Mejeri", "Kött & fisk", "Skafferi", "Frys", "Dryck", "Hushåll", "Hygien", "Övrigt"]
 DEFAULT_CARDS = ["clock", "chores", "events", "shopping", "meals", "coins", "habits", "countdown", "ha", "lists", "numbers", "notes"]
 
@@ -83,7 +97,7 @@ def default_state():
     d["ledger"] = []
     d["meals"] = {}
     d["settings"] = {
-        "title": "Familjetavlan", "lat": None, "lon": None, "city": "", "coinValue": 1, "currency": "kr",
+        "title": "Familjetavlan", "lat": None, "lon": None, "city": "", "lang": "sv", "coinValue": 1, "currency": "kr",
         "sleepMinutes": 5, "darkFrom": "22:00", "darkTo": "06:00", "clockFace": "digital",
         "cards": DEFAULT_CARDS, "haEntities": [], "aisles": AISLES, "wheel": ["Pizza", "Pasta", "Tacos", "Soppa"],
         "photoSeconds": 12, "widgets": [],
@@ -411,24 +425,29 @@ def chores_for_day(d):
         mv = c.get("moves") or []
         if not mv or c.get("paused"):
             continue
+        anyt = (c.get("repeat") or {}).get("type") == "anytime"
         for m in mv:
             if m.get("from") == ds:
-                for i, x in enumerate(out):
-                    if x["chore"] == c["id"] and not x.get("anytime") and x.get("slot", "") == m.get("slot", ""):
-                        out.pop(i)
-                        break
+                out = [x for x in out if not (x["chore"] == c["id"] and (bool(x.get("anytime")) == anyt) and x.get("slot", "") == m.get("slot", ""))]
             if m.get("to") == ds:
-                tmpl = None
-                for x in _base_chores_for_day(date.fromisoformat(m["from"])):
-                    if x["chore"] == c["id"] and (x.get("anytime") or x.get("slot", "") == m.get("slot", "")):
-                        tmpl = x
-                        break
-                done = [e for e in (c.get("done") or {}).get(ds, []) if e.get("slot", "") == m["time"]]
-                late = (not done) and (d < t0 or (d == t0 and m["time"] < nowhm))
+                tmpls = [x for x in _base_chores_for_day(date.fromisoformat(m["from"]))
+                         if x["chore"] == c["id"] and (x.get("anytime") or x.get("slot", "") == m.get("slot", ""))] or [{"person": None}]
+                if anyt:
+                    out = [x for x in out if not (x["chore"] == c["id"] and x.get("anytime"))]
                 out = [x for x in out if not (x["chore"] == c["id"] and x.get("slot", "") == m["time"] and not x.get("anytime"))]
-                out.append({"chore": c["id"], "dur": int(c.get("dur") or 30), "person": (tmpl or {}).get("person"),
-                            "done": bool(done), "by": done[-1]["by"] if done else None, "slot": m["time"],
-                            "time": m["time"], "late": late, "moved": True})
+                dn = [e for e in (c.get("done") or {}).get(ds, []) if e.get("slot", "") == m["time"]]
+                for tp in tmpls:
+                    pid = tp.get("person")
+                    mine = [e for e in dn if e["by"] == pid] if c.get("assign") == "all" and pid else dn
+                    late = (not mine) and (d < t0 or (d == t0 and m["time"] < nowhm))
+                    out.append({"chore": c["id"], "dur": int(c.get("dur") or 30), "person": pid,
+                                "done": bool(mine), "by": mine[-1]["by"] if mine else None, "slot": m["time"],
+                                "time": m["time"], "late": late, "moved": True})
+    for c in S["chores"]:
+        sk = [k for k in (c.get("skips") or []) if k.get("date") == ds]
+        if sk:
+            out = [x for x in out if not (x["chore"] == c["id"] and not x["done"]
+                                          and any(k.get("slot", "") == x.get("slot", "") for k in sk))]
     out.sort(key=lambda x: (x["done"], bool(x.get("anytime")), not x.get("overdue", False), x.get("time") or "99:99"))
     return out
 
@@ -970,16 +989,16 @@ async def publish_sensors():
     nxt = evs[0] if evs else None
     meal = (S["meals"].get(d.isoformat()) or {}).get("dinner", "")
     sensors = {
-        "sensor.familjetavla_inkopslista": (len(open_items), {"friendly_name": "Familjetavlan inköp", "icon": "mdi:cart",
+        "sensor.familjetavla_inkopslista": (len(open_items), {"friendly_name": T("n_shop"), "icon": "mdi:cart",
                                                                 "items": [i["text"] for i in open_items], "unit_of_measurement": "st"}),
-        "sensor.familjetavla_sysslor_kvar": (len(ch), {"friendly_name": "Familjetavlan sysslor kvar idag", "icon": "mdi:broom",
+        "sensor.familjetavla_sysslor_kvar": (len(ch), {"friendly_name": T("n_chores"), "icon": "mdi:broom",
                                                        "chores": [names.get(c["chore"], "") for c in ch], "unit_of_measurement": "st"}),
-        "sensor.familjetavla_meddelanden": (len(unacked), {"friendly_name": "Familjetavlan obekräftade meddelanden",
+        "sensor.familjetavla_meddelanden": (len(unacked), {"friendly_name": T("n_msgs"),
                                                            "icon": "mdi:message-alert", "unit_of_measurement": "st"}),
-        "sensor.familjetavla_nasta_handelse": (nxt["title"] if nxt else "Inget", {
-            "friendly_name": "Familjetavlan nästa händelse", "icon": "mdi:calendar-clock",
+        "sensor.familjetavla_nasta_handelse": (nxt["title"] if nxt else T("none"), {
+            "friendly_name": T("n_next"), "icon": "mdi:calendar-clock",
             "start": nxt["start"] if nxt else "", "place": nxt["place"] if nxt else ""}),
-        "sensor.familjetavla_middag_idag": (meal or "Ej planerad", {"friendly_name": "Familjetavlan middag idag", "icon": "mdi:silverware-fork-knife"}),
+        "sensor.familjetavla_middag_idag": (meal or T("nomeal"), {"friendly_name": T("n_meal"), "icon": "mdi:silverware-fork-knife"}),
     }
     for p in S["people"]:
         sensors[f"sensor.familjetavla_{slug(p.get('name', 'x'))}_mynt"] = (
@@ -1027,14 +1046,14 @@ async def notify_message(m, repeat=False):
     if not services:
         return
     frm = person(m.get("from"))
-    title = ("⚠️ " if m.get("kind") == "urgent" else "") + (f"Från {frm['name']}" if frm else "Familjetavlan")
+    title = ("⚠️ " if m.get("kind") == "urgent" else "") + (f"{T('from')} {frm['name']}" if frm else S["settings"].get("title") or "Familjetavlan")
     for svc in dict.fromkeys(services):
         if "." not in svc:
             svc = "notify." + svc
         dom, name = svc.split(".", 1)
         data = {"message": m.get("text", ""), "title": title,
                 "data": {"tag": "ft_" + m["id"], "ttl": 0, "priority": "high", "importance": "high",
-                         "actions": [{"action": "FT_ACK_" + m["id"], "title": "Uppfattat"}]}}
+                         "actions": [{"action": "FT_ACK_" + m["id"], "title": T("ack")}]}}
         try:
             await ha_call("POST", f"/services/{dom}/{name}", data)
         except Exception as e:
@@ -1386,6 +1405,28 @@ async def chore_done(req):
     return web.json_response({"ok": True, "nextDue": c.get("nextDue")})
 
 
+async def chore_skip(req):
+    """Ta bort EN förekomst (datum + klockslag) av en syssla utan att röra resten av serien."""
+    c = find("chores", req.match_info["id"])
+    if not c:
+        raise web.HTTPNotFound()
+    b = await req.json()
+    ds = b.get("date") or today().isoformat()
+    slot = b.get("slot") or ""
+    t = (c.get("repeat") or {}).get("type", "daily")
+    if t == "after":
+        # nästa förfallodag hoppas över: räkna om från nu
+        c["nextDue"] = next_after(c, naive_now())
+    else:
+        sk = c.setdefault("skips", [])
+        if not any(k.get("date") == ds and k.get("slot", "") == slot for k in sk):
+            sk.append({"date": ds, "slot": slot})
+        cutoff = (today() - timedelta(days=60)).isoformat()
+        c["skips"] = [k for k in sk if k.get("date", "") >= cutoff]
+    bump()
+    return web.json_response({"ok": True, "nextDue": c.get("nextDue")})
+
+
 async def chore_undo(req):
     c = find("chores", req.match_info["id"])
     if not c:
@@ -1431,6 +1472,13 @@ async def chore_move(req):
         c["nextDue"] = f"{to.isoformat()}T{tm}"
         c["moves"] = []
     elif scope == "always" and t != "anytime":
+        mv0 = c.get("moves") or []
+        # drar man ett redan flyttat tillfälle ska schemat ändras från dess ursprung, inte få en ny tid
+        orig = next((m for m in mv0 if m.get("to") == frm.isoformat() and m.get("time", "") == slot), None)
+        if orig:
+            mv0.remove(orig)
+            slot = orig.get("slot", "")
+            frm = date.fromisoformat(orig["from"])
         times = chore_times(c)
         if slot and slot in times:
             times = [tm if x == slot else x for x in times]
@@ -1439,6 +1487,10 @@ async def chore_move(req):
         else:
             times = times + [tm]
         c["times"] = sorted(set(times))
+        # andra engångsflyttar för den gamla tiden följer med den nya
+        for m in mv0:
+            if m.get("slot", "") == slot:
+                m["slot"] = tm
         if to != frm:
             if t == "weekly":
                 r["days"] = _shift_weekday(r.get("days", []), (frm.weekday() + 1) % 7, (to.weekday() + 1) % 7)
@@ -1448,7 +1500,7 @@ async def chore_move(req):
                 r["date"] = to.isoformat()
             else:
                 note = "Bara klockslaget ändrades (dagen följer schemat)"
-        c["moves"] = [m for m in (c.get("moves") or []) if m.get("from") != frm.isoformat()]
+        c["moves"] = [m for m in mv0 if m.get("from") != frm.isoformat()]
     else:
         mv = c.setdefault("moves", [])
         # flytt av redan flyttat tillfälle: uppdatera ursprunget
@@ -1462,7 +1514,8 @@ async def chore_move(req):
             ofrom, oslot = orig["from"], orig.get("slot", "")
         else:
             ofrom, oslot = frm.isoformat(), slot
-        if not (ofrom == to.isoformat() and oslot == tm):
+        mv[:] = [m for m in mv if not (m.get("from") == ofrom and m.get("slot", "") == oslot)]
+        if not (ofrom == to.isoformat() and oslot == tm and t != "anytime"):
             mv.append({"from": ofrom, "slot": oslot, "to": to.isoformat(), "time": tm})
         c["moves"] = mv[-80:]
     normalize_chore(c)
@@ -2079,6 +2132,7 @@ def make_app():
     r.add_post("/api/chores/{id}/done", chore_done)
     r.add_post("/api/chores/{id}/undo", chore_undo)
     r.add_post("/api/chores/{id}/move", chore_move)
+    r.add_post("/api/chores/{id}/skip", chore_skip)
     r.add_post("/api/rewards/{id}/redeem", reward_redeem)
     r.add_post("/api/people/{id}/payout", person_payout)
     r.add_post("/api/people/{id}/adjust", person_adjust)

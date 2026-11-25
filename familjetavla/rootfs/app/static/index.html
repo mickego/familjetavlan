@@ -228,6 +228,7 @@ body.tv .grid.home .card>h2[data-act=cardfold]::before{content:"";margin:0}
 /* ====== Hjälpfunktioner ====== */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let LOC = 'sv-SE';
 const DAYS = ['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'];
 const MONTHS = ['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
 const pad = n => String(n).padStart(2, '0');
@@ -429,7 +430,7 @@ function banner() {
 }
 
 /* ====== Navigation + rendering ====== */
-const NAV = [['home', '🏠', 'Tavla'], ['shop', '🛒', 'Inköp'], ['chores', '✅', 'Sysslor'], ['cal', '📅', 'Kalender'], ['meals', '🍽️', 'Mat'], ['habits', '💪', 'Vanor'], ['msgs', '💬', 'Meddelanden'], ['lists', '📝', 'Listor'], ['extra', '🎡', 'Mer'], ['settings', '⚙️', 'Inställn.']];
+const NAV = [['home', '🏠', 'Tavla'], ['shop', '🛒', 'Inköp'], ['chores', '✅', 'Sysslor'], ['cal', '📅', 'Kalender'], ['meals', '🍽️', 'Mat'], ['habits', '💪', 'Vanor'], ['msgs', '💬', 'Meddelanden'], ['lists', '📝', 'Listor'], ['extra', '🎡', 'Mer'], ['settings', '⚙️', 'Inställn.'], ['help', '❓', 'Hjälp']];
 const VIEWS = {};
 function render(force) {
   if (!ST) return;
@@ -527,7 +528,7 @@ const CARDS = {
   },
   coins() {
     const cv = +S().settings.coinValue || 0, cur = S().settings.currency || 'kr';
-    return `<div class="card"><h2><span class="ttl">⭐ Mynt</span><button class="ib" data-act="nav" data-v="chores">Belöningar ›</button></h2>${people().filter(p => p.role !== 'adult' || +p.coins > 0 || true).map(p => `<div class="row">${av(p)}<div class="t"><b>${esc(p.name)}</b></div><div style="text-align:right"><b style="font-size:1.25rem">${+p.coins || 0} ⭐</b>${cv ? `<div class="muted sm">${((+p.coins || 0) * cv).toLocaleString('sv-SE')} ${esc(cur)}</div>` : ''}</div></div>`).join('') || '<div class="empty">Lägg till personer i Inställningar</div>'}</div>`;
+    return `<div class="card"><h2><span class="ttl">⭐ Mynt</span><button class="ib" data-act="nav" data-v="chores">Belöningar ›</button></h2>${people().filter(p => p.role !== 'adult' || +p.coins > 0 || true).map(p => `<div class="row">${av(p)}<div class="t"><b>${esc(p.name)}</b></div><div style="text-align:right"><b style="font-size:1.25rem">${+p.coins || 0} ⭐</b>${cv ? `<div class="muted sm">${((+p.coins || 0) * cv).toLocaleString(LOC)} ${esc(cur)}</div>` : ''}</div></div>`).join('') || '<div class="empty">Lägg till personer i Inställningar</div>'}</div>`;
   },
   habits() {
     const k = ymd(new Date());
@@ -631,7 +632,7 @@ ACT.rwdel = async el => { closeModal(); await api('DELETE', 'rewards/' + el.data
 ACT.redeem = el => pickPerson('Vem löser in?', async pid => { await api('POST', `rewards/${el.dataset.id}/redeem`, { person: pid }); toast('Belöning inlöst 🎉'); });
 ACT.payout = el => {
   const p = person(el.dataset.id), cv = +S().settings.coinValue || 0;
-  modal(`<h2>Betala ut till ${esc(p.name)}</h2><p class="muted">${+p.coins || 0} mynt ${cv ? `(${(p.coins * cv).toLocaleString('sv-SE')} ${esc(S().settings.currency)})` : ''}</p><form data-submit="payout"><input type="hidden" name="id" value="${p.id}">${inp('Antal mynt', 'coins', p.coins || 0, 'number', `min="1" max="${p.coins || 0}"`)}<div class="mdbar"><button class="btn">Betala ut</button></div></form>`);
+  modal(`<h2>Betala ut till ${esc(p.name)}</h2><p class="muted">${+p.coins || 0} mynt ${cv ? `(${(p.coins * cv).toLocaleString(LOC)} ${esc(S().settings.currency)})` : ''}</p><form data-submit="payout"><input type="hidden" name="id" value="${p.id}">${inp('Antal mynt', 'coins', p.coins || 0, 'number', `min="1" max="${p.coins || 0}"`)}<div class="mdbar"><button class="btn">Betala ut</button></div></form>`);
 };
 SUB.payout = async d => { closeModal(); await api('POST', `people/${d.id}/payout`, { coins: +d.coins }); toast('Utbetalt'); };
 /* ====== SYSSLOR: klockslag, intervall efter utförd, schema (Gantt) ====== */
@@ -656,7 +657,27 @@ function choreBlocks(list, dateKey, showEmpty, filter) {
   });
   return h || (showEmpty ? '<div class="empty">Inga sysslor 🎉</div>' : '');
 }
+let GEDIT = false;
+ACT.gedit = () => { GEDIT = !GEDIT; render(true); };
+function choreMenu(el) {
+  const id = el.dataset.id, date = el.dataset.date, slot = el.dataset.slot || '', c = chore(id); if (!c) return;
+  const t = (c.repeat || {}).type, one = t === 'once' || t === 'anytime';
+  const single = t === 'after' ? 'Hoppa över nästa gång' : 'Ta bort bara den här (' + fmtDay(date) + (slot ? ' ' + slot : '') + ')';
+  modal(`<h2>${esc(c.emoji || '🧹')} ${esc(c.title)}</h2><div class="mdbar" style="flex-direction:column;align-items:stretch">
+   <button class="btn sec" id="cm_edit">✏️ Ändra syssla</button>
+   ${one ? '' : `<button class="btn sec" id="cm_one">🗑️ ${esc(single)}</button>`}
+   <button class="btn danger" id="cm_all">🗑️ ${t === 'after' || one ? 'Ta bort sysslan' : 'Ta bort hela serien'}</button>
+   <button class="btn sec" data-act="closemodal">Avbryt</button></div>`);
+  $('#cm_edit').onclick = () => { closeModal(); ACT.choreedit({ dataset: { id } }); };
+  if ($('#cm_one')) $('#cm_one').onclick = async () => { closeModal(); await api('POST', `chores/${id}/skip`, { date, slot }); toast('Borttagen'); };
+  $('#cm_all').onclick = async () => { if (!confirm(`Ta bort "${c.title}" helt (alla tillfällen)?`)) return; closeModal(); await api('DELETE', 'chores/' + id); toast('Borttagen'); };
+}
+['contextmenu'].forEach(ev => document.addEventListener(ev, e => {
+  const el = e.target.closest && e.target.closest('[data-act="choretap"]'); if (!el) return;
+  e.preventDefault(); choreMenu(el);
+}));
 ACT.choretap = async el => {
+  if (GEDIT) return choreMenu(el);
   const id = el.dataset.id, date = el.dataset.date, done = el.dataset.done === '1', any = el.dataset.any === '1', slot = el.dataset.slot || '';
   if (done && !any) { await api('POST', `chores/${id}/undo`, { date, by: el.dataset.by || null, slot }); return; }
   const doIt = async by => { const r = await api('POST', `chores/${id}/done`, { date, by, slot }); const c = chore(id); let m = c && c.coins ? `+${c.coins} ⭐ till ${(person(by) || {}).name || ''}` : 'Klart ✓'; if (r.nextDue) m += ` · nästa ${dueText(r.nextDue)}`; toast(m); };
@@ -718,15 +739,15 @@ VIEWS.chores = () => {
   let main;
   if (choreTab === 'gantt') {
     const wk = weekData(ymd(ganttStart));
-    main = `<div class="card full"><h2><span class="ttl">📊 Vecka ${weekNo(ganttStart)} · ${ganttStart.getFullYear()}</span><span class="bar" style="margin:0"><button class="btn sec sm" data-act="ganttnav" data-d="-1">‹</button><button class="btn sec sm" data-act="ganttnav" data-d="0">Idag</button><button class="btn sec sm" data-act="ganttnav" data-d="1">›</button></span></h2>${wk ? ganttHtml(wk, { filter: choreFilter }) : '<div class="empty">Hämtar…</div>'}</div>`;
+    main = `<div class="card full"><h2><span class="ttl">📊 Vecka ${weekNo(ganttStart)} · ${ganttStart.getFullYear()}</span><span class="bar" style="margin:0"><button class="btn sec sm" data-act="ganttnav" data-d="-1">‹</button><button class="btn sec sm" data-act="ganttnav" data-d="0">Idag</button><button class="btn sec sm" data-act="ganttnav" data-d="1">›</button><button class="btn sm ${GEDIT ? '' : 'sec'}" data-act="gedit">✏️ Redigera</button></span></h2>${GEDIT ? '<p class="muted sm" style="margin:0 0 6px">Tryck på en syssla för att ändra eller ta bort den.</p>' : ''}${wk ? ganttHtml(wk, { filter: choreFilter }) : '<div class="empty">Hämtar…</div>'}</div>`;
   } else {
-    main = `<div class="card wide"><h2><span class="ttl">📆 ${esc(fmtDay(dk))}</span><span class="bar" style="margin:0"><button class="btn sec sm" data-act="chday" data-d="-1">‹</button><button class="btn sec sm" data-act="chday" data-d="0">Idag</button><button class="btn sec sm" data-act="chday" data-d="1">›</button></span></h2>${choreBlocks(data.chores, dk, true, choreFilter)}</div>`;
+    main = `<div class="card wide"><h2><span class="ttl">📆 ${esc(fmtDay(dk))}</span><span class="bar" style="margin:0"><button class="btn sec sm" data-act="chday" data-d="-1">‹</button><button class="btn sec sm" data-act="chday" data-d="0">Idag</button><button class="btn sec sm" data-act="chday" data-d="1">›</button><button class="btn sm ${GEDIT ? '' : 'sec'}" data-act="gedit">✏️ Redigera</button></span></h2>${GEDIT ? '<p class="muted sm" style="margin:0 0 6px">Tryck på en syssla för att ändra eller ta bort den.</p>' : ''}${choreBlocks(data.chores, dk, true, choreFilter)}</div>`;
   }
   return `<h1>✅ Sysslor & belöningar</h1><div class="bar">${tabs}<span class="grow"></span>${fchips}</div>
   <div class="grid">${main}
    <div class="card"><h2><span class="ttl">🧹 Alla sysslor</span><button class="btn sm" data-act="choreedit" data-id="">＋ Ny</button></h2>${S().chores.map(c => `<div class="row tap" data-act="choreedit" data-id="${c.id}"><span class="em">${esc(c.emoji || '🧹')}</span><div class="t">${esc(c.title)}<div class="muted sm">${repeatText(c)}${(c.people || []).length ? ' · ' + c.people.map(p => (person(p) || {}).name).filter(Boolean).join(', ') : ''}</div></div>${c.coins ? `<span class="coin">${c.coins} ⭐</span>` : ''}${c.paused ? '<span class="pill">pausad</span>' : ''}</div>`).join('') || '<div class="empty">Inga sysslor än – skapa en!</div>'}</div>
    <div class="card"><h2><span class="ttl">🎁 Belöningar</span><button class="btn sm" data-act="rewardedit" data-id="">＋ Ny</button></h2>${S().rewards.map(r => `<div class="row"><span class="em">${esc(r.emoji || '🎁')}</span><div class="t">${esc(r.title)}</div><span class="coin">${r.cost} ⭐</span><button class="btn sm ok" data-act="redeem" data-id="${r.id}">Lös in</button><button class="ib" data-act="rewardedit" data-id="${r.id}">✏️</button></div>`).join('') || '<div class="empty">Lägg till belöningar barnen kan spara till</div>'}
-     <hr class="hr"><h3>Mynt</h3>${people().map(p => `<div class="row">${av(p, 's')}<div class="t">${esc(p.name)}</div><b>${+p.coins || 0} ⭐</b>${cv ? `<span class="muted sm">${((+p.coins || 0) * cv).toLocaleString('sv-SE')} ${esc(cur)}</span>` : ''}<button class="btn sm sec" data-act="payout" data-id="${p.id}">Betala ut</button></div>`).join('')}</div>
+     <hr class="hr"><h3>Mynt</h3>${people().map(p => `<div class="row">${av(p, 's')}<div class="t">${esc(p.name)}</div><b>${+p.coins || 0} ⭐</b>${cv ? `<span class="muted sm">${((+p.coins || 0) * cv).toLocaleString(LOC)} ${esc(cur)}</span>` : ''}<button class="btn sm sec" data-act="payout" data-id="${p.id}">Betala ut</button></div>`).join('')}</div>
    <div class="card"><h2>🧾 Historik</h2>${led.map(l => `<div class="row"><span class="t sm">${esc((person(l.person) || {}).name || '')}: ${esc(l.reason)}</span><b style="color:${l.delta < 0 ? 'var(--danger)' : 'var(--ok)'}">${l.delta > 0 ? '+' : ''}${l.delta}</b></div>`).join('') || '<div class="empty">Ingen historik än</div>'}</div>
   </div>`;
 };
@@ -916,7 +937,7 @@ VIEWS.msgs = () => {
    <div class="fl"><span>Till (tomt = alla)</span><div class="chips">${peopleChips('to[]')}</div></div>
    <p class="muted sm">Brådskande meddelanden visas överst på alla skärmar och upprepas${ST.notifyConfigured ? ' som notis i Home Assistant' : ''} tills någon trycker "Uppfattat".</p>
    <button class="btn">Skicka</button></form></div>
-   <div class="card"><h2>Historik</h2>${l.map(m => `<div class="row"><span class="em">${m.kind === 'urgent' ? (acked(m) ? '✅' : '⚠️') : m.kind === 'note' ? '💌' : 'ℹ️'}</span><div class="t">${esc(m.text)}<div class="muted sm">${person(m.from) ? 'Från ' + esc(person(m.from).name) + ' · ' : ''}${new Date(m.ts * 1000).toLocaleString('sv-SE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${m.to && m.to.length ? ' · till ' + m.to.map(t => esc((person(t) || {}).name)).join(', ') : ''}${(m.ack || []).length ? ' · uppfattat av ' + m.ack.map(a => esc((person(a.by) || { name: 'någon' }).name)).join(', ') : ''}</div></div><button class="ib" data-act="msgdel" data-id="${m.id}">🗑️</button></div>`).join('') || '<div class="empty">Inga meddelanden</div>'}</div></div>`;
+   <div class="card"><h2>Historik</h2>${l.map(m => `<div class="row"><span class="em">${m.kind === 'urgent' ? (acked(m) ? '✅' : '⚠️') : m.kind === 'note' ? '💌' : 'ℹ️'}</span><div class="t">${esc(m.text)}<div class="muted sm">${person(m.from) ? 'Från ' + esc(person(m.from).name) + ' · ' : ''}${new Date(m.ts * 1000).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}${m.to && m.to.length ? ' · till ' + m.to.map(t => esc((person(t) || {}).name)).join(', ') : ''}${(m.ack || []).length ? ' · uppfattat av ' + m.ack.map(a => esc((person(a.by) || { name: 'någon' }).name)).join(', ') : ''}</div></div><button class="ib" data-act="msgdel" data-id="${m.id}">🗑️</button></div>`).join('') || '<div class="empty">Inga meddelanden</div>'}</div></div>`;
 };
 SUB.msg = async (d, f) => { await api('POST', 'messages', { kind: d.kind, text: d.text, to: d.to || [], from: me || '' }); f.reset(); toast('Skickat'); };
 ACT.msgdel = el => api('DELETE', 'messages/' + el.dataset.id);
@@ -987,10 +1008,11 @@ VIEWS.settings = () => {
   const rest = Object.keys(ALLC).filter(k => !order.includes(k));
   return `<h1>⚙️ Inställningar</h1><div class="grid">
   <div class="card"><h2>👪 Personer</h2>${people().map(p => `<div class="row tap" data-act="personedit" data-id="${p.id}">${av(p)}<div class="t">${esc(p.name)}<div class="muted sm">${p.role === 'child' ? 'Barn' : 'Vuxen'} · ${+p.coins || 0} ⭐</div></div>›</div>`).join('') || '<div class="empty">Ingen än</div>'}<div class="mdbar"><button class="btn" data-act="personedit" data-id="">＋ Ny person</button></div></div>
-  <div class="card"><h2>🗓️ Kalendrar (ICS)</h2><p class="muted sm">Lägg till hemliga iCal-adresser från Google, Outlook, iCloud eller skolans/klubbens kalender. De synkas var 30:e minut (läsning).</p>${S().calendars.map(c => { const s = (ST.calStatus || {})[c.id]; return `<div class="row tap" data-act="caledit" data-id="${c.id}"><span class="dot" style="background:${esc(c.color || '#888')}"></span><div class="t">${esc(c.name)}<div class="sm ${s && !s.ok ? '' : 'muted'}" style="${s && !s.ok ? 'color:var(--danger)' : ''}">${s ? (s.ok ? `${s.count} händelser · synkad ${new Date(s.last * 1000).toLocaleTimeString('sv-SE', { hour: '2-digit', minute: '2-digit' })}` : 'Fel: ' + esc(s.error)) : 'Väntar…'}</div></div>›</div>`; }).join('')}<div class="mdbar"><button class="btn sec" data-act="calsync">↻ Synka nu</button><button class="btn" data-act="caledit" data-id="">＋ Lägg till</button></div></div>
-  <div class="card"><h2>🏷️ Allmänt</h2><form data-submit="general">${inp('Namn på tavlan', 'title', st.title)}<div class="two">${inp('Latitud (väder)', 'lat', st.lat ?? '', 'number', 'step="any"')}${inp('Longitud', 'lon', st.lon ?? '', 'number', 'step="any"')}</div>${inp('Ort (visas)', 'city', st.city || '')}<div class="two">${inp('Värde per mynt', 'coinValue', st.coinValue, 'number', 'step="any" min="0"')}${inp('Valuta', 'currency', st.currency || 'kr')}</div><button class="btn">Spara</button></form></div>
+  <div class="card"><h2>🗓️ Kalendrar (ICS)</h2><p class="muted sm">Lägg till hemliga iCal-adresser från Google, Outlook, iCloud eller skolans/klubbens kalender. De synkas var 30:e minut (läsning).</p>${S().calendars.map(c => { const s = (ST.calStatus || {})[c.id]; return `<div class="row tap" data-act="caledit" data-id="${c.id}"><span class="dot" style="background:${esc(c.color || '#888')}"></span><div class="t">${esc(c.name)}<div class="sm ${s && !s.ok ? '' : 'muted'}" style="${s && !s.ok ? 'color:var(--danger)' : ''}">${s ? (s.ok ? `${s.count} händelser · synkad ${new Date(s.last * 1000).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' })}` : 'Fel: ' + esc(s.error)) : 'Väntar…'}</div></div>›</div>`; }).join('')}<div class="mdbar"><button class="btn sec" data-act="calsync">↻ Synka nu</button><button class="btn" data-act="caledit" data-id="">＋ Lägg till</button></div></div>
+  <div class="card"><h2>🏷️ Allmänt</h2><form data-submit="general">${inp('Namn på tavlan', 'title', st.title)}<div class="two">${inp('Latitud (väder)', 'lat', st.lat ?? '', 'number', 'step="any"')}${inp('Longitud', 'lon', st.lon ?? '', 'number', 'step="any"')}</div>${inp('Ort (visas)', 'city', st.city || '')}${sel('Språk för notiser och sensorer', 'srvlang', Object.entries(LANGS).map(([k, v]) => [k, v.name]), st.lang || 'sv')}<div class="two">${inp('Värde per mynt', 'coinValue', st.coinValue, 'number', 'step="any" min="0"')}${inp('Valuta', 'currency', st.currency || 'kr')}</div><button class="btn">Spara</button></form></div>
   <div class="card"><h2>🖥️ Den här skärmen</h2><p class="muted sm">Gäller bara den här enheten.</p><form data-submit="device">
    ${sel('Tema', 'theme', [['auto', 'Automatiskt (mörkt på natten)'], ['light', 'Alltid ljust'], ['dark', 'Alltid mörkt']], dev('ft_theme') || 'auto')}
+   ${sel('Språk', 'lang', Object.entries(LANGS).map(([k, v]) => [k, v.name]), LANG)}
    ${sel('TV-läge (styrning med fjärrkontroll)', 'tv', [['', 'Automatiskt'], ['1', 'På'], ['0', 'Av']], dev('ft_tv') || '')}
    ${inp('Textstorlek (1 = normal)', 'scale', dev('ft_scale') || 1, 'number', 'step="0.1" min="0.7" max="2"')}
    ${inp('Vilolägesskärm efter (minuter, tomt = standard, 0 = av)', 'sleep', dev('ft_sleep') ?? '', 'number', `min="0" placeholder="${st.sleepMinutes}"`)}
@@ -1008,8 +1030,8 @@ ACT.cardrm = el => setCards(cardOrder().filter(k => k !== el.dataset.k));
 ACT.cardadd = el => setCards([...cardOrder(), el.dataset.k]);
 ACT.cardreset = () => { setdev('ft_cards', ''); render(true); };
 ACT.cardsdefault = async () => { await api('PUT', 'settings', { cards: cardOrder() }); toast('Sparat som standard'); };
-SUB.general = async d => { await api('PUT', 'settings', { title: d.title, lat: d.lat === '' ? null : +d.lat, lon: d.lon === '' ? null : +d.lon, city: d.city, coinValue: +d.coinValue || 0, currency: d.currency }); WX = null; loadWeather(); toast('Sparat'); };
-SUB.device = d => { setdev('ft_tv', d.tv); setdev('ft_theme', d.theme === 'auto' ? '' : d.theme); setdev('ft_scale', +d.scale === 1 ? '' : d.scale); setdev('ft_sleep', d.sleep); setdev('ft_face', d.face); applyTheme(); toast('Sparat för den här skärmen'); render(true); };
+SUB.general = async d => { await api('PUT', 'settings', { title: d.title, lat: d.lat === '' ? null : +d.lat, lon: d.lon === '' ? null : +d.lon, city: d.city, lang: d.srvlang, coinValue: +d.coinValue || 0, currency: d.currency }); WX = null; loadWeather(); toast('Sparat'); };
+SUB.device = d => { setdev('ft_tv', d.tv); if (d.lang !== LANG) { setdev('ft_lang', d.lang); setTimeout(() => location.reload(), 250); } setdev('ft_theme', d.theme === 'auto' ? '' : d.theme); setdev('ft_scale', +d.scale === 1 ? '' : d.scale); setdev('ft_sleep', d.sleep); setdev('ft_face', d.face); applyTheme(); toast('Sparat för den här skärmen'); render(true); };
 SUB.sleepset = async d => { await api('PUT', 'settings', { sleepMinutes: +d.sleepMinutes || 0, photoSeconds: +d.photoSeconds || 12, darkFrom: d.darkFrom, darkTo: d.darkTo, clockFace: d.clockFace }); toast('Sparat'); };
 ACT.fullscreen = () => { const e = document.documentElement; (e.requestFullscreen || e.webkitRequestFullscreen || (() => toast('Helskärm stöds inte här'))).call(e); };
 ACT.sleepnow = () => goSleep();
@@ -1342,7 +1364,7 @@ setInterval(() => {
     if (w && ['tv', 'rss', 'dayinfo'].includes(w.type)) { const t = document.createElement('div'); t.innerHTML = widgetCard(w.id); if (t.firstElementChild) el.replaceWith(t.firstElementChild); }
   });
 }, 60000);
-function tickClocks() { document.querySelectorAll('.wclock').forEach(e => { try { e.textContent = new Date().toLocaleTimeString('sv-SE', { timeZone: e.dataset.tz, hour: '2-digit', minute: '2-digit' }); } catch (x) { e.textContent = '?'; } }); }
+function tickClocks() { document.querySelectorAll('.wclock').forEach(e => { try { e.textContent = new Date().toLocaleTimeString(LOC, { timeZone: e.dataset.tz, hour: '2-digit', minute: '2-digit' }); } catch (x) { e.textContent = '?'; } }); }
 setInterval(tickClocks, 1000); setTimeout(tickClocks, 300);
 /* ====== DRA & SLÄPP i schemat + Påminnelser Pro ====== */
 var DRAG = null;
@@ -1545,6 +1567,677 @@ ACT.homeedit = () => { homeEdit = !homeEdit; render(true); };
   new MutationObserver(() => { prep(); const m = $('#modal'); if (m && m.firstElementChild && !m.contains(document.activeElement)) focusEl(items()[0]); }).observe($('#modal'), { childList: true });
   setTimeout(() => { prep(); focusEl(items().find(e => e.closest('.nav') && e.classList.contains('on')) || items()[0]); }, 800);
 })();
+/* ====== Ordlista 1 (sv → en, fi, nb, da, de) ====== */
+const DICT_ROWS = [
+['Agenda','Agenda','Agenda','Agenda','Agenda','Agenda'],
+['Agenda (Påminnelser Pro)','Agenda (Reminders Pro)','Agenda (Reminders Pro)','Agenda (Reminders Pro)','Agenda (Reminders Pro)','Agenda (Reminders Pro)'],
+['Aldrig','Never','Ei koskaan','Aldri','Aldrig','Nie'],
+['Alla','All','Kaikki','Alle','Alle','Alle'],
+['Alla valda (var och en)','All selected (each one)','Kaikki valitut (jokainen)','Alle valgte (hver for seg)','Alle valgte (hver især)','Alle ausgewählten (jeder einzeln)'],
+['Allt lagras i tilläggets /data. Ladda ner en kopia ibland.','Everything is stored in the add-on\'s /data. Download a copy now and then.','Kaikki tallennetaan lisäosan /data-kansioon. Lataa kopio silloin tällöin.','Alt lagres i tilleggets /data. Last ned en kopi av og til.','Alt gemmes i tilføjelsens /data. Download en kopi en gang imellem.','Alles wird im /data des Add-ons gespeichert. Laden Sie ab und zu eine Kopie herunter.'],
+['Alltid framöver (ändra schemat)','Always from now on (change the schedule)','Aina jatkossa (muuta aikataulua)','Alltid framover (endre planen)','Altid fremover (ret skemaet)','Immer ab jetzt (Zeitplan ändern)'],
+['Alltid ljust','Always light','Aina vaalea','Alltid lyst','Altid lyst','Immer hell'],
+['Alltid mörkt','Always dark','Aina tumma','Alltid mørkt','Altid mørkt','Immer dunkel'],
+['Alternativ','Options','Vaihtoehdot','Alternativer','Valgmuligheder','Optionen'],
+['Analog','Analog','Analoginen','Analog','Analog','Analog'],
+['Ange PIN-kod','Enter PIN code','Anna PIN-koodi','Skriv inn PIN-kode','Indtast PIN-kode','PIN-Code eingeben'],
+['Ange XMLTV-adress först','Enter the XMLTV address first','Anna ensin XMLTV-osoite','Skriv inn XMLTV-adressen først','Indtast først XMLTV-adressen','Geben Sie zuerst die XMLTV-Adresse ein'],
+['Ange adress i kortets inställningar','Enter the address in the card settings','Anna osoite kortin asetuksissa','Skriv inn adressen i kortets innstillinger','Angiv adressen i kortets indstillinger','Adresse in den Karteneinstellungen eingeben'],
+['Ange kalenderentitet under Inställningar → Påminnelser Pro','Enter the calendar entity under Settings → Reminders Pro','Anna kalenterientiteetti kohdassa Asetukset → Reminders Pro','Skriv inn kalenderentiteten under Innstillinger → Reminders Pro','Angiv kalenderentiteten under Indstillinger → Reminders Pro','Kalenderentität unter Einstellungen → Reminders Pro eingeben'],
+['Antal','Quantity','Määrä','Antall','Antal','Anzahl'],
+['Antal kommande (Nu & nästa)','Number of upcoming (Now & next)','Tulevien määrä (Nyt & seuraavaksi)','Antall kommende (Nå & neste)','Antal kommende (Nu & næste)','Anzahl kommender (Jetzt & danach)'],
+['Antal mynt','Number of coins','Kolikoiden määrä','Antall mynter','Antal mønter','Anzahl Münzen'],
+['Antal nyheter','Number of news items','Uutisten määrä','Antall nyheter','Antal nyheder','Anzahl Nachrichten'],
+['Anteckning','Note','Muistiinpano','Notat','Notat','Notiz'],
+['Används för att kvittera meddelanden och ge mynt rätt person. Välj "Delad skärm" för en tavla på väggen.','Used to acknowledge messages and give coins to the right person. Choose "Shared screen" for a board on the wall.','Käytetään viestien kuittaamiseen ja kolikoiden antamiseen oikealle henkilölle. Valitse "Jaettu näyttö" seinätaululle.','Brukes til å kvittere meldinger og gi mynter til riktig person. Velg «Delt skjerm» for en tavle på veggen.','Bruges til at kvittere beskeder og give mønter til den rigtige person. Vælg "Delt skærm" til en tavle på væggen.','Wird zum Quittieren von Nachrichten und für die richtige Münzvergabe verwendet. Wählen Sie „Geteilter Bildschirm“ für eine Wandtafel.'],
+['Automatiskt','Automatic','Automaattinen','Automatisk','Automatisk','Automatisch'],
+['Automatiskt (mörkt på natten)','Automatic (dark at night)','Automaattinen (tumma yöllä)','Automatisk (mørkt om natten)','Automatisk (mørkt om natten)','Automatisch (nachts dunkel)'],
+['Av','Off','Pois','Av','Fra','Aus'],
+['Avbryt','Cancel','Peruuta','Avbryt','Annuller','Abbrechen'],
+['Avdelning','Aisle','Osasto','Avdeling','Afdeling','Abteilung'],
+['Baka bröd','Bake bread','Leivo leipää','Bake brød','Bag brød','Brot backen'],
+['Bara den här gången','Just this time','Vain tällä kertaa','Bare denne gangen','Kun denne gang','Nur dieses Mal'],
+['Bara en gång','Only once','Vain kerran','Bare én gang','Kun én gang','Nur einmal'],
+['Barn','Child','Lapsi','Barn','Barn','Kind'],
+['Belöning inlöst','Reward redeemed','Palkinto lunastettu','Belønning innløst','Belønning indløst','Belohnung eingelöst'],
+['Belöningar','Rewards','Palkinnot','Belønninger','Belønninger','Belohnungen'],
+['Betala ut','Pay out','Maksa ulos','Betal ut','Udbetal','Auszahlen'],
+['Betala ut till','Pay out to','Maksa henkilölle','Betal ut til','Udbetal til','Auszahlen an'],
+['Bild (webbadress)','Image (web address)','Kuva (verkko-osoite)','Bilde (nettadresse)','Billede (webadresse)','Bild (Webadresse)'],
+['Bilder','Images','Kuvat','Bilder','Billeder','Bilder'],
+['Brådskande meddelanden visas överst på alla skärmar och upprepas','Urgent messages appear on top of all screens and are repeated','Kiireelliset viestit näytetään kaikkien näyttöjen ylimpänä ja toistetaan','Hastemeldinger vises øverst på alle skjermer og gjentas','Hastebeskeder vises øverst på alle skærme og gentages','Dringende Nachrichten erscheinen oben auf allen Bildschirmen und werden wiederholt'],
+['Brådskande','Urgent','Kiireellinen','Haster','Haster','Dringend'],
+['Byt namn','Rename','Nimeä uudelleen','Gi nytt navn','Omdøb','Umbenennen'],
+['Börja med att lägga till de som bor här – sedan kan du skapa sysslor, inköpslistor och kalendrar.','Start by adding the people who live here – then you can create chores, shopping lists and calendars.','Aloita lisäämällä täällä asuvat – sitten voit luoda kotitöitä, ostoslistoja ja kalentereita.','Begynn med å legge til de som bor her – så kan du lage oppgaver, handlelister og kalendere.','Start med at tilføje dem, der bor her – så kan du oprette pligter, indkøbslister og kalendere.','Fügen Sie zuerst die Personen hinzu, die hier wohnen – danach können Sie Aufgaben, Einkaufslisten und Kalender anlegen.'],
+['Byta sängkläder','Change bed linen','Vaihda vuodevaatteet','Skifte sengetøy','Skifte sengetøj','Bettwäsche wechseln'],
+['Bädda sängen','Make the bed','Petaa sänky','Re sengen','Red sengen','Bett machen'],
+['Dag i månaden','Day of the month','Kuukauden päivä','Dag i måneden','Dag i måneden','Tag des Monats'],
+['Dagen idag','Today at a glance','Tämä päivä','Dagen i dag','Dagen i dag','Der heutige Tag'],
+['Dagligen','Daily','Päivittäin','Daglig','Dagligt','Täglich'],
+['Dammsuga','Vacuum','Imuroi','Støvsuge','Støvsug','Staubsaugen'],
+['Datum','Date','Päivämäärä','Dato','Dato','Datum'],
+['Delad','Shared','Jaettu','Delt','Delt','Geteilt'],
+['Delad skärm','Shared screen','Jaettu näyttö','Delt skjerm','Delt skærm','Geteilter Bildschirm'],
+['Digital','Digital','Digitaalinen','Digital','Digital','Digital'],
+['Dimma','Fog','Sumu','Tåke','Tåge','Nebel'],
+['Dina sparade kort','Your saved cards','Tallennetut korttisi','Dine lagrede kort','Dine gemte kort','Ihre gespeicherten Karten'],
+['Drick vatten','Drink water','Juo vettä','Drikk vann','Drik vand','Wasser trinken'],
+['Du kan ha flera kort av samma typ – t.ex. flera nyhetsflöden med olika adresser, eller flera Home Assistant-kort.','You can have several cards of the same type – e.g. several news feeds with different addresses, or several Home Assistant cards.','Voit käyttää useita samantyyppisiä kortteja – esim. useita uutissyötteitä eri osoitteilla tai useita Home Assistant -kortteja.','Du kan ha flere kort av samme type – f.eks. flere nyhetsstrømmer med ulike adresser, eller flere Home Assistant-kort.','Du kan have flere kort af samme type – f.eks. flere nyhedsfeeds med forskellige adresser eller flere Home Assistant-kort.','Sie können mehrere Karten desselben Typs haben – z. B. mehrere Newsfeeds mit verschiedenen Adressen oder mehrere Home-Assistant-Karten.'],
+['Duggregn','Drizzle','Tihkusade','Yr','Støvregn','Nieselregen'],
+['Duka av','Clear the table','Korjaa pöytä','Rydde av bordet','Ryd bordet af','Tisch abräumen'],
+['Dölj','Hide','Piilota','Skjul','Skjul','Ausblenden'],
+['Egen timer','Custom timer','Oma ajastin','Egen timer','Egen timer','Eigener Timer'],
+['Egna listor','My lists','Omat listat','Egne lister','Egne lister','Eigene Listen'],
+['En bestämd person','A specific person','Tietty henkilö','En bestemt person','En bestemt person','Eine bestimmte Person'],
+['En gång','Once','Kerran','Én gang','Én gang','Einmal'],
+['En vara per rad','One item per line','Yksi tuote riviä kohden','Én vare per linje','Én vare pr. linje','Ein Artikel pro Zeile'],
+['Enhet','Unit','Yksikkö','Enhet','Enhed','Einheit'],
+['Enhet (valfri)','Unit (optional)','Yksikkö (valinnainen)','Enhet (valgfri)','Enhed (valgfri)','Einheit (optional)'],
+['Entiteter – ett entity_id per rad','Entities – one entity_id per line','Entiteetit – yksi entity_id riviä kohden','Entiteter – én entity_id per linje','Entiteter – ét entity_id pr. linje','Entitäten – eine entity_id pro Zeile'],
+['Ersätt ALL nuvarande data med säkerhetskopian?','Replace ALL current data with the backup?','Korvataanko KAIKKI nykyiset tiedot varmuuskopiolla?','Erstatte ALLE gjeldende data med sikkerhetskopien?','Erstat ALLE nuværende data med sikkerhedskopien?','ALLE aktuellen Daten durch die Sicherung ersetzen?'],
+['Ett alternativ per rad','One option per line','Yksi vaihtoehto riviä kohden','Ett alternativ per linje','Én mulighed pr. linje','Eine Option pro Zeile'],
+['Ett annat förslag','Another suggestion','Toinen ehdotus','Et annet forslag','Et andet forslag','Ein anderer Vorschlag'],
+['Familjetavlan','Family Board','Perhetaulu','Familietavlen','Familietavlen','Familientafel'],
+['Fast schema: var N:e dag','Fixed schedule: every N days','Kiinteä aikataulu: joka N. päivä','Fast plan: hver N. dag','Fast skema: hver N. dag','Fester Plan: alle N Tage'],
+['Fel','Error','Virhe','Feil','Fejl','Fehler'],
+['Flera klockslag = samma syssla flera gånger per dag, var och en kvitteras för sig.','Several times = the same chore several times a day, each one ticked off separately.','Useita kellonaikoja = sama askare useita kertoja päivässä, kukin kuitataan erikseen.','Flere klokkeslett = samme oppgave flere ganger om dagen, hver kvitteres for seg.','Flere tidspunkter = samme pligt flere gange om dagen, hver kvitteres for sig.','Mehrere Uhrzeiten = dieselbe Aufgabe mehrmals am Tag, jede wird einzeln quittiert.'],
+['Flytta','Move','Siirrä','Flytt','Flyt','Verschieben'],
+['Flödesadresser – en per rad (flera flöden slås ihop, nyast först)','Feed addresses – one per line (several feeds are merged, newest first)','Syöteosoitteet – yksi riviä kohden (useat syötteet yhdistetään, uusin ensin)','Strømadresser – én per linje (flere strømmer slås sammen, nyeste først)','Feedadresser – én pr. linje (flere feeds slås sammen, nyeste først)','Feed-Adressen – eine pro Zeile (mehrere Feeds werden zusammengeführt, neueste zuerst)'],
+['flöde(n) gick inte att läsa','feed(s) could not be read','syötettä ei voitu lukea','strøm(mer) kunne ikke leses','feed kunne ikke læses','Feed(s) konnten nicht gelesen werden'],
+['Fotoram','Photo frame','Valokuvakehys','Bilderamme','Fotoramme','Fotorahmen'],
+['Fre','Fri','Pe','Fre','Fre','Fr'],
+['Från','From','Alkaen','Fra','Fra','Von'],
+['Från en synkad kalender (skrivskyddad). Ändra den i originalkalendern.','From a synced calendar (read-only). Change it in the original calendar.','Synkronoidusta kalenterista (vain luku). Muuta se alkuperäisessä kalenterissa.','Fra en synkronisert kalender (skrivebeskyttet). Endre den i originalkalenderen.','Fra en synkroniseret kalender (skrivebeskyttet). Ret den i den oprindelige kalender.','Aus einem synchronisierten Kalender (schreibgeschützt). Ändern Sie ihn im Originalkalender.'],
+['Från och med','Starting from','Alkaen','Fra og med','Fra og med','Ab'],
+['Fylla på tvål','Refill soap','Täytä saippua','Fylle på såpe','Fyld sæbe på','Seife nachfüllen'],
+['Färg','Colour','Väri','Farge','Farve','Farbe'],
+['Färg i kalendern','Colour in the calendar','Väri kalenterissa','Farge i kalenderen','Farve i kalenderen','Farbe im Kalender'],
+['Google: Kalenderinställningar → "Hemlig adress i iCal-format". Outlook: Publicera kalender → ICS. iCloud: Dela kalender → Offentlig kalender.','Google: Calendar settings → "Secret address in iCal format". Outlook: Publish calendar → ICS. iCloud: Share calendar → Public calendar.','Google: Kalenteriasetukset → "Salainen osoite iCal-muodossa". Outlook: Julkaise kalenteri → ICS. iCloud: Jaa kalenteri → Julkinen kalenteri.','Google: Kalenderinnstillinger → «Hemmelig adresse i iCal-format». Outlook: Publiser kalender → ICS. iCloud: Del kalender → Offentlig kalender.','Google: Kalenderindstillinger → "Hemmelig adresse i iCal-format". Outlook: Publicér kalender → ICS. iCloud: Del kalender → Offentlig kalender.','Google: Kalendereinstellungen → „Geheime Adresse im iCal-Format“. Outlook: Kalender veröffentlichen → ICS. iCloud: Kalender teilen → Öffentlicher Kalender.'],
+['Gäller bara den här enheten.','Applies only to this device.','Koskee vain tätä laitetta.','Gjelder bare denne enheten.','Gælder kun denne enhed.','Gilt nur für dieses Gerät.'],
+['Gör så här','How to do it','Näin teet sen','Slik gjør du','Sådan gør du','So geht\'s'],
+['Gör så här (ett steg per rad)','How to do it (one step per line)','Näin teet sen (yksi vaihe riviä kohden)','Slik gjør du (ett steg per linje)','Sådan gør du (ét trin pr. linje)','So geht\'s (ein Schritt pro Zeile)'],
+['Görs den före datumet räknas nästa fram från idag. Görs den inte i tid ligger den kvar som','If it is done before the date, the next one is counted from today. If it is not done in time it stays as','Jos se tehdään ennen päivämäärää, seuraava lasketaan tästä päivästä. Jos sitä ei tehdä ajoissa, se pysyy tilassa','Gjøres den før datoen, regnes neste ut fra i dag. Gjøres den ikke i tide, blir den liggende som','Gøres den før datoen, regnes næste ud fra i dag. Gøres den ikke i tide, bliver den liggende som','Wird sie vor dem Datum erledigt, wird der nächste Termin ab heute berechnet. Wird sie nicht rechtzeitig erledigt, bleibt sie als'],
+['försenad','overdue','myöhässä','forsinket','forsinket','überfällig'],
+['tills du kvitterar – då flyttas den fram enligt intervallet.','until you tick it off – then it moves forward by the interval.','kunnes kuittaat sen – silloin se siirtyy eteenpäin välin mukaan.','til du kvitterer – da flyttes den fram etter intervallet.','til du kvitterer – så flyttes den frem efter intervallet.','bis Sie sie abhaken – dann rückt sie gemäß dem Intervall vor.'],
+['Handla mat','Buy groceries','Osta ruokaa','Handle mat','Køb mad','Lebensmittel einkaufen'],
+['Heldag','All day','Koko päivä','Hele dagen','Hele dagen','Ganztägig'],
+['Helskärm stöds inte här','Full screen is not supported here','Koko näyttö ei ole tuettu täällä','Fullskjerm støttes ikke her','Fuldskærm understøttes ikke her','Vollbild wird hier nicht unterstützt'],
+['Hemlig adress i iCal-format','Secret address in iCal format','Salainen osoite iCal-muodossa','Hemmelig adresse i iCal-format','Hemmelig adresse i iCal-format','Geheime Adresse im iCal-Format'],
+['Historik','History','Historia','Historikk','Historik','Verlauf'],
+['Hjulets alternativ','Wheel options','Pyörän vaihtoehdot','Hjulets alternativer','Hjulets muligheder','Optionen des Rads'],
+['Home Assistant','Home Assistant','Home Assistant','Home Assistant','Home Assistant','Home Assistant'],
+['Home Assistant (valda entiteter)','Home Assistant (selected entities)','Home Assistant (valitut entiteetit)','Home Assistant (valgte entiteter)','Home Assistant (valgte entiteter)','Home Assistant (ausgewählte Entitäten)'],
+['Home Assistant-kort','Home Assistant card','Home Assistant -kortti','Home Assistant-kort','Home Assistant-kort','Home-Assistant-Karte'],
+['Hugga ved','Chop firewood','Hakkaa polttopuita','Hugge ved','Hug brænde','Holz hacken'],
+['Hämtar kalender','Fetching calendar','Haetaan kalenteria','Henter kalender','Henter kalender','Kalender wird abgerufen'],
+['Hämtar kanaler (kan ta en stund)','Fetching channels (may take a while)','Haetaan kanavia (voi kestää hetken)','Henter kanaler (kan ta litt tid)','Henter kanaler (kan tage et stykke tid)','Kanäle werden abgerufen (kann dauern)'],
+['Hämtar recept','Fetching recipe','Haetaan reseptiä','Henter oppskrift','Henter opskrift','Rezept wird abgerufen'],
+['Hämtar','Fetching','Haetaan','Henter','Henter','Wird abgerufen'],
+['Hänga tvätt','Hang laundry','Ripusta pyykki','Henge opp klesvask','Hæng vasketøj op','Wäsche aufhängen'],
+['Höjd (px)','Height (px)','Korkeus (px)','Høyde (px)','Højde (px)','Höhe (px)'],
+['Hör till','Belongs to','Kuuluu','Hører til','Hører til','Gehört zu'],
+['ICS-/iCal-adress','ICS/iCal address','ICS-/iCal-osoite','ICS-/iCal-adresse','ICS-/iCal-adresse','ICS-/iCal-Adresse'],
+['Idag','Today','Tänään','I dag','I dag','Heute'],
+['Ikon','Icon','Kuvake','Ikon','Ikon','Symbol'],
+['Ikväll (lista)','Tonight (list)','Tänä iltana (lista)','I kveld (liste)','I aften (liste)','Heute Abend (Liste)'],
+['Imorgon','Tomorrow','Huomenna','I morgen','I morgen','Morgen'],
+['Importera','Import','Tuo','Importer','Importér','Importieren'],
+['Importera recept','Import recipe','Tuo resepti','Importer oppskrift','Importér opskrift','Rezept importieren'],
+['Importera recept från en webbadress eller skriv in egna','Import recipes from a web address or enter your own','Tuo reseptejä verkko-osoitteesta tai kirjoita omia','Importer oppskrifter fra en nettadresse eller skriv inn egne','Importér opskrifter fra en webadresse eller skriv dine egne','Rezepte von einer Webadresse importieren oder eigene eingeben'],
+['Importerat','Imported','Tuotu','Importert','Importeret','Importiert'],
+['Inbyggda','Built-in','Sisäänrakennetut','Innebygde','Indbyggede','Integriert'],
+['Inga artiklar','No articles','Ei artikkeleita','Ingen artikler','Ingen artikler','Keine Artikel'],
+['Inga kanaler valda','No channels selected','Ei valittuja kanavia','Ingen kanaler valgt','Ingen kanaler valgt','Keine Kanäle ausgewählt'],
+['Inga listor än','No lists yet','Ei vielä listoja','Ingen lister ennå','Ingen lister endnu','Noch keine Listen'],
+['Inga meddelanden','No messages','Ei viestejä','Ingen meldinger','Ingen beskeder','Keine Nachrichten'],
+['Inga nedräkningar','No countdowns','Ei lähtölaskentoja','Ingen nedtellinger','Ingen nedtællinger','Keine Countdowns'],
+['Inga påminnelser närmaste dagarna','No reminders in the next few days','Ei muistutuksia lähipäivinä','Ingen påminnelser de nærmeste dagene','Ingen påmindelser de nærmeste dage','Keine Erinnerungen in den nächsten Tagen'],
+['Inga recept planerade den här veckan','No recipes planned this week','Ei suunniteltuja reseptejä tälle viikolle','Ingen oppskrifter planlagt denne uken','Ingen opskrifter planlagt denne uge','Diese Woche sind keine Rezepte geplant'],
+['Inga städer','No cities','Ei kaupunkeja','Ingen byer','Ingen byer','Keine Städte'],
+['Inga sysslor än – skapa en!','No chores yet – create one!','Ei vielä askareita – luo yksi!','Ingen oppgaver ennå – lag en!','Ingen pligter endnu – opret en!','Noch keine Aufgaben – erstellen Sie eine!'],
+['Inga sysslor','No chores','Ei askareita','Ingen oppgaver','Ingen pligter','Keine Aufgaben'],
+['Inga vanor än','No habits yet','Ei vielä tapoja','Ingen vaner ennå','Ingen vaner endnu','Noch keine Gewohnheiten'],
+['Inga vanor – lägg till t.ex. "Drick vatten" eller "Läsa 20 min"','No habits – add e.g. "Drink water" or "Read 20 min"','Ei tapoja – lisää esim. "Juo vettä" tai "Lue 20 min"','Ingen vaner – legg til f.eks. «Drikk vann» eller «Lese 20 min»','Ingen vaner – tilføj f.eks. "Drik vand" eller "Læs 20 min"','Keine Gewohnheiten – fügen Sie z. B. „Wasser trinken“ oder „20 Min. lesen“ hinzu'],
+['Ingen','None','Ei mitään','Ingen','Ingen','Keine'],
+['Ingen historik än','No history yet','Ei vielä historiaa','Ingen historikk ennå','Ingen historik endnu','Noch kein Verlauf'],
+['Ingen än','Nobody yet','Ei vielä ketään','Ingen ennå','Ingen endnu','Noch niemand'],
+['Inget den här dagen','Nothing this day','Ei mitään tänä päivänä','Ingenting denne dagen','Intet denne dag','Nichts an diesem Tag'],
+['Inget inplanerat','Nothing planned','Ei suunniteltua','Ingenting planlagt','Intet planlagt','Nichts geplant'],
+['Inget inplanerat närmaste tiden','Nothing planned in the near future','Ei suunniteltua lähiaikoina','Ingenting planlagt den nærmeste tiden','Intet planlagt den nærmeste tid','Nichts in nächster Zeit geplant'],
+['Inget recept valt för dagen','No recipe chosen for the day','Päivälle ei ole valittu reseptiä','Ingen oppskrift valgt for dagen','Ingen opskrift valgt til dagen','Kein Rezept für den Tag gewählt'],
+['Ingredienser','Ingredients','Ainekset','Ingredienser','Ingredienser','Zutaten'],
+['Ingredienser (en per rad)','Ingredients (one per line)','Ainekset (yksi riviä kohden)','Ingredienser (én per linje)','Ingredienser (én pr. linje)','Zutaten (eine pro Zeile)'],
+['Inköp','Shopping','Ostokset','Handling','Indkøb','Einkauf'],
+['Inköpslista','Shopping list','Ostoslista','Handleliste','Indkøbsliste','Einkaufsliste'],
+['Inställn.','Settings','Asetukset','Innstill.','Indstil.','Einstell.'],
+['Inställningar','Settings','Asetukset','Innstillinger','Indstillinger','Einstellungen'],
+['Inte planerad','Not planned','Ei suunniteltu','Ikke planlagt','Ikke planlagt','Nicht geplant'],
+['Isregn','Freezing rain','Jäätävä sade','Isregn','Isslag','Eisregen'],
+['Kalender','Calendar','Kalenteri','Kalender','Kalender','Kalender'],
+['Kalenderentitet','Calendar entity','Kalenterientiteetti','Kalenderentitet','Kalenderentitet','Kalenderentität'],
+['Kalendrar (ICS)','Calendars (ICS)','Kalenterit (ICS)','Kalendere (ICS)','Kalendere (ICS)','Kalender (ICS)'],
+['Klar','Done','Valmis','Ferdig','Færdig','Fertig'],
+['Klart','Done','Valmis','Ferdig','Færdig','Erledigt'],
+['Klippa gräset','Mow the lawn','Leikkaa nurmikko','Klippe plenen','Slå græsset','Rasen mähen'],
+['Klistra in adressen till ett recept (funkar med de flesta receptsajter).','Paste the address of a recipe (works with most recipe sites).','Liitä reseptin osoite (toimii useimmilla reseptisivustoilla).','Lim inn adressen til en oppskrift (fungerer med de fleste oppskriftssider).','Indsæt adressen til en opskrift (virker med de fleste opskriftssider).','Fügen Sie die Adresse eines Rezepts ein (funktioniert mit den meisten Rezeptseiten).'],
+['Klistra in flera varor','Paste several items','Liitä useita tuotteita','Lim inn flere varer','Indsæt flere varer','Mehrere Artikel einfügen'],
+['Klistra in flera','Paste several','Liitä useita','Lim inn flere','Indsæt flere','Mehrere einfügen'],
+['Klocka & väder','Clock & weather','Kello ja sää','Klokke og vær','Ur og vejr','Uhr & Wetter'],
+['Klockslag (flera med komma)','Times (several, comma-separated)','Kellonajat (useita pilkulla erotettuna)','Klokkeslett (flere med komma)','Tidspunkter (flere med komma)','Uhrzeiten (mehrere, durch Komma getrennt)'],
+['Klockstil','Clock style','Kellotyyli','Klokkestil','Urstil','Uhrstil'],
+['Klockstil i viloläge','Clock style in sleep mode','Kellotyyli lepotilassa','Klokkestil i hvilemodus','Urstil i dvaletilstand','Uhrstil im Ruhemodus'],
+['Kommande 30 dagar','Next 30 days','Seuraavat 30 päivää','Neste 30 dager','Næste 30 dage','Nächste 30 Tage'],
+['Kommande händelser','Upcoming events','Tulevat tapahtumat','Kommende hendelser','Kommende begivenheder','Kommende Ereignisse'],
+['Kommande','Upcoming','Tulevat','Kommende','Kommende','Kommend'],
+['Kostar (mynt)','Costs (coins)','Hinta (kolikot)','Koster (mynter)','Koster (mønter)','Kostet (Münzen)'],
+['Kraftiga skurar','Heavy showers','Rankat sadekuurot','Kraftige byger','Kraftige byger','Starke Schauer'],
+['Kraftigt regn','Heavy rain','Rankkasade','Kraftig regn','Kraftig regn','Starkregen'],
+['Kraftigt snöfall','Heavy snowfall','Runsas lumisade','Kraftig snøfall','Kraftigt snefald','Starker Schneefall'],
+['Kunde inte hämta just nu','Could not fetch right now','Hakeminen ei onnistunut juuri nyt','Kunne ikke hente akkurat nå','Kunne ikke hente lige nu','Abruf derzeit nicht möglich'],
+['Kunde inte ladda upp','Could not upload','Lataus ei onnistunut','Kunne ikke laste opp','Kunne ikke uploade','Hochladen nicht möglich'],
+['Kunde inte läsa bilden','Could not read the image','Kuvaa ei voitu lukea','Kunne ikke lese bildet','Kunne ikke læse billedet','Bild konnte nicht gelesen werden'],
+['Kvällen börjar kl','Evening starts at','Ilta alkaa klo','Kvelden begynner kl.','Aftenen begynder kl.','Der Abend beginnt um'],
+['Källa','Source','Lähde','Kilde','Kilde','Quelle'],
+['Ladda upp bilder under Inställningar','Upload pictures under Settings','Lataa kuvia Asetuksissa','Last opp bilder under Innstillinger','Upload billeder under Indstillinger','Laden Sie Bilder unter Einstellungen hoch'],
+['Laga middag','Cook dinner','Laita illallinen','Lage middag','Lav aftensmad','Abendessen kochen'],
+['Lappar','Notes','Laput','Lapper','Sedler','Zettel'],
+['Lapp','Note','Lappu','Lapp','Seddel','Zettel'],
+['Latitud (väder)','Latitude (weather)','Leveysaste (sää)','Breddegrad (vær)','Breddegrad (vejr)','Breitengrad (Wetter)'],
+['Lista','List','Lista','Liste','Liste','Liste'],
+['Listan sorteras i den här ordningen så att du går ett varv i butiken.','The list is sorted in this order so you make one round of the shop.','Lista lajitellaan tässä järjestyksessä, jotta kierrät kaupan yhden kerran.','Listen sorteres i denne rekkefølgen slik at du tar én runde i butikken.','Listen sorteres i denne rækkefølge, så du går én runde i butikken.','Die Liste wird in dieser Reihenfolge sortiert, damit Sie den Laden in einem Rundgang schaffen.'],
+['Listor','Lists','Listat','Lister','Lister','Listen'],
+['Longitud','Longitude','Pituusaste','Lengdegrad','Længdegrad','Längengrad'],
+['Lunch','Lunch','Lounas','Lunsj','Frokost','Mittagessen'],
+['Lägg först till personer under Inställningar','First add people under Settings','Lisää ensin henkilöt Asetuksissa','Legg først til personer under Innstillinger','Tilføj først personer under Indstillinger','Fügen Sie zuerst unter Einstellungen Personen hinzu'],
+['Lägg in minst en adress','Enter at least one address','Anna vähintään yksi osoite','Skriv inn minst én adresse','Indtast mindst én adresse','Geben Sie mindestens eine Adresse ein'],
+['Lägg till','Add','Lisää','Legg til','Tilføj','Hinzufügen'],
+['Lägg till belöningar barnen kan spara till','Add rewards the children can save up for','Lisää palkintoja, joita lapset voivat säästää','Legg til belønninger barna kan spare til','Tilføj belønninger, børnene kan spare op til','Fügen Sie Belohnungen hinzu, auf die die Kinder sparen können'],
+['Lägg till familjemedlemmar','Add family members','Lisää perheenjäseniä','Legg til familiemedlemmer','Tilføj familiemedlemmer','Familienmitglieder hinzufügen'],
+['Lägg till flödesadresser (✏️ i Inställningar)','Add feed addresses (✏️ in Settings)','Lisää syöteosoitteita (✏️ Asetuksissa)','Legg til strømadresser (✏️ i Innstillinger)','Tilføj feedadresser (✏️ i Indstillinger)','Feed-Adressen hinzufügen (✏️ in den Einstellungen)'],
+['Lägg till hemliga iCal-adresser från Google, Outlook, iCloud eller skolans/klubbens kalender. De synkas var 30:e minut (läsning).','Add secret iCal addresses from Google, Outlook, iCloud or the school\'s/club\'s calendar. They sync every 30 minutes (read-only).','Lisää salaisia iCal-osoitteita Googlesta, Outlookista, iCloudista tai koulun/seuran kalenterista. Ne synkronoidaan 30 minuutin välein (vain luku).','Legg til hemmelige iCal-adresser fra Google, Outlook, iCloud eller skolens/klubbens kalender. De synkroniseres hvert 30. minutt (skrivebeskyttet).','Tilføj hemmelige iCal-adresser fra Google, Outlook, iCloud eller skolens/klubbens kalender. De synkroniseres hvert 30. minut (skrivebeskyttet).','Fügen Sie geheime iCal-Adressen von Google, Outlook, iCloud oder dem Kalender der Schule/des Vereins hinzu. Sie werden alle 30 Minuten synchronisiert (nur lesen).'],
+['Lägg till kalender','Add calendar','Lisää kalenteri','Legg til kalender','Tilføj kalender','Kalender hinzufügen'],
+['Lägg till kort','Add card','Lisää kortti','Legg til kort','Tilføj kort','Karte hinzufügen'],
+['Lägg till minst två alternativ','Add at least two options','Lisää vähintään kaksi vaihtoehtoa','Legg til minst to alternativer','Tilføj mindst to muligheder','Fügen Sie mindestens zwei Optionen hinzu'],
+['Lägg till personer i Inställningar','Add people in Settings','Lisää henkilöt Asetuksissa','Legg til personer i Innstillinger','Tilføj personer i Indstillinger','Fügen Sie in den Einstellungen Personen hinzu'],
+['Lägg till vara… (t.ex. 2 mjölk)','Add item… (e.g. 2 milk)','Lisää tuote… (esim. 2 maitoa)','Legg til vare… (f.eks. 2 melk)','Tilføj vare… (f.eks. 2 mælk)','Artikel hinzufügen… (z. B. 2 Milch)'],
+['Lägg till vara','Add item','Lisää tuote','Legg til vare','Tilføj vare','Artikel hinzufügen'],
+['Läsa 20 min','Read 20 min','Lue 20 min','Lese 20 min','Læs 20 min','20 Min. lesen'],
+['Lätt regn','Light rain','Kevyt sade','Lett regn','Let regn','Leichter Regen'],
+['Lätt snö','Light snow','Kevyt lumi','Lett snø','Let sne','Leichter Schnee'],
+['Lör','Sat','La','Lør','Lør','Sa'],
+['Lös in','Redeem','Lunasta','Løs inn','Indløs','Einlösen'],
+['Mat','Food','Ruoka','Mat','Mad','Essen'],
+['Mata fiskarna','Feed the fish','Ruoki kalat','Mate fiskene','Fodr fiskene','Fische füttern'],
+['Mata katten','Feed the cat','Ruoki kissa','Mate katten','Fodr katten','Katze füttern'],
+['Meddelande','Message','Viesti','Melding','Besked','Nachricht'],
+['Meddelanden','Messages','Viestit','Meldinger','Beskeder','Nachrichten'],
+['Mer','More','Lisää','Mer','Mere','Mehr'],
+['Mest klart','Mostly clear','Enimmäkseen selkeää','Stort sett klart','Mest klart','Überwiegend klar'],
+['Middag','Dinner','Illallinen','Middag','Aftensmad','Abendessen'],
+['Minuter','Minutes','Minuutit','Minutter','Minutter','Minuten'],
+['Moppa golvet','Mop the floor','Moppaa lattia','Moppe gulvet','Vask gulvet','Boden wischen'],
+['Mulet','Overcast','Pilvistä','Overskyet','Overskyet','Bedeckt'],
+['Mynt','Coins','Kolikot','Mynter','Mønter','Münzen'],
+['Mynt för att klara den','Coins for completing it','Kolikot suorittamisesta','Mynter for å fullføre den','Mønter for at klare den','Münzen für das Erledigen'],
+['Mynt när målet nås (kräver vald person)','Coins when the goal is reached (requires a chosen person)','Kolikot tavoitteen saavuttamisesta (vaatii valitun henkilön)','Mynter når målet nås (krever valgt person)','Mønter når målet nås (kræver valgt person)','Münzen bei Zielerreichung (erfordert gewählte Person)'],
+['Mål per dag','Goal per day','Tavoite päivässä','Mål per dag','Mål pr. dag','Ziel pro Tag'],
+['Mån','Mon','Ma','Man','Man','Mo'],
+['Månad','Month','Kuukausi','Måned','Måned','Monat'],
+['Månadsvis','Monthly','Kuukausittain','Månedlig','Månedligt','Monatlich'],
+['Mörkt läge från','Dark mode from','Tumma tila alkaen','Mørk modus fra','Mørk tilstand fra','Dunkelmodus ab'],
+['Namn','Name','Nimi','Navn','Navn','Name'],
+['Namn (valfritt)','Name (optional)','Nimi (valinnainen)','Navn (valgfritt)','Navn (valgfrit)','Name (optional)'],
+['Namn på tavlan','Name of the board','Taulun nimi','Navn på tavlen','Navn på tavlen','Name der Tafel'],
+['Namnsdag','Name day','Nimipäivä','Navnedag','Navnedag','Namenstag'],
+['Nedräkning','Countdown','Lähtölaskenta','Nedtelling','Nedtælling','Countdown'],
+['Nedräkningar','Countdowns','Lähtölaskennat','Nedtellinger','Nedtællinger','Countdowns'],
+['Notistjänst i Home Assistant (valfri, t.ex. notify.mobile_app_annas_telefon)','Notification service in Home Assistant (optional, e.g. notify.mobile_app_annas_phone)','Ilmoituspalvelu Home Assistantissa (valinnainen, esim. notify.mobile_app_annan_puhelin)','Varslingstjeneste i Home Assistant (valgfri, f.eks. notify.mobile_app_annas_telefon)','Notifikationstjeneste i Home Assistant (valgfri, f.eks. notify.mobile_app_annas_telefon)','Benachrichtigungsdienst in Home Assistant (optional, z. B. notify.mobile_app_annas_handy)'],
+['Nu & nästa','Now & next','Nyt & seuraavaksi','Nå & neste','Nu & næste','Jetzt & danach'],
+['Nummer','Number','Numero','Nummer','Nummer','Nummer'],
+['Ny belöning','New reward','Uusi palkinto','Ny belønning','Ny belønning','Neue Belohnung'],
+['Ny händelse','New event','Uusi tapahtuma','Ny hendelse','Ny begivenhed','Neues Ereignis'],
+['Ny lista','New list','Uusi lista','Ny liste','Ny liste','Neue Liste'],
+['Ny person','New person','Uusi henkilö','Ny person','Ny person','Neue Person'],
+['Ny syssla','New chore','Uusi askare','Ny oppgave','Ny pligt','Neue Aufgabe'],
+['Ny vana','New habit','Uusi tapa','Ny vane','Ny vane','Neue Gewohnheit'],
+['Nytt kort','New card','Uusi kortti','Nytt kort','Nyt kort','Neue Karte'],
+['Nytt recept','New recipe','Uusi resepti','Ny oppskrift','Ny opskrift','Neues Rezept'],
+['Nytt','New','Uusi','Nytt','Nyt','Neu'],
+['Ny','New','Uusi','Ny','Ny','Neu'],
+['Nyhetsflöde (RSS)','News feed (RSS)','Uutissyöte (RSS)','Nyhetsstrøm (RSS)','Nyhedsfeed (RSS)','Newsfeed (RSS)'],
+['När jag kvitterar (rekommenderas)','When I tick it off (recommended)','Kun kuittaan (suositus)','Når jeg kvitterer (anbefalt)','Når jeg kvitterer (anbefalet)','Wenn ich abhake (empfohlen)'],
+['När som helst','Any time','Milloin tahansa','Når som helst','Når som helst','Jederzeit'],
+['När som helst (valfritt jobb)','Any time (optional job)','Milloin tahansa (valinnainen työ)','Når som helst (valgfri jobb)','Når som helst (valgfrit job)','Jederzeit (optionale Aufgabe)'],
+['Okej','OK','OK','OK','OK','OK'],
+['Okej!','OK!','OK!','OK!','OK!','OK!'],
+['Ons','Wed','Ke','Ons','Ons','Mi'],
+['Ordning i butiken','Order in the shop','Järjestys kaupassa','Rekkefølge i butikken','Rækkefølge i butikken','Reihenfolge im Laden'],
+['Ort (visas)','Place (displayed)','Paikka (näytetään)','Sted (vises)','Sted (vises)','Ort (angezeigt)'],
+['Packa skolväskan','Pack the school bag','Pakkaa koulureppu','Pakke skolesekken','Pak skoletasken','Schultasche packen'],
+['Para ihop strumpor','Pair up socks','Yhdistä sukat pareiksi','Matche sokker','Par sokker','Socken paaren'],
+['Pausad','Paused','Keskeytetty','Pauset','Sat på pause','Pausiert'],
+['Personer','People','Henkilöt','Personer','Personer','Personen'],
+['Plats','Location','Paikka','Sted','Sted','Ort'],
+['Plocka undan leksaker','Tidy away toys','Siivoa lelut pois','Rydde bort leker','Ryd legetøj væk','Spielzeug aufräumen'],
+['Portioner','Servings','Annokset','Porsjoner','Portioner','Portionen'],
+['Putsa fönster','Clean windows','Pese ikkunat','Pusse vinduer','Pudse vinduer','Fenster putzen'],
+['På','On','Päällä','På','Til','Ein'],
+['Rasta hunden','Walk the dog','Ulkoiluta koira','Lufte hunden','Luft hunden','Hund ausführen'],
+['Recept','Recipes','Reseptit','Oppskrifter','Opskrifter','Rezepte'],
+['Redigera','Edit','Muokkaa','Rediger','Rediger','Bearbeiten'],
+['Redigera recept','Edit recipe','Muokkaa reseptiä','Rediger oppskrift','Rediger opskrift','Rezept bearbeiten'],
+['Regn','Rain','Sade','Regn','Regn','Regen'],
+['Rengöra kattlådan','Clean the litter box','Puhdista kissanvessa','Rengjøre kattesanden','Rens kattebakken','Katzenklo reinigen'],
+['Rensa klara','Clear completed','Tyhjennä valmiit','Fjern ferdige','Ryd færdige','Erledigte löschen'],
+['Rimdimma','Freezing fog','Huurusumu','Rimtåke','Rimtåge','Gefrierender Nebel'],
+['Roll','Role','Rooli','Rolle','Rolle','Rolle'],
+['Rubrik','Title','Otsikko','Overskrift','Overskrift','Überschrift'],
+['Räkna nästa gång från','Count the next time from','Laske seuraava kerta alkaen','Regn neste gang fra','Regn næste gang fra','Nächstes Mal berechnen ab'],
+['SNURRA!','SPIN!','PYÖRÄYTÄ!','SNURR!','SNURRE!','DREHEN!'],
+['Sammanfattning','Summary','Yhteenveto','Sammendrag','Resumé','Zusammenfassung'],
+['Sekunder per bild','Seconds per picture','Sekuntia kuvaa kohden','Sekunder per bilde','Sekunder pr. billede','Sekunden pro Bild'],
+['Semester, födelsedagar, skolavslutning…','Holidays, birthdays, end of school year…','Lomat, syntymäpäivät, lukuvuoden päätös…','Ferie, bursdager, skoleavslutning…','Ferie, fødselsdage, skoleafslutning…','Urlaub, Geburtstage, Schuljahresende…'],
+['Skapa','Create','Luo','Opprett','Opret','Erstellen'],
+['Skicka','Send','Lähetä','Send','Send','Senden'],
+['Skickat','Sent','Lähetetty','Sendt','Sendt','Gesendet'],
+['Skola, barnvakt, vårdcentral…','School, babysitter, health centre…','Koulu, lapsenvahti, terveysasema…','Skole, barnevakt, legesenter…','Skole, babysitter, lægehus…','Schule, Babysitter, Arztpraxis…'],
+['Skotta snö','Shovel snow','Luo lunta','Måke snø','Skovl sne','Schnee schippen'],
+['Skurar','Showers','Sadekuurot','Byger','Byger','Schauer'],
+['Slut','End','Loppu','Slutt','Slut','Ende'],
+['Snabbval (minuter, med komma)','Quick picks (minutes, comma-separated)','Pikavalinnat (minuutit, pilkuilla)','Hurtigvalg (minutter, med komma)','Hurtigvalg (minutter, med komma)','Schnellauswahl (Minuten, durch Komma getrennt)'],
+['Snöbyar','Snow showers','Lumikuurot','Snøbyger','Snebyger','Schneeschauer'],
+['Snöfall','Snowfall','Lumisade','Snøfall','Snefald','Schneefall'],
+['Snökorn','Snow grains','Lumijyvät','Snøkorn','Snekorn','Schneekörner'],
+['Sortera och välj vilka kort som visas på startsidan. Varje skärm kan ha egen layout – spara som standard för alla nya skärmar.','Sort and choose which cards are shown on the home page. Each screen can have its own layout – save it as the default for all new screens.','Lajittele ja valitse, mitkä kortit näytetään etusivulla. Jokaisella näytöllä voi olla oma asettelu – tallenna oletukseksi kaikille uusille näytöille.','Sorter og velg hvilke kort som vises på startsiden. Hver skjerm kan ha egen layout – lagre som standard for alle nye skjermer.','Sortér og vælg, hvilke kort der vises på forsiden. Hver skærm kan have sit eget layout – gem som standard for alle nye skærme.','Sortieren Sie die Karten und wählen Sie, welche auf der Startseite angezeigt werden. Jeder Bildschirm kann ein eigenes Layout haben – als Standard für alle neuen Bildschirme speichern.'],
+['Sortera återvinning','Sort recycling','Lajittele kierrätys','Sortere gjenvinning','Sortér genbrug','Recycling sortieren'],
+['Spara','Save','Tallenna','Lagre','Gem','Speichern'],
+['Spara som standard för alla','Save as default for all','Tallenna oletukseksi kaikille','Lagre som standard for alle','Gem som standard for alle','Als Standard für alle speichern'],
+['Sparat','Saved','Tallennettu','Lagret','Gemt','Gespeichert'],
+['Sparat för den här skärmen','Saved for this screen','Tallennettu tälle näytölle','Lagret for denne skjermen','Gemt for denne skærm','Für diesen Bildschirm gespeichert'],
+['Sparat som standard','Saved as default','Tallennettu oletukseksi','Lagret som standard','Gemt som standard','Als Standard gespeichert'],
+['Sparat som standard för alla skärmar','Saved as default for all screens','Tallennettu oletukseksi kaikille näytöille','Lagret som standard for alle skjermer','Gemt som standard for alle skærme','Als Standard für alle Bildschirme gespeichert'],
+['Standard','Default','Oletus','Standard','Standard','Standard'],
+['Starta','Start','Käynnistä','Start','Start','Starten'],
+['Stor & enkel','Large & simple','Suuri ja yksinkertainen','Stor og enkel','Stor og enkel','Groß & einfach'],
+['Städa badrummet','Clean the bathroom','Siivoa kylpyhuone','Rengjøre badet','Gør badeværelset rent','Badezimmer putzen'],
+['Städa sitt rum','Tidy your room','Siivoa oma huone','Rydde rommet sitt','Ryd sit værelse','Zimmer aufräumen'],
+['Stäng','Close','Sulje','Lukk','Luk','Schließen'],
+['Synkar','Syncing','Synkronoidaan','Synkroniserer','Synkroniserer','Synchronisiere'],
+['Sysslor','Chores','Askareet','Oppgaver','Pligter','Aufgaben'],
+['Sysslor & belöningar','Chores & rewards','Askareet ja palkinnot','Oppgaver og belønninger','Pligter og belønninger','Aufgaben & Belohnungen'],
+['Sysslor idag','Chores today','Tämän päivän askareet','Oppgaver i dag','Pligter i dag','Aufgaben heute'],
+['Sök kanal…','Search channel…','Hae kanavaa…','Søk kanal…','Søg kanal…','Kanal suchen…'],
+['Sök och välj entitet…','Search and choose entity…','Hae ja valitse entiteetti…','Søk og velg entitet…','Søg og vælg entitet…','Entität suchen und wählen…'],
+['Sök…','Search…','Hae…','Søk…','Søg…','Suchen…'],
+['Sön','Sun','Su','Søn','Søn','So'],
+['T.ex. Hämta Liam kl 15!','E.g. Pick up Liam at 3 pm!','Esim. Hae Liam klo 15!','F.eks. Hent Liam kl. 15!','F.eks. Hent Liam kl. 15!','Z. B. Liam um 15 Uhr abholen!'],
+['T.ex. Packlista, Presentidéer, Rester','E.g. Packing list, Gift ideas, Leftovers','Esim. Pakkauslista, Lahjaideat, Tähteet','F.eks. Pakkeliste, Gaveideer, Rester','F.eks. Pakkeliste, Gaveidéer, Rester','Z. B. Packliste, Geschenkideen, Reste'],
+['TV-läge (styrning med fjärrkontroll)','TV mode (remote-control navigation)','TV-tila (ohjaus kaukosäätimellä)','TV-modus (styring med fjernkontroll)','TV-tilstand (styring med fjernbetjening)','TV-Modus (Steuerung per Fernbedienung)'],
+['TV-tablå','TV guide','TV-opas','TV-guide','TV-guide','TV-Programm'],
+['Ta bort','Delete','Poista','Fjern','Fjern','Löschen'],
+['Ta bort händelsen (alla upprepningar)?','Delete the event (all repeats)?','Poistetaanko tapahtuma (kaikki toistot)?','Fjerne hendelsen (alle gjentakelser)?','Fjern begivenheden (alle gentagelser)?','Ereignis löschen (alle Wiederholungen)?'],
+['Ta bort kortet','Delete the card','Poista kortti','Fjern kortet','Fjern kortet','Karte löschen'],
+['Ta bort kortet helt?','Delete the card completely?','Poistetaanko kortti kokonaan?','Fjerne kortet helt?','Fjern kortet helt?','Karte vollständig löschen?'],
+['Ta bort listan?','Delete the list?','Poistetaanko lista?','Fjerne listen?','Fjern listen?','Liste löschen?'],
+['Ta bort personen?','Delete the person?','Poistetaanko henkilö?','Fjerne personen?','Fjern personen?','Person löschen?'],
+['Ta bort receptet?','Delete the recipe?','Poistetaanko resepti?','Fjerne oppskriften?','Fjern opskriften?','Rezept löschen?'],
+['Ta bort syssla?','Delete chore?','Poistetaanko askare?','Fjerne oppgaven?','Fjern pligten?','Aufgabe löschen?'],
+['Ta bort vanan?','Delete the habit?','Poistetaanko tapa?','Fjerne vanen?','Fjern vanen?','Gewohnheit löschen?'],
+['Ta ut soporna','Take out the rubbish','Vie roskat ulos','Ta ut søppelet','Tag skraldet ud','Müll rausbringen'],
+['Tar (minuter, för schemat)','Takes (minutes, for the schedule)','Kestää (minuuttia, aikatauluun)','Tar (minutter, for planen)','Tager (minutter, til skemaet)','Dauer (Minuten, für den Plan)'],
+['Tavla','Board','Taulu','Tavle','Tavle','Tafel'],
+['Telefon','Phone','Puhelin','Telefon','Telefon','Telefon'],
+['Tema','Theme','Teema','Tema','Tema','Design'],
+['Testar','Testing','Testataan','Tester','Tester','Teste'],
+['Text','Text','Teksti','Tekst','Tekst','Text'],
+['Textstorlek (1 = normal)','Text size (1 = normal)','Tekstin koko (1 = normaali)','Tekststørrelse (1 = normal)','Tekststørrelse (1 = normal)','Textgröße (1 = normal)'],
+['Till','To','Mihin','Til','Til','Bis'],
+['Till inköpslistan','To the shopping list','Ostoslistalle','Til handlelisten','Til indkøbslisten','Zur Einkaufsliste'],
+['Timer','Timer','Ajastin','Timer','Timer','Timer'],
+['Timern är klar!','The timer is done!','Ajastin on valmis!','Timeren er ferdig!','Timeren er færdig!','Der Timer ist abgelaufen!'],
+['Tis','Tue','Ti','Tir','Tir','Di'],
+['Tom','Empty','Tyhjä','Tom','Tom','Leer'],
+['Tom lista','Empty list','Tyhjä lista','Tom liste','Tom liste','Leere Liste'],
+['Tor','Thu','To','Tor','Tor','Do'],
+['Torka bänkar','Wipe the counters','Pyyhi tasot','Tørke benker','Tør bordplader af','Arbeitsflächen abwischen'],
+['Turas om – dag för dag','Take turns – day by day','Vuorotellen – päivä kerrallaan','Bytter på – dag for dag','Skiftes – dag for dag','Abwechselnd – Tag für Tag'],
+['Turas om – vecka för vecka','Take turns – week by week','Vuorotellen – viikko kerrallaan','Bytter på – uke for uke','Skiftes – uge for uge','Abwechselnd – Woche für Woche'],
+['Tvätta bilen','Wash the car','Pese auto','Vaske bilen','Vask bilen','Auto waschen'],
+['Tömma diskmaskinen','Empty the dishwasher','Tyhjennä astianpesukone','Tømme oppvaskmaskinen','Tøm opvaskemaskinen','Spülmaschine ausräumen'],
+['Underkylt regn','Freezing rain','Jäätävä tihku','Underkjølt regn','Underkølet regn','Gefrierender Regen'],
+['Uppfattat','Noted','Huomattu','Notert','Noteret','Gelesen'],
+['Upprepas','Repeats','Toistuu','Gjentas','Gentages','Wiederholt sich'],
+['Upprepas till (valfritt)','Repeats until (optional)','Toistuu asti (valinnainen)','Gjentas til (valgfritt)','Gentages til (valgfrit)','Wiederholt bis (optional)'],
+['Ursprungligt datum (hoppar över missade)','Original date (skips missed ones)','Alkuperäinen päivämäärä (ohittaa missatut)','Opprinnelig dato (hopper over ugjorte)','Oprindelig dato (springer over missede)','Ursprüngliches Datum (überspringt verpasste)'],
+['Utan tid','No time','Ei aikaa','Uten tid','Uden tid','Ohne Zeit'],
+['Utbetalt','Paid out','Maksettu','Utbetalt','Udbetalt','Ausgezahlt'],
+['Vad nu?','What now?','Mitä nyt?','Hva nå?','Hvad nu?','Was jetzt?'],
+['Vad ska jag göra nu?','What should I do now?','Mitä minun pitäisi tehdä nyt?','Hva skal jeg gjøre nå?','Hvad skal jeg gøre nu?','Was soll ich jetzt tun?'],
+['Valda (i den ordning du kryssar):','Selected (in the order you tick them):','Valitut (siinä järjestyksessä kuin rastitat):','Valgte (i den rekkefølgen du krysser av):','Valgte (i den rækkefølge, du sætter kryds):','Ausgewählt (in der Reihenfolge, in der Sie ankreuzen):'],
+['Valuta','Currency','Valuutta','Valuta','Valuta','Währung'],
+['Vanor','Habits','Tavat','Vaner','Vaner','Gewohnheiten'],
+['Var','Every','Joka','Hver','Hver','Alle'],
+['Var N:e','Every N','Joka N.','Hver N.','Hver N.','Alle N'],
+['Var N:e dag','Every N days','Joka N. päivä','Hver N. dag','Hver N. dag','Alle N Tage'],
+['Vara','Item','Tuote','Vare','Vare','Artikel'],
+['Varje','Every','Joka','Hver','Hver','Jeden'],
+['Varje dag','Every day','Joka päivä','Hver dag','Hver dag','Jeden Tag'],
+['Vattna blommorna','Water the flowers','Kastele kukat','Vanne blomstene','Vand blomsterne','Blumen gießen'],
+['Vecka','Week','Viikko','Uke','Uge','Woche'],
+['Veckan','The week','Viikko','Uken','Ugen','Die Woche'],
+['Veckoschema sysslor','Weekly chore schedule','Askareiden viikkoaikataulu','Ukeplan for oppgaver','Ugeskema for pligter','Wochenplan der Aufgaben'],
+['Veckovis','Weekly','Viikoittain','Ukentlig','Ugentligt','Wöchentlich'],
+['Vem','Who','Kuka','Hvem','Hvem','Wer'],
+['Vem använder den här skärmen?','Who uses this screen?','Kuka käyttää tätä näyttöä?','Hvem bruker denne skjermen?','Hvem bruger denne skærm?','Wer benutzt diesen Bildschirm?'],
+['Vem gjorde det?','Who did it?','Kuka teki sen?','Hvem gjorde det?','Hvem gjorde det?','Wer hat es gemacht?'],
+['Vem gör den?','Who does it?','Kuka tekee sen?','Hvem gjør den?','Hvem gør den?','Wer macht es?'],
+['Vem lagar?','Who cooks?','Kuka laittaa ruoan?','Hvem lager maten?','Hvem laver maden?','Wer kocht?'],
+['Vem löser in?','Who is redeeming?','Kuka lunastaa?','Hvem løser inn?','Hvem indløser?','Wer löst ein?'],
+['Vem som helst','Anyone','Kuka tahansa','Hvem som helst','Hvem som helst','Jeder'],
+['Vems vana?','Whose habit?','Kenen tapa?','Hvem sin vane?','Hvis vane?','Wessen Gewohnheit?'],
+['Vika tvätt','Fold laundry','Taita pyykki','Brette klesvask','Fold vasketøj','Wäsche falten'],
+['Viktiga nummer','Important numbers','Tärkeät numerot','Viktige nummer','Vigtige numre','Wichtige Nummern'],
+['Visa på tavlan','Show on the board','Näytä taululla','Vis på tavlen','Vis på tavlen','Auf der Tafel anzeigen'],
+['Visa påminnelser från tillägget Påminnelser Pro i Kalendern och i kortet','Show reminders from the Reminders Pro add-on in the Calendar and in the card','Näytä Reminders Pro -lisäosan muistutukset kalenterissa ja kortissa','Vis påminnelser fra tillegget Reminders Pro i kalenderen og i kortet','Vis påmindelser fra tilføjelsen Reminders Pro i kalenderen og i kortet','Zeigen Sie Erinnerungen des Add-ons Reminders Pro im Kalender und in der Karte an'],
+['Visar datum, vecka, helgdag, flaggdag och namnsdag.','Shows the date, week, public holiday, flag day and name day.','Näyttää päivämäärän, viikon, pyhäpäivän, liputuspäivän ja nimipäivän.','Viser dato, uke, helligdag, flaggdag og navnedag.','Viser dato, uge, helligdag, flagdag og navnedag.','Zeigt Datum, Woche, Feiertag, Flaggentag und Namenstag.'],
+['Visning','Display','Näkymä','Visning','Visning','Anzeige'],
+['Viss dag i månaden','A certain day of the month','Tietty kuukauden päivä','En bestemt dag i måneden','En bestemt dag i måneden','Bestimmter Tag im Monat'],
+['Vissa sajter tillåter inte att visas i en ram.','Some sites do not allow being shown in a frame.','Jotkin sivustot eivät salli näyttämistä kehyksessä.','Noen nettsteder tillater ikke å vises i en ramme.','Nogle websteder tillader ikke at blive vist i en ramme.','Manche Seiten erlauben keine Anzeige in einem Rahmen.'],
+['Vissa veckodagar','Certain weekdays','Tietyt viikonpäivät','Bestemte ukedager','Bestemte ugedage','Bestimmte Wochentage'],
+['Vuxen','Adult','Aikuinen','Voksen','Voksen','Erwachsener'],
+['Välj entiteter','Choose entities','Valitse entiteetit','Velg entiteter','Vælg entiteter','Entitäten wählen'],
+['Välj entiteter i kortets inställningar','Choose entities in the card settings','Valitse entiteetit kortin asetuksissa','Velg entiteter i kortets innstillinger','Vælg entiteter i kortets indstillinger','Entitäten in den Karteneinstellungen wählen'],
+['Väljer entiteter under Mer','Choose entities under More','Valitse entiteetit kohdassa Lisää','Velg entiteter under Mer','Vælg entiteter under Mere','Wählen Sie Entitäten unter Mehr'],
+['Välkommen till Familjetavlan!','Welcome to the Family Board!','Tervetuloa Perhetauluun!','Velkommen til Familietavlen!','Velkommen til Familietavlen!','Willkommen bei der Familientafel!'],
+['Väntar','Waiting','Odotetaan','Venter','Venter','Warte'],
+['Värde per mynt','Value per coin','Arvo kolikkoa kohden','Verdi per mynt','Værdi pr. mønt','Wert pro Münze'],
+['Världsklockor','World clocks','Maailmankellot','Verdensklokker','Verdensure','Weltzeituhren'],
+['Växlande molnighet','Partly cloudy','Vaihtelevaa pilvisyyttä','Vekslende skydekke','Vekslende skydække','Wechselnd bewölkt'],
+['Webbadress','Web address','Verkko-osoite','Nettadresse','Webadresse','Webadresse'],
+['Webbsida','Web page','Verkkosivu','Nettside','Webside','Webseite'],
+['XMLTV-adress (samma typ som i EPG-tillägget)','XMLTV address (same kind as in the EPG add-on)','XMLTV-osoite (sama kuin EPG-lisäosassa)','XMLTV-adresse (samme type som i EPG-tillegget)','XMLTV-adresse (samme type som i EPG-tilføjelsen)','XMLTV-Adresse (gleiche Art wie im EPG-Add-on)'],
+['finns i Home Assistant.','exists in Home Assistant.','on olemassa Home Assistantissa.','finnes i Home Assistant.','findes i Home Assistant.','in Home Assistant vorhanden ist.'],
+['. Kräver att dess integration är installerad så att','. Requires its integration to be installed so that','. Vaatii, että sen integraatio on asennettu, jotta','. Krever at integrasjonen er installert slik at','. Kræver, at dens integration er installeret, så','. Erfordert, dass die Integration installiert ist, damit'],
+['Flytta','Move','Siirrä','Flytt','Flyt','Verschieben'],
+['försenad ·','overdue ·','myöhässä ·','forsinket ·','forsinket ·','überfällig ·'],
+['· lagar:','· cooking:','· laittaa:','· lager:','· laver:','· kocht:'],
+['tills någon trycker "Uppfattat".','until someone presses "Noted".','kunnes joku painaa "Huomattu".','til noen trykker «Notert».','indtil nogen trykker "Noteret".','bis jemand „Gelesen“ drückt.'],
+['Ändra','Edit','Muuta','Endre','Ret','Ändern'],
+['Ändra belöning','Edit reward','Muuta palkintoa','Endre belønning','Ret belønning','Belohnung ändern'],
+['Ändra händelse','Edit event','Muuta tapahtumaa','Endre hendelse','Ret begivenhed','Ereignis ändern'],
+['Ändra kalender','Edit calendar','Muuta kalenteria','Endre kalender','Ret kalender','Kalender ändern'],
+['Ändra person','Edit person','Muuta henkilöä','Endre person','Ret person','Person ändern'],
+['Ändra syssla','Edit chore','Muuta askaretta','Endre oppgave','Ret pligt','Aufgabe ändern'],
+['Ändra vana','Edit habit','Muuta tapaa','Endre vane','Ret vane','Gewohnheit ändern'],
+['Ändra vara','Edit item','Muuta tuotetta','Endre vare','Ret vare','Artikel ändern'],
+['Årligen','Yearly','Vuosittain','Årlig','Årligt','Jährlich'],
+['Åska','Thunderstorm','Ukkonen','Torden','Tordenvejr','Gewitter'],
+['Återkommer','Repeats','Toistuu','Gjentas','Gentages','Wiederkehrend'],
+['Återställ','Restore','Palauta','Gjenopprett','Gendan','Wiederherstellen'],
+['Återställt','Restored','Palautettu','Gjenopprettet','Gendannet','Wiederhergestellt'],
+['Öppna','Open','Avaa','Åpne','Åbn','Öffnen'],
+['Övrigt','Other','Muu','Annet','Andet','Sonstiges'],
+['– inget recept –','– no recipe –','– ei reseptiä –','– ingen oppskrift –','– ingen opskrift –','– kein Rezept –'],
+['– klar!','– done!','– valmis!','– ferdig!','– færdig!','– fertig!'],
+['Info','Info','Tiedot','Info','Info','Info'],
+['Synka nu','Sync now','Synkronoi nyt','Synkroniser nå','Synkronisér nu','Jetzt synchronisieren'],
+['Intervall efter utförd (t.ex. var 7:e dag)','Interval after completion (e.g. every 7th day)','Väli suorituksesta (esim. joka 7. päivä)','Intervall etter utført (f.eks. hver 7. dag)','Interval efter udført (f.eks. hver 7. dag)','Intervall nach Erledigung (z. B. alle 7 Tage)'],
+['Egen','Custom','Oma','Egen','Egen','Eigene'],
+['Händelse','Event','Tapahtuma','Hendelse','Begivenhed','Ereignis'],
+['Ladda upp bilder','Upload pictures','Lataa kuvia','Last opp bilder','Upload billeder','Bilder hochladen'],
+['Ladda ner','Download','Lataa','Last ned','Download','Herunterladen'],
+['Flaggdag:','Flag day:','Liputuspäivä:','Flaggdag:','Flagdag:','Flaggentag:'],
+['Namnsdag:','Name day:','Nimipäivä:','Navnedag:','Navnedag:','Namenstag:'],
+['Viloläge & natt (alla skärmar)','Sleep mode & night (all screens)','Lepotila ja yö (kaikki näytöt)','Hvilemodus og natt (alle skjermer)','Dvaletilstand og nat (alle skærme)','Ruhemodus & Nacht (alle Bildschirme)'],
+['Matplanering','Meal planning','Ruokasuunnittelu','Måltidsplanlegging','Madplanlægning','Essensplanung'],
+['Beslutshjul','Decision wheel','Päätöspyörä','Beslutningshjul','Beslutningshjul','Entscheidungsrad'],
+['Hemmet','Home','Koti','Hjemmet','Hjemmet','Zuhause'],
+['Allmänt','General','Yleistä','Generelt','Generelt','Allgemein'],
+['Säkerhetskopia','Backup','Varmuuskopio','Sikkerhetskopi','Sikkerhedskopi','Sicherung'],
+['Hämta kanaler','Fetch channels','Hae kanavat','Hent kanaler','Hent kanaler','Kanäle abrufen'],
+['Testa flödena','Test the feeds','Testaa syötteet','Test strømmene','Test feedene','Feeds testen'],
+['Importera från länk','Import from link','Tuo linkistä','Importer fra lenke','Importér fra link','Von Link importieren'],
+['Den här skärmen','This screen','Tämä näyttö','Denne skjermen','Denne skærm','Dieser Bildschirm'],
+['Vilolägesskärm nu','Sleep screen now','Lepotilanäyttö nyt','Hvileskjerm nå','Dvaleskærm nu','Ruhebildschirm jetzt'],
+['Ingredienser → inköp','Ingredients → shopping','Ainekset → ostokset','Ingredienser → handling','Ingredienser → indkøb','Zutaten → Einkauf'],
+['Veckans ingredienser → inköp','This week\'s ingredients → shopping','Viikon ainekset → ostokset','Ukens ingredienser → handling','Ugens ingredienser → indkøb','Zutaten der Woche → Einkauf'],
+['Kort på tavlan (den här skärmen)','Cards on the board (this screen)','Kortit taululla (tämä näyttö)','Kort på tavlen (denne skjermen)','Kort på tavlen (denne skærm)','Karten auf der Tafel (dieser Bildschirm)'],
+['Alla sysslor','All chores','Kaikki askareet','Alle oppgaver','Alle pligter','Alle Aufgaben'],
+['Receptbok','Recipe book','Reseptikirja','Oppskriftsbok','Opskriftsbog','Rezeptbuch'],
+['recept','recipes','reseptiä','oppskrifter','opskrifter','Rezepte'],
+['Ingredienser','Ingredients','Ainekset','Ingredienser','Ingredienser','Zutaten'],
+['Hjälp','Help','Ohje','Hjelp','Hjælp','Hilfe'],
+];
+DICT_ROWS.push(
+['Språk','Language','Kieli','Språk','Sprog','Sprache'],
+['Svenska','Svenska','Svenska','Svenska','Svenska','Svenska'],
+['Spara och starta om','Save and restart','Tallenna ja käynnistä uudelleen','Lagre og start på nytt','Gem og genstart','Speichern und neu starten']
+);
+const LANGS = {
+  sv: { name: 'Svenska', loc: 'sv-SE', days: ['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'], months: ['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'] },
+  en: { name: 'English', loc: 'en-GB', days: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'], months: ['January','February','March','April','May','June','July','August','September','October','November','December'] },
+  fi: { name: 'Suomi', loc: 'fi-FI', days: ['sunnuntai','maanantai','tiistai','keskiviikko','torstai','perjantai','lauantai'], months: ['tammikuu','helmikuu','maaliskuu','huhtikuu','toukokuu','kesäkuu','heinäkuu','elokuu','syyskuu','lokakuu','marraskuu','joulukuu'] },
+  nb: { name: 'Norsk', loc: 'nb-NO', days: ['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'], months: ['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'] },
+  da: { name: 'Dansk', loc: 'da-DK', days: ['søndag','mandag','tirsdag','onsdag','torsdag','fredag','lørdag'], months: ['januar','februar','marts','april','maj','juni','juli','august','september','oktober','november','december'] },
+  de: { name: 'Deutsch', loc: 'de-DE', days: ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'], months: ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'] },
+};
+DICT_ROWS.push(
+['Ordna kort','Arrange cards','Järjestä kortit','Ordne kort','Ordn kort','Karten anordnen'],
+['Alla / valfri','All / anyone','Kaikki / kuka tahansa','Alle / hvem som helst','Alle / hvem som helst','Alle / beliebig'],
+['Listan är tom','The list is empty','Lista on tyhjä','Listen er tom','Listen er tom','Die Liste ist leer'],
+['Schema','Schedule','Aikataulu','Plan','Skema','Plan'],
+['Byt filter','Change filter','Vaihda suodatin','Bytt filter','Skift filter','Filter wechseln'],
+['Idag','Today','Tänään','I dag','I dag','Heute'],
+['Brådskande meddelanden visas överst på alla skärmar och upprepas tills någon trycker "Uppfattat".','Urgent messages appear on top of all screens and repeat until someone presses "Noted".','Kiireelliset viestit näkyvät kaikkien näyttöjen päällä ja toistuvat, kunnes joku painaa "Huomattu".','Hastemeldinger vises øverst på alle skjermer og gjentas til noen trykker «Notert».','Hastebeskeder vises øverst på alle skærme og gentages, indtil nogen trykker "Noteret".','Dringende Nachrichten erscheinen oben auf allen Bildschirmen und wiederholen sich, bis jemand „Gelesen“ drückt.'],
+['Till (tomt = alla)','To (empty = everyone)','Kenelle (tyhjä = kaikille)','Til (tomt = alle)','Til (tomt = alle)','An (leer = alle)'],
+['Start (tom = heldag)','Start (empty = all day)','Alku (tyhjä = koko päivä)','Start (tom = hele dagen)','Start (tom = hele dagen)','Start (leer = ganztägig)'],
+['Slut','End','Loppu','Slutt','Slut','Ende'],
+['Vilolägesskärm efter (minuter, tomt = standard, 0 = av)','Sleep screen after (minutes, empty = default, 0 = off)','Lepotilanäyttö jälkeen (minuuttia, tyhjä = oletus, 0 = pois)','Hvileskjerm etter (minutter, tomt = standard, 0 = av)','Dvaleskærm efter (minutter, tom = standard, 0 = fra)','Ruhebildschirm nach (Minuten, leer = Standard, 0 = aus)'],
+['Vilolägesskärm efter (min, 0 = av)','Sleep screen after (min, 0 = off)','Lepotilanäyttö jälkeen (min, 0 = pois)','Hvileskjerm etter (min, 0 = av)','Dvaleskærm efter (min, 0 = fra)','Ruhebildschirm nach (Min., 0 = aus)'],
+['till','to','asti','til','til','bis'],
+['Påminnelser Pro','Reminders Pro','Reminders Pro','Reminders Pro','Reminders Pro','Reminders Pro'],
+['Ingen PIN satt – ange en i tilläggets inställningar om tavlan ska nås utanför hemmet.','No PIN set – enter one in the add-on settings if the board should be reachable outside the home.','PIN-koodia ei ole asetettu – anna se lisäosan asetuksissa, jos taulu halutaan käyttöön kodin ulkopuolella.','Ingen PIN satt – angi en i tilleggets innstillinger hvis tavlen skal nås utenfor hjemmet.','Ingen PIN sat – angiv en i tilføjelsens indstillinger, hvis tavlen skal kunne nås uden for hjemmet.','Keine PIN gesetzt – geben Sie in den Add-on-Einstellungen eine ein, wenn die Tafel außerhalb des Hauses erreichbar sein soll.'],
+['Helskärm','Full screen','Koko näyttö','Fullskjerm','Fuldskærm','Vollbild'],
+['Home Assistant är inte kopplat (kör som tillägg för att använda)','Home Assistant is not connected (run as an add-on to use it)','Home Assistant ei ole yhdistetty (käytä lisäosana)','Home Assistant er ikke koblet til (kjør som tillegg for å bruke det)','Home Assistant er ikke forbundet (kør som tilføjelse for at bruge det)','Home Assistant ist nicht verbunden (als Add-on ausführen, um es zu nutzen)'],
+['Nästa gång (tomt = nu / idag)','Next time (empty = now / today)','Seuraava kerta (tyhjä = nyt / tänään)','Neste gang (tomt = nå / i dag)','Næste gang (tom = nu / i dag)','Nächstes Mal (leer = jetzt / heute)'],
+['minuter','minutes','minuuttia','minutter','minutter','Minuten'],
+['timmar','hours','tuntia','timer','timer','Stunden'],
+['dagar','days','päivää','dager','dage','Tage'],
+['veckor','weeks','viikkoa','uker','uger','Wochen'],
+['månader','months','kuukautta','måneder','måneder','Monate'],
+['Frukt & grönt','Fruit & vegetables','Hedelmät ja vihannekset','Frukt og grønt','Frugt og grønt','Obst & Gemüse'],
+['Bröd','Bread','Leipä','Brød','Brød','Brot'],
+['Mejeri','Dairy','Maitotuotteet','Meieri','Mejeri','Milchprodukte'],
+['Kött & fisk','Meat & fish','Liha ja kala','Kjøtt og fisk','Kød og fisk','Fleisch & Fisch'],
+['Skafferi','Pantry','Ruokakomero','Skafferi','Spisekammer','Vorrat'],
+['Frys','Frozen','Pakasteet','Frys','Frost','Tiefkühl'],
+['Dryck','Drinks','Juomat','Drikke','Drikkevarer','Getränke'],
+['Hushåll','Household','Kotitalous','Husholdning','Husholdning','Haushalt'],
+['Hygien','Hygiene','Hygienia','Hygiene','Hygiejne','Hygiene'],
+['Tryck för att kvittera','Tap to tick off','Napauta kuitataksesi','Trykk for å kvittere','Tryk for at kvittere','Tippen zum Abhaken'],
+['dra för att flytta','drag to move','vedä siirtääksesi','dra for å flytte','træk for at flytte','ziehen zum Verschieben'],
+['röd kant = försenad','red border = overdue','punainen reunus = myöhässä','rød kant = forsinket','rød kant = forsinket','roter Rand = überfällig'],
+['glas, sidor…','glasses, pages…','lasia, sivuja…','glass, sider…','glas, sider…','Gläser, Seiten…'],
+['Städer – en per rad: Namn=Tidszon (t.ex. Tokyo=Asia/Tokyo)','Cities – one per line: Name=Timezone (e.g. Tokyo=Asia/Tokyo)','Kaupungit – yksi riviä kohden: Nimi=Aikavyöhyke (esim. Tokyo=Asia/Tokyo)','Byer – én per linje: Navn=Tidssone (f.eks. Tokyo=Asia/Tokyo)','Byer – én pr. linje: Navn=Tidszone (f.eks. Tokyo=Asia/Tokyo)','Städte – eine pro Zeile: Name=Zeitzone (z. B. Tokyo=Asia/Tokyo)'],
+['Snabbval','Quick picks','Pikavalinnat','Hurtigvalg','Hurtigvalg','Schnellauswahl'],
+['Brådskande: ','Urgent: ','Kiireellinen: ','Haster: ','Haster: ','Dringend: '],
+['Inga recept','No recipes','Ei reseptejä','Ingen oppskrifter','Ingen opskrifter','Keine Rezepte'],
+['Hej','Hello','Hei','Hei','Hej','Hallo'],
+['Titel','Title','Otsikko','Tittel','Titel','Titel'],
+['Vem','Who','Kuka','Hvem','Hvem','Wer'],
+['Plats','Location','Paikka','Sted','Sted','Ort'],
+['Bilder','Pictures','Kuvat','Bilder','Billeder','Bilder'],
+['Sysslor idag','Chores today','Tämän päivän askareet','Oppgaver i dag','Pligter i dag','Aufgaben heute'],
+['Vecka','Week','Viikko','Uke','Uge','Woche'],
+['vecka','week','viikko','uke','uge','Woche'],
+['Språk för notiser och sensorer','Language for notifications and sensors','Ilmoitusten ja anturien kieli','Språk for varsler og sensorer','Sprog til notifikationer og sensorer','Sprache für Benachrichtigungen und Sensoren'],
+['för få mynt','not enough coins','liian vähän kolikoita','for få mynter','for få mønter','nicht genug Münzen'],
+['Hittade inget recept på sidan','Found no recipe on the page','Sivulta ei löytynyt reseptiä','Fant ingen oppskrift på siden','Fandt ingen opskrift på siden','Auf der Seite wurde kein Rezept gefunden'],
+['välj adress och kanaler i kortets inställningar','choose address and channels in the card settings','valitse osoite ja kanavat kortin asetuksissa','velg adresse og kanaler i kortets innstillinger','vælg adresse og kanaler i kortets indstillinger','Adresse und Kanäle in den Karteneinstellungen wählen'],
+['Bara klockslaget ändrades (dagen följer schemat)','Only the time was changed (the day follows the schedule)','Vain kellonaika muuttui (päivä noudattaa aikataulua)','Bare klokkeslettet ble endret (dagen følger planen)','Kun tidspunktet blev ændret (dagen følger skemaet)','Nur die Uhrzeit wurde geändert (der Tag folgt dem Plan)'],
+['(utan titel)','(untitled)','(ei otsikkoa)','(uten tittel)','(uden titel)','(ohne Titel)'],
+['(påminnelse)','(reminder)','(muistutus)','(påminnelse)','(påmindelse)','(Erinnerung)'],
+['Belöning','Reward','Palkinto','Belønning','Belønning','Belohnung'],
+['Borttagen','Removed','Poistettu','Fjernet','Fjernet','Entfernt'],
+['Ta bort sysslan','Delete the chore','Poista askare','Slett oppgaven','Slet pligten','Aufgabe löschen'],
+['Ta bort hela serien','Delete the whole series','Poista koko sarja','Slett hele serien','Slet hele serien','Ganze Serie löschen'],
+['Hoppa över nästa gång','Skip next time','Ohita seuraava kerta','Hopp over neste gang','Spring næste gang over','Nächstes Mal überspringen'],
+['Tryck på en syssla för att ändra eller ta bort den.','Tap a chore to edit or delete it.','Napauta askaretta muokataksesi tai poistaaksesi sen.','Trykk på en oppgave for å endre eller slette den.','Tryk på en pligt for at ændre eller slette den.','Tippe auf eine Aufgabe, um sie zu ändern oder zu löschen.'],
+['Tillägg','Add-on','Lisäosa','Tillegg','Tilføjelse','Add-on']
+);
+/* ====== SPRÅK (i18n) ====== */
+const LANG_ORDER = ['sv', 'en', 'fi', 'nb', 'da', 'de'];
+const LANG = (() => {
+  let l = dev('ft_lang');
+  if (!LANGS[l]) {
+    const n = (navigator.language || 'sv').slice(0, 2).toLowerCase();
+    l = ({ no: 'nb', nn: 'nb' })[n] || n;
+    if (!LANGS[l]) l = 'sv';
+  }
+  return l;
+})();
+LOC = LANGS[LANG].loc;
+document.documentElement.lang = LANG;
+DAYS.splice(0, 7, ...LANGS[LANG].days);
+MONTHS.splice(0, 12, ...LANGS[LANG].months);
+const DMAP = new Map();
+if (LANG !== 'sv') { const ix = LANG_ORDER.indexOf(LANG); DICT_ROWS.forEach(r => { if (r[ix]) DMAP.set(r[0], r[ix]); }); }
+const PATTERNS = [];
+function trLookup(core) {
+  if (DMAP.has(core)) return DMAP.get(core);
+  const pm = core.match(/^([^\p{L}\p{N}"'(]+)([\s\S]+)$/u);
+  if (pm && DMAP.has(pm[2])) return pm[1] + DMAP.get(pm[2]);
+  const mm = core.match(/^([^\p{L}\p{N}"'(]*)([\s\S]*?)([^\p{L}\p{N}")']*)$/u);
+  if (mm && (mm[1] || mm[3]) && mm[2]) { const t = trLookup(mm[2]); if (t != null) return mm[1] + t + mm[3]; }
+  if (core.includes(' · ')) {
+    const ps = core.split(' · '), ts = ps.map(trLookup);
+    if (ts.some(x => x != null)) return ps.map((p, i) => ts[i] != null ? ts[i] : p).join(' · ');
+  }
+  for (const [re, fn] of PATTERNS) { const m = core.match(re); if (m) return fn(...m.slice(1)); }
+  return null;
+}
+function tr(s) {
+  if (LANG === 'sv' || s == null) return s;
+  const m = String(s).match(/^(\s*)([\s\S]*?)(\s*)$/);
+  if (!m[2]) return s;
+  const o = trLookup(m[2]);
+  return o == null ? s : m[1] + o + m[3];
+}
+const NT = /^(SCRIPT|STYLE|TEXTAREA|CODE|PRE)$/;
+function trNode(n) {
+  if (n.nodeType === 3) {
+    const p = n.parentNode;
+    if (!p || NT.test(p.tagName) || (p.closest && p.closest('[data-nt]'))) return;
+    const t = tr(n.nodeValue.replace(/\u00AD/g, '')); if (t !== n.nodeValue) n.nodeValue = t;
+  } else if (n.nodeType === 1) {
+    if (n.hasAttribute('data-nt') || /^(SCRIPT|STYLE)$/.test(n.tagName)) return;
+    ['placeholder', 'title', 'aria-label'].forEach(a => { if (n.hasAttribute(a)) { const v = n.getAttribute(a), t = tr(v); if (t !== v) n.setAttribute(a, t); } });
+    if (NT.test(n.tagName)) return;
+    n.childNodes.forEach(trNode);
+  }
+}
+if (LANG !== 'sv') {
+  const OPTS = { subtree: true, childList: true, characterData: true };
+  const mo = new MutationObserver(ms => {
+    mo.disconnect();
+    try { ms.forEach(m => { if (m.type === 'childList') m.addedNodes.forEach(trNode); else if (m.type === 'characterData') trNode(m.target); }); } catch (e) { console.error(e); }
+    mo.observe(document.body, OPTS);
+  });
+  trNode(document.body); document.title = tr(document.title);
+  mo.observe(document.body, OPTS);
+  const _confirm = window.confirm.bind(window); window.confirm = s => _confirm(tr(s));
+  const _alert = window.alert.bind(window); window.alert = s => _alert(tr(s));
+}
+/* ====== Mönster för dynamiska texter ====== */
+const W = x => tr(x);
+const WK = { en: 'Week', fi: 'Viikko', nb: 'Uke', da: 'Uge', de: 'Woche' };
+const UN = { minuter: 'minuter', timmar: 'timmar', dagar: 'dagar', veckor: 'veckor', månader: 'månader' };
+PATTERNS.push(
+  [/^([Vv])ecka (\d+)$/, (c, n) => (c === 'V' ? WK[LANG] : WK[LANG].toLowerCase()) + ' ' + n],
+  [/^Var (\d+) (minuter|timmar|dagar|veckor|månader) efter utförd$/, (n, u) => ({ en: `Every ${n} ${W(u)} after completion`, fi: `Joka ${n}. ${W(u)} suorituksesta`, nb: `Hver ${n}. ${W(u)} etter utført`, da: `Hver ${n}. ${W(u)} efter udført`, de: `Alle ${n} ${W(u)} nach Erledigung` })[LANG]],
+  [/^nästa (.+)$/, (x) => ({ en: 'next ', fi: 'seuraava ', nb: 'neste ', da: 'næste ', de: 'nächste: ' })[LANG] + W(x)],
+  [/^Idag (\d\d:\d\d)$/, (t) => W('Idag') + ' ' + t],
+  [/^Varje dag kl (.+)$/, (t) => W('Varje dag') + ({ en: ' at ', fi: ' klo ', nb: ' kl. ', da: ' kl. ', de: ' um ' })[LANG] + t],
+  [/^Varje (.+?) kl (.+)$/, (d, t) => ({ en: 'Every ', fi: 'Joka ', nb: 'Hver ', da: 'Hver ', de: 'Jeden ' })[LANG] + d + ({ en: ' at ', fi: ' klo ', nb: ' kl. ', da: ' kl. ', de: ' um ' })[LANG] + t],
+  [/^Varje ((?:Mån|Tis|Ons|Tors?|Fre|Lör|Sön)(?:, ?\S+)*)$/, (d) => ({ en: 'Every ', fi: 'Joka ', nb: 'Hver ', da: 'Hver ', de: 'Jeden ' })[LANG] + d],
+  [/^Den (\d+):e varje månad(?: kl (.+))?$/, (d, t) => ({ en: `On day ${d} of every month`, fi: `Kuukauden ${d}. päivä`, nb: `Den ${d}. hver måned`, da: `Den ${d}. hver måned`, de: `Am ${d}. jeden Monats` })[LANG] + (t ? ' ' + ({ en: 'at', fi: 'klo', nb: 'kl.', da: 'kl.', de: 'um' })[LANG] + ' ' + t : '')],
+  [/^En gång (\S+)(?: kl (.+))?$/, (d, t) => W('En gång') + ' ' + d + (t ? ' ' + ({ en: 'at', fi: 'klo', nb: 'kl.', da: 'kl.', de: 'um' })[LANG] + ' ' + t : '')],
+  [/^Fast schema: var (\d+):e dag(?: kl (.+))?$/, (n, t) => ({ en: `Fixed schedule: every ${n} days`, fi: `Kiinteä aikataulu: joka ${n}. päivä`, nb: `Fast plan: hver ${n}. dag`, da: `Fast skema: hver ${n}. dag`, de: `Fester Plan: alle ${n} Tage` })[LANG] + (t ? ' ' + ({ en: 'at', fi: 'klo', nb: 'kl.', da: 'kl.', de: 'um' })[LANG] + ' ' + t : '')],
+  [/^(?:(.+?): )?(Klar|Ångrad|Vana|Ångrad vana): (.+)$/, (nm, k, x) => (nm ? nm + ': ' : '') + ( ({ Klar: 'Klart', 'Ångrad': 'Återkallad', Vana: 'Vanor', 'Ångrad vana': 'Återkallad' })[k] && ({ Klar: { en: 'Done', fi: 'Valmis', nb: 'Ferdig', da: 'Færdig', de: 'Erledigt' }, 'Ångrad': { en: 'Undone', fi: 'Peruttu', nb: 'Angret', da: 'Fortrudt', de: 'Rückgängig' }, Vana: { en: 'Habit', fi: 'Tapa', nb: 'Vane', da: 'Vane', de: 'Gewohnheit' }, 'Ångrad vana': { en: 'Habit undone', fi: 'Tapa peruttu', nb: 'Vane angret', da: 'Vane fortrudt', de: 'Gewohnheit rückgängig' } })[k][LANG] + ': ' + x)],
+  [/^Belöning: (.+)$/, (x) => W('Belöning') + ': ' + x],
+  [/^Ta bort bara den här \((.+)\)$/, (x) => ({ en: 'Delete only this one (', fi: 'Poista vain tämä (', nb: 'Slett bare denne (', da: 'Slet kun denne (', de: 'Nur diese löschen (' })[LANG] + x + ')'],
+  [/^Ta bort "(.+)" helt \(alla tillfällen\)\?$/, (x) => ({ en: 'Delete "' + x + '" completely (all occurrences)?', fi: 'Poistetaanko "' + x + '" kokonaan (kaikki toistot)?', nb: 'Slette "' + x + '" helt (alle tilfeller)?', da: 'Slet "' + x + '" helt (alle gentagelser)?', de: '"' + x + '" komplett löschen (alle Termine)?' })[LANG]],
+  [/^Justering$/, () => ({ en: 'Adjustment', fi: 'Korjaus', nb: 'Justering', da: 'Justering', de: 'Anpassung' })[LANG]],
+  [/^Betala ut till (.+)$/, (n) => W('Betala ut till') + ' ' + n],
+  [/^(\d+) mynt(.*)$/, (n, r) => n + ' ' + ({ en: 'coins', fi: 'kolikkoa', nb: 'mynter', da: 'mønter', de: 'Münzen' })[LANG] + r],
+  [/^Bilder \((\d+)\)$/, (n) => W('Bilder') + ' (' + n + ')'],
+  [/^(.+?) eller (.+)$/, (a, b) => a + ({ en: ' or ', fi: ' tai ', nb: ' eller ', da: ' eller ', de: ' oder ' })[LANG] + b],
+  [/^Från (.+)$/, (x) => W('Från') + ' ' + x],
+  [/^till (.+)$/, (x) => W('till') + ' ' + x],
+  [/^(.+) – uppfattat ✓$/, (n) => n + ' – ' + ({ en: 'noted', fi: 'huomattu', nb: 'notert', da: 'noteret', de: 'gelesen' })[LANG] + ' ✓'],
+  [/^uppfattat av (.+)$/, (x) => ({ en: 'noted by ', fi: 'huomannut: ', nb: 'notert av ', da: 'noteret af ', de: 'gelesen von ' })[LANG] + x],
+  [/^(\d+) händelser$/, (n) => n + ' ' + ({ en: 'events', fi: 'tapahtumaa', nb: 'hendelser', da: 'begivenheder', de: 'Ereignisse' })[LANG]],
+  [/^synkad (.+)$/, (t) => ({ en: 'synced ', fi: 'synkronoitu ', nb: 'synkronisert ', da: 'synkroniseret ', de: 'synchronisiert ' })[LANG] + t],
+  [/^Fel: (.+)$/, (x) => W('Fel') + ': ' + x],
+  [/^(\d+) varor lades på (inköpslistan|listan)$/, (n, l) => ({ en: `${n} items added to the shopping list`, fi: `${n} tuotetta lisättiin ostoslistaan`, nb: `${n} varer ble lagt til på handlelisten`, da: `${n} varer blev lagt på indkøbslisten`, de: `${n} Artikel zur Einkaufsliste hinzugefügt` })[LANG]],
+  [/^(\d+) artiklar hittades$/, (n) => ({ en: `${n} articles found`, fi: `${n} artikkelia löytyi`, nb: `${n} artikler funnet`, da: `${n} artikler fundet`, de: `${n} Artikel gefunden` })[LANG]],
+  [/^Importerat: (.+)$/, (x) => W('Importerat') + ': ' + x],
+  [/^Flyttad till (.+)$/, (x) => ({ en: 'Moved to ', fi: 'Siirretty: ', nb: 'Flyttet til ', da: 'Flyttet til ', de: 'Verschoben nach ' })[LANG] + x],
+  [/^Nästa gång: (.+)$/, (x) => W('nästa') + ' ' + x],
+  [/^Flytta (.+)$/, (x) => W('Flytta') + ' ' + x],
+  [/^Till (.+) kl (.+)$/, (d, t) => W('Till') + ' ' + d + ' ' + ({ en: 'at', fi: 'klo', nb: 'kl.', da: 'kl.', de: 'um' })[LANG] + ' ' + t],
+  [/^\+(\d+) ⭐ till (.+)$/, (n, x) => `+${n} ⭐ ` + ({ en: 'to ', fi: 'henkilölle ', nb: 'til ', da: 'til ', de: 'für ' })[LANG] + x],
+  [/^(\d+) ?min$/, (n) => n + ' min'],
+  [/^Fel (\d+)$/, (n) => W('Fel') + ' ' + n]
+);
+// ---- Inbyggd hjälp (sökbar, 6 språk). Innehållet är markerat data-nt så att översättaren lämnar det ifrån sig.
+const HELP = [
+ ['🚀', ['Kom igång','Getting started','Alkuun','Kom i gang','Kom i gang','Erste Schritte'],
+  ['Börja under ⚙️ Inställningar: lägg till personerna i familjen (namn, färg, roll vuxen/barn). Ange latitud/longitud för väder, välj språk och koppla kalendrar. Allt sparas på servern och synkas direkt mellan alla skärmar.','Start under ⚙️ Settings: add the family members (name, colour, adult/child role). Enter latitude/longitude for weather, pick a language and connect calendars. Everything is stored on the server and synced instantly between all screens.','Aloita ⚙️ Asetuksista: lisää perheenjäsenet (nimi, väri, rooli aikuinen/lapsi). Syötä sääpaikan koordinaatit, valitse kieli ja yhdistä kalenterit. Kaikki tallentuu palvelimelle ja synkronoituu heti kaikille näytöille.','Start i ⚙️ Innstillinger: legg til familiemedlemmene (navn, farge, rolle voksen/barn). Skriv inn breddegrad/lengdegrad for vær, velg språk og koble til kalendere. Alt lagres på serveren og synkroniseres umiddelbart mellom alle skjermer.','Start i ⚙️ Indstillinger: tilføj familiemedlemmerne (navn, farve, rolle voksen/barn). Angiv breddegrad/længdegrad til vejret, vælg sprog og tilslut kalendere. Alt gemmes på serveren og synkroniseres straks mellem alle skærme.','Beginne unter ⚙️ Einstellungen: Familienmitglieder anlegen (Name, Farbe, Rolle Erwachsener/Kind). Breiten-/Längengrad für das Wetter eingeben, Sprache wählen und Kalender verbinden. Alles wird auf dem Server gespeichert und sofort zwischen allen Bildschirmen synchronisiert.']],
+ ['🏠', ['Tavlan (startsidan)','The board (home)','Taulu (aloitussivu)','Tavlen (startsiden)','Tavlen (startsiden)','Die Tafel (Startseite)'],
+  ['Tavlan visar klocka, väder, dagens händelser, sysslor, middag och meddelanden som kort. Tryck på ✏️ för att dra korten i annan ordning och på pilen i kortets rubrik för att fälla ihop eller ut det. Ordningen sparas per enhet.','The board shows clock, weather, today\'s events, chores, dinner and messages as cards. Press ✏️ to drag the cards into another order and use the arrow in a card header to fold or unfold it. The order is saved per device.','Taulu näyttää kellon, sään, päivän tapahtumat, askareet, illallisen ja viestit korteina. Paina ✏️ vetääksesi kortit uuteen järjestykseen ja kortin otsikon nuolesta taittaaksesi tai avataksesi sen. Järjestys tallentuu laitekohtaisesti.','Tavlen viser klokke, vær, dagens hendelser, oppgaver, middag og meldinger som kort. Trykk på ✏️ for å dra kortene i en annen rekkefølge, og på pilen i kortets overskrift for å brette det sammen eller ut. Rekkefølgen lagres per enhet.','Tavlen viser ur, vejr, dagens begivenheder, pligter, aftensmad og beskeder som kort. Tryk på ✏️ for at trække kortene i anden rækkefølge og på pilen i kortets overskrift for at folde det sammen eller ud. Rækkefølgen gemmes pr. enhed.','Die Tafel zeigt Uhr, Wetter, heutige Termine, Aufgaben, Abendessen und Nachrichten als Karten. Mit ✏️ ordnest du die Karten per Drag & Drop neu, mit dem Pfeil in der Kartenüberschrift klappst du sie ein oder aus. Die Reihenfolge wird pro Gerät gespeichert.']],
+ ['🛒', ['Inköpslista','Shopping list','Ostoslista','Handleliste','Indkøbsliste','Einkaufsliste'],
+  ['Skriv en vara och tryck Enter. Varorna sorteras automatiskt efter butiksavdelning. Bocka av när du handlar, och använd "Rensa klara" för att städa. Du kan klistra in flera rader på en gång eller importera ingredienser från ett recept.','Type an item and press Enter. Items are sorted automatically by store aisle. Tick them off while shopping and use "Clear done" to tidy up. You can paste several lines at once or import ingredients from a recipe.','Kirjoita tuote ja paina Enter. Tuotteet lajitellaan automaattisesti kaupan osastoihin. Merkitse tehdyt ostoksilla ja siivoa "Tyhjennä valmiit" -toiminnolla. Voit liittää useita rivejä kerralla tai tuoda ainekset reseptistä.','Skriv en vare og trykk Enter. Varene sorteres automatisk etter butikkavdeling. Huk av når du handler, og bruk "Fjern ferdige" for å rydde. Du kan lime inn flere linjer samtidig eller importere ingredienser fra en oppskrift.','Skriv en vare og tryk Enter. Varerne sorteres automatisk efter butiksafdeling. Sæt flueben, mens du handler, og brug "Ryd færdige" til at rydde op. Du kan indsætte flere linjer ad gangen eller importere ingredienser fra en opskrift.','Artikel eintippen und Enter drücken. Die Artikel werden automatisch nach Supermarkt-Abteilung sortiert. Beim Einkaufen abhaken und mit "Erledigte löschen" aufräumen. Mehrere Zeilen lassen sich auf einmal einfügen, Zutaten aus einem Rezept importieren.']],
+ ['✅', ['Sysslor','Chores','Askareet','Oppgaver','Pligter','Aufgaben'],
+  ['Skapa sysslor med klockslag, längd och upprepning (dagligen, veckodagar, månadsvis, var N:e dag eller efter utförd). Tilldela en eller flera personer och sätt mynt som belöning. Tryck på en syssla för att bocka av; "Ångra" tar tillbaka den och myntet.','Create chores with times, duration and repetition (daily, weekdays, monthly, every N days or after completion). Assign one or more people and set coins as a reward. Tap a chore to tick it off; "Undo" restores it and the coin.','Luo askareita kellonajalla, kestolla ja toistolla (päivittäin, viikonpäivät, kuukausittain, joka N. päivä tai suorituksen jälkeen). Anna yhdelle tai usealle henkilölle ja aseta kolikkopalkkio. Napauta askaretta merkitäksesi sen tehdyksi; "Kumoa" palauttaa sen ja kolikon.','Lag oppgaver med klokkeslett, varighet og gjentakelse (daglig, ukedager, månedlig, hver N. dag eller etter utført). Tildel én eller flere personer og sett mynter som belønning. Trykk på en oppgave for å huke av; "Angre" tar den tilbake sammen med mynten.','Opret pligter med tidspunkt, varighed og gentagelse (dagligt, ugedage, månedligt, hver N. dag eller efter udført). Tildel én eller flere personer og sæt mønter som belønning. Tryk på en pligt for at markere den; "Fortryd" tager den og mønten tilbage.','Aufgaben mit Uhrzeit, Dauer und Wiederholung anlegen (täglich, Wochentage, monatlich, alle N Tage oder nach Erledigung). Eine oder mehrere Personen zuweisen und Münzen als Belohnung festlegen. Zum Abhaken antippen; "Rückgängig" holt die Aufgabe und die Münze zurück.']],
+ ['📊', ['Schema (Gantt) och dra-och-släpp','Schedule (Gantt) and drag & drop','Aikataulu (Gantt) ja vedä ja pudota','Timeplan (Gantt) og dra og slipp','Skema (Gantt) og træk og slip','Zeitplan (Gantt) und Drag & Drop'],
+  ['Schemat visar veckans sysslor på en tidsaxel per person. Dra en syssla till en annan dag eller tid, eller till en annan person. Välj sedan om flytten gäller bara den här gången eller alltid. Använd ✏️ Redigera (eller högerklick) för att ändra eller ta bort en syssla.','The schedule shows the week\'s chores on a time axis per person. Drag a chore to another day, time or person. Then choose whether the move applies just this once or always. Use ✏️ Edit (or right-click) to change or delete a chore.','Aikataulu näyttää viikon askareet aika-akselilla henkilöittäin. Vedä askare toiselle päivälle, ajalle tai henkilölle. Valitse sitten koskeeko siirto vain tätä kertaa vai aina. Käytä ✏️ Muokkaa-painiketta (tai hiiren oikeaa) muuttaaksesi tai poistaaksesi askareen.','Timeplanen viser ukens oppgaver på en tidsakse per person. Dra en oppgave til en annen dag, tid eller person. Velg deretter om flyttingen gjelder bare denne gangen eller alltid. Bruk ✏️ Rediger (eller høyreklikk) for å endre eller slette en oppgave.','Skemaet viser ugens pligter på en tidsakse pr. person. Træk en pligt til en anden dag, tid eller person. Vælg derefter, om flytningen kun gælder denne gang eller altid. Brug ✏️ Rediger (eller højreklik) for at ændre eller slette en pligt.','Der Zeitplan zeigt die Wochenaufgaben auf einer Zeitachse pro Person. Ziehe eine Aufgabe auf einen anderen Tag, eine andere Zeit oder Person. Wähle dann, ob die Verschiebung nur diesmal oder immer gilt. Mit ✏️ Bearbeiten (oder Rechtsklick) änderst oder löschst du eine Aufgabe.']],
+ ['⭐', ['Mynt och belöningar','Coins and rewards','Kolikot ja palkinnot','Mynter og belønninger','Mønter og belønninger','Münzen und Belohnungen'],
+  ['Utförda sysslor och vanor ger mynt. Under Sysslor kan barnen lösa in mynt mot belöningar som du själv skapar. Vuxna kan betala ut mynt som riktiga pengar; värdet per mynt ställer du in under Inställningar. Historiken visar alla ändringar.','Completed chores and habits earn coins. Under Chores the children can redeem coins for rewards you create. Adults can pay out coins as real money; the value per coin is set under Settings. The history shows every change.','Tehdyt askareet ja tavat tuottavat kolikoita. Askareet-näkymässä lapset voivat lunastaa kolikoita itse luomillesi palkinnoille. Aikuiset voivat maksaa kolikot oikeana rahana; kolikon arvo asetetaan Asetuksissa. Historia näyttää kaikki muutokset.','Utførte oppgaver og vaner gir mynter. Under Oppgaver kan barna løse inn mynter mot belønninger du lager selv. Voksne kan betale ut mynter som ekte penger; verdien per mynt stilles inn under Innstillinger. Historikken viser alle endringer.','Udførte pligter og vaner giver mønter. Under Pligter kan børnene indløse mønter mod belønninger, du selv opretter. Voksne kan udbetale mønter som rigtige penge; værdien pr. mønt indstilles under Indstillinger. Historikken viser alle ændringer.','Erledigte Aufgaben und Gewohnheiten bringen Münzen. Unter Aufgaben können Kinder Münzen gegen selbst angelegte Belohnungen einlösen. Erwachsene können Münzen als echtes Geld auszahlen; der Wert pro Münze wird in den Einstellungen festgelegt. Der Verlauf zeigt jede Änderung.']],
+ ['📅', ['Kalender och Reminders Pro','Calendar and Reminders Pro','Kalenteri ja Reminders Pro','Kalender og Reminders Pro','Kalender og Reminders Pro','Kalender und Reminders Pro'],
+  ['Kalendern samlar Home Assistant-kalendrar, egna händelser och iCal-länkar. Under Inställningar → Reminders Pro väljer du calendar.reminders_pro så visas dina påminnelser i kalendern och i agenda-kortet på tavlan.','The calendar combines Home Assistant calendars, your own events and iCal links. Under Settings → Reminders Pro choose calendar.reminders_pro and your reminders appear in the calendar and in the agenda card on the board.','Kalenteri yhdistää Home Assistant -kalenterit, omat tapahtumat ja iCal-linkit. Valitse Asetukset → Reminders Pro -kohdasta calendar.reminders_pro, niin muistutuksesi näkyvät kalenterissa ja taulun agenda-kortissa.','Kalenderen samler Home Assistant-kalendere, egne hendelser og iCal-lenker. Under Innstillinger → Reminders Pro velger du calendar.reminders_pro, så vises påminnelsene dine i kalenderen og i agenda-kortet på tavlen.','Kalenderen samler Home Assistant-kalendere, egne begivenheder og iCal-links. Under Indstillinger → Reminders Pro vælger du calendar.reminders_pro, så vises dine påmindelser i kalenderen og i agenda-kortet på tavlen.','Der Kalender vereint Home-Assistant-Kalender, eigene Termine und iCal-Links. Unter Einstellungen → Reminders Pro wählst du calendar.reminders_pro, dann erscheinen deine Erinnerungen im Kalender und in der Agenda-Karte auf der Tafel.']],
+ ['🍽️', ['Matplanering','Meal planning','Ruokasuunnittelu','Måltidsplanlegging','Madplan','Essensplanung'],
+  ['Planera middag (och andra måltider) per dag. Dagens middag visas på tavlan och kan bli en HA-sensor. Spara recept via en webbadress så hämtas ingredienserna och kan läggas på inköpslistan med ett tryck.','Plan dinner (and other meals) per day. Today\'s dinner shows on the board and can become an HA sensor. Save recipes from a web address to fetch the ingredients and add them to the shopping list with one tap.','Suunnittele illallinen (ja muut ateriat) päiväkohtaisesti. Päivän illallinen näkyy taulussa ja voi olla HA-anturi. Tallenna reseptejä verkko-osoitteesta, niin ainekset haetaan ja ne voi lisätä ostoslistalle yhdellä napautuksella.','Planlegg middag (og andre måltider) per dag. Dagens middag vises på tavlen og kan bli en HA-sensor. Lagre oppskrifter fra en nettadresse, så hentes ingrediensene og kan legges på handlelisten med ett trykk.','Planlæg aftensmad (og andre måltider) pr. dag. Dagens aftensmad vises på tavlen og kan blive en HA-sensor. Gem opskrifter fra en webadresse, så hentes ingredienserne, og de kan lægges på indkøbslisten med ét tryk.','Plane das Abendessen (und andere Mahlzeiten) pro Tag. Das heutige Abendessen erscheint auf der Tafel und kann ein HA-Sensor werden. Rezepte von einer Webadresse speichern, dann werden die Zutaten geholt und lassen sich mit einem Tipp auf die Einkaufsliste setzen.']],
+ ['💪', ['Vanor','Habits','Tavat','Vaner','Vaner','Gewohnheiten'],
+  ['Vanor är återkommande mål, till exempel "Borsta tänderna". Bocka av dagligen för att bygga en serie och tjäna mynt. Varje person har sina egna vanor.','Habits are recurring goals such as "Brush teeth". Tick them daily to build a streak and earn coins. Each person has their own habits.','Tavat ovat toistuvia tavoitteita, kuten "Harjaa hampaat". Merkitse päivittäin rakentaaksesi putken ja ansaitaksesi kolikoita. Jokaisella henkilöllä on omat tapansa.','Vaner er gjentakende mål, for eksempel "Pusse tenner". Huk av daglig for å bygge en serie og tjene mynter. Hver person har sine egne vaner.','Vaner er tilbagevendende mål, f.eks. "Børst tænder". Sæt flueben dagligt for at bygge en stribe og tjene mønter. Hver person har sine egne vaner.','Gewohnheiten sind wiederkehrende Ziele, zum Beispiel "Zähne putzen". Täglich abhaken, um eine Serie aufzubauen und Münzen zu verdienen. Jede Person hat ihre eigenen Gewohnheiten.']],
+ ['💬', ['Meddelanden','Messages','Viestit','Meldinger','Beskeder','Nachrichten'],
+  ['Skicka ett meddelande till en eller alla. Brådskande meddelanden visas som en röd banner tills mottagaren trycker "Uppfattat", och skickas också som push via Home Assistant-appen (välj notifieringstjänst per person under Inställningar).','Send a message to one person or everyone. Urgent messages show as a red banner until the recipient presses "Noted", and are also pushed through the Home Assistant app (choose the notify service per person under Settings).','Lähetä viesti yhdelle tai kaikille. Kiireelliset viestit näkyvät punaisena bannerina, kunnes vastaanottaja painaa "Huomattu", ja ne lähetetään myös push-ilmoituksena Home Assistant -sovelluksen kautta (valitse ilmoituspalvelu henkilökohtaisesti Asetuksissa).','Send en melding til én eller alle. Hastemeldinger vises som et rødt banner til mottakeren trykker "Notert", og sendes også som push via Home Assistant-appen (velg varslingstjeneste per person under Innstillinger).','Send en besked til én eller alle. Hastebeskeder vises som et rødt banner, indtil modtageren trykker "Noteret", og sendes også som push via Home Assistant-appen (vælg notifikationstjeneste pr. person under Indstillinger).','Sende eine Nachricht an eine Person oder alle. Dringende Nachrichten erscheinen als rotes Banner, bis der Empfänger "Gelesen" drückt, und werden auch per Push über die Home-Assistant-App gesendet (Benachrichtigungsdienst pro Person unter Einstellungen wählen).']],
+ ['📝', ['Listor och anteckningar','Lists and notes','Listat ja muistiinpanot','Lister og notater','Lister og noter','Listen und Notizen'],
+  ['Skapa egna listor (packlista, att-göra, presentidéer) och fästa lappar. Listor kan delas av alla på tavlan och visas som kort på startsidan.','Create your own lists (packing, to-do, gift ideas) and pinned notes. Lists are shared by everyone on the board and can be shown as cards on the home page.','Luo omia listoja (pakkaus, tehtävät, lahjaideat) ja kiinnitettyjä lappuja. Listat ovat kaikkien yhteisiä, ja ne voi näyttää korteina aloitussivulla.','Lag egne lister (pakkeliste, gjøremål, gaveideer) og festede lapper. Listene deles av alle på tavlen og kan vises som kort på startsiden.','Opret egne lister (pakkeliste, gøremål, gaveidéer) og fastgjorte sedler. Listerne deles af alle på tavlen og kan vises som kort på startsiden.','Eigene Listen (Packliste, To-do, Geschenkideen) und angeheftete Zettel anlegen. Listen werden von allen auf der Tafel geteilt und können als Karten auf der Startseite erscheinen.']],
+ ['🎡', ['Mer: kort och widgets','More: cards and widgets','Lisää: kortit ja widgetit','Mer: kort og widgeter','Mere: kort og widgets','Mehr: Karten und Widgets'],
+  ['Under Mer lägger du till kort: RSS-nyheter, TV-tablå, timer, foton, Home Assistant-sensorer, klocka och mer. Varje kort har egna inställningar via kugghjulet. Ordning och synlighet styrs under ✏️ på tavlan.','Under More you add cards: RSS news, TV guide, timers, photos, Home Assistant sensors, clock and more. Each card has its own settings via the cogwheel. Order and visibility are controlled with ✏️ on the board.','Lisää-kohdassa lisäät kortteja: RSS-uutiset, TV-opas, ajastimet, kuvat, Home Assistant -anturit, kello ja muuta. Jokaisella kortilla on omat asetukset rataskuvakkeesta. Järjestystä ja näkyvyyttä hallitaan ✏️-painikkeella taulussa.','Under Mer legger du til kort: RSS-nyheter, TV-guide, timer, bilder, Home Assistant-sensorer, klokke og mer. Hvert kort har egne innstillinger via tannhjulet. Rekkefølge og synlighet styres med ✏️ på tavlen.','Under Mere tilføjer du kort: RSS-nyheder, tv-guide, timer, fotos, Home Assistant-sensorer, ur og mere. Hvert kort har egne indstillinger via tandhjulet. Rækkefølge og synlighed styres med ✏️ på tavlen.','Unter Mehr fügst du Karten hinzu: RSS-Nachrichten, TV-Programm, Timer, Fotos, Home-Assistant-Sensoren, Uhr und mehr. Jede Karte hat über das Zahnrad eigene Einstellungen. Reihenfolge und Sichtbarkeit steuerst du mit ✏️ auf der Tafel.']],
+ ['⚙️', ['Inställningar och språk','Settings and language','Asetukset ja kieli','Innstillinger og språk','Indstillinger og sprog','Einstellungen und Sprache'],
+  ['"Den här skärmen" gäller bara enheten du håller i: språk, tema, textstorlek, TV-läge och vilolägesklocka. Övrigt (personer, kalendrar, väder, PIN) delas av alla. Språk för notiser och HA-sensorer väljs separat under Allmänt.','"This screen" applies only to the device you are holding: language, theme, text size, TV mode and sleep clock. Everything else (people, calendars, weather, PIN) is shared by all. The language for notifications and HA sensors is chosen separately under General.','"Tämä näyttö" koskee vain käyttämääsi laitetta: kieli, teema, tekstin koko, TV-tila ja lepotilan kello. Muu (henkilöt, kalenterit, sää, PIN) on yhteistä. Ilmoitusten ja HA-anturien kieli valitaan erikseen Yleistä-kohdasta.','"Denne skjermen" gjelder bare enheten du holder: språk, tema, tekststørrelse, TV-modus og hvileklokke. Alt annet (personer, kalendere, vær, PIN) deles av alle. Språk for varsler og HA-sensorer velges separat under Generelt.','"Denne skærm" gælder kun den enhed, du holder: sprog, tema, tekststørrelse, tv-tilstand og hvileur. Alt andet (personer, kalendere, vejr, PIN) deles af alle. Sprog til notifikationer og HA-sensorer vælges separat under Generelt.','"Dieser Bildschirm" gilt nur für das Gerät in deiner Hand: Sprache, Design, Textgröße, TV-Modus und Ruhe-Uhr. Alles andere (Personen, Kalender, Wetter, PIN) gilt für alle. Die Sprache für Benachrichtigungen und HA-Sensoren wählst du separat unter Allgemein.']],
+ ['📺', ['Google TV / Android TV','Google TV / Android TV','Google TV / Android TV','Google TV / Android TV','Google TV / Android TV','Google TV / Android TV'],
+  ['Appen känner igen TV automatiskt och slår på TV-läge: styr med piltangenterna, OK väljer, Tillbaka går ett steg. Första gången anger du serverns adress (t.ex. http://192.168.1.10:8765). Den kan ändras via menyn i appen.','The app detects a TV automatically and switches on TV mode: use the arrow keys, OK selects, Back goes one step. The first time you enter the server address (e.g. http://192.168.1.10:8765). You can change it from the app menu.','Sovellus tunnistaa television automaattisesti ja ottaa TV-tilan käyttöön: ohjaa nuolinäppäimillä, OK valitsee, Takaisin palaa askeleen. Ensimmäisellä kerralla syötät palvelimen osoitteen (esim. http://192.168.1.10:8765). Sen voi vaihtaa sovelluksen valikosta.','Appen gjenkjenner TV automatisk og slår på TV-modus: styr med piltastene, OK velger, Tilbake går ett steg. Første gang skriver du inn serverens adresse (f.eks. http://192.168.1.10:8765). Den kan endres fra menyen i appen.','Appen genkender automatisk et tv og slår tv-tilstand til: styr med piletasterne, OK vælger, Tilbage går ét trin. Første gang indtaster du serverens adresse (f.eks. http://192.168.1.10:8765). Den kan ændres i appens menu.','Die App erkennt einen Fernseher automatisch und aktiviert den TV-Modus: Mit den Pfeiltasten steuern, OK wählt aus, Zurück geht einen Schritt zurück. Beim ersten Start gibst du die Serveradresse ein (z. B. http://192.168.1.10:8765). Sie lässt sich über das App-Menü ändern.']],
+ ['🔒', ['Säkerhet, PIN och säkerhetskopia','Security, PIN and backup','Turvallisuus, PIN ja varmuuskopio','Sikkerhet, PIN og sikkerhetskopi','Sikkerhed, PIN og sikkerhedskopi','Sicherheit, PIN und Backup'],
+  ['Via Home Assistant (ingress) skyddas tavlan av din HA-inloggning. Vid direktåtkomst på port 8765 kan du sätta en PIN. All data ligger i add-onens datamapp och ingår i HA:s vanliga säkerhetskopior. Under Inställningar kan du även exportera och importera.','Through Home Assistant (ingress) the board is protected by your HA login. For direct access on port 8765 you can set a PIN. All data lives in the add-on\'s data folder and is included in HA\'s normal backups. You can also export and import under Settings.','Home Assistantin (ingress) kautta taulua suojaa HA-kirjautumisesi. Suoraan portissa 8765 voit asettaa PIN-koodin. Kaikki tiedot ovat lisäosan datakansiossa ja kuuluvat HA:n tavallisiin varmuuskopioihin. Asetuksista voit myös viedä ja tuoda tietoja.','Via Home Assistant (ingress) beskyttes tavlen av HA-innloggingen din. Ved direkte tilgang på port 8765 kan du sette en PIN. All data ligger i tilleggets datamappe og inngår i HAs vanlige sikkerhetskopier. Under Innstillinger kan du også eksportere og importere.','Via Home Assistant (ingress) er tavlen beskyttet af dit HA-login. Ved direkte adgang på port 8765 kan du sætte en PIN. Alle data ligger i tilføjelsens datamappe og indgår i HAs almindelige sikkerhedskopier. Under Indstillinger kan du også eksportere og importere.','Über Home Assistant (Ingress) schützt dein HA-Login die Tafel. Beim Direktzugriff auf Port 8765 kannst du eine PIN setzen. Alle Daten liegen im Datenordner des Add-ons und sind in den normalen HA-Backups enthalten. Unter Einstellungen kannst du außerdem exportieren und importieren.']],
+];
+const HELP_UI = {search:['Sök i hjälpen…','Search help…','Hae ohjeesta…','Søk i hjelpen…','Søg i hjælpen…','In der Hilfe suchen…'],none:['Inget hittades.','Nothing found.','Mitään ei löytynyt.','Ingenting funnet.','Intet fundet.','Nichts gefunden.'],title:['Hjälp','Help','Ohje','Hjelp','Hjælp','Hilfe'],intro:['Tryck på ett ämne för att läsa. Fullständig guide (PDF) finns i add-onens dokumentation.','Tap a topic to read it. A full guide (PDF) is included with the add-on documentation.','Napauta aihetta lukeaksesi. Täysi opas (PDF) on lisäosan dokumentaation mukana.','Trykk på et emne for å lese. En fullstendig guide (PDF) følger med tilleggets dokumentasjon.','Tryk på et emne for at læse. En fuld guide (PDF) følger med tilføjelsens dokumentation.','Tippe auf ein Thema, um es zu lesen. Eine vollständige Anleitung (PDF) liegt der Add-on-Dokumentation bei.']};
+const HLI = ['sv', 'en', 'fi', 'nb', 'da', 'de'].indexOf(LANG);
+let helpQ = '', helpOpen = 'start';
+VIEWS.help = () => {
+  const q = helpQ.trim().toLowerCase();
+  const rows = HELP.map((h, i) => ({ i, ic: h[0], t: h[1][HLI], b: h[2][HLI] })).filter(r => !q || (r.t + ' ' + r.b).toLowerCase().includes(q));
+  return `<h1 data-nt>❓ ${HELP_UI.title[HLI]}</h1><div class="card full" data-nt><p class="muted sm">${HELP_UI.intro[HLI]}</p>
+  <input class="in" id="helpq" type="search" placeholder="${esc(HELP_UI.search[HLI])}" value="${esc(helpQ)}" style="width:100%;margin:8px 0 12px">
+  ${rows.length ? rows.map(r => `<details ${(q || helpOpen === r.i) ? 'open' : ''} style="border-top:1px solid var(--line);padding:10px 0" data-hi="${r.i}"><summary style="cursor:pointer;font-weight:600;font-size:1.05rem" tabindex="0">${r.ic} ${esc(r.t)}</summary><p style="margin:8px 0 2px;line-height:1.5">${esc(r.b)}</p></details>`).join('') : `<p class="muted">${HELP_UI.none[HLI]}</p>`}</div>`;
+};
+document.addEventListener('input', e => {
+  if (e.target.id !== 'helpq') return;
+  helpQ = e.target.value; const p = e.target.selectionStart;
+  render(true); const n = document.getElementById('helpq'); if (n) { n.focus(); n.setSelectionRange(p, p); }
+});
 </script>
 </body>
 </html>

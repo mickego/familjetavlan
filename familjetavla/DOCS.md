@@ -3,6 +3,10 @@
 En familjetavla för Home Assistant – inspirerad av FridgeBoard. Körs som tillägg hemma hos dig, ingen molntjänst, ingen prenumeration.
 *A family board for Home Assistant. Runs locally as an add-on; web UI + Android app.*
 
+## Språk och hjälp (1.4)
+- **Språk:** Svenska, English, Suomi, Norsk, Dansk, Deutsch. Inställningar → *Den här skärmen* → Språk (per enhet). *Allmänt → Språk för notiser och sensorer* styr serverns texter (Uppfattat-knappen, sensornamn).
+- **Hjälp:** ❓ i menyn – sökbar och på valt språk. En fullständig engelsk guide med skärmbilder finns som `Family-Board-Guide.pdf` i projektets rot.
+
 ## Öppna tavlan
 - **Home Assistant:** sidopanelen **Familjetavlan** (fungerar även utanför hemmet via Nabu Casa + HA-appen).
 - **Direkt:** `http://<HA-IP>:8765` – för väggskärm/surfplatta och Android-appen.

@@ -17,3 +17,19 @@
 
 ## 1.3.0
 - Google TV / Android TV: styrning med fjärrkontroll (piltangenter, OK, Tillbaka), tydlig fokusram, större text och bredare kort. Android-appen känner av TV automatiskt.
+
+## 1.3.1
+- Fix: flyttade sysslor (dra och släpp) dubblerades för "När som helst"-sysslor och sysslor för flera personer.
+
+## 1.3.2
+- Fix: "Alltid framöver" på ett redan flyttat tillfälle la till en extra tid i schemat (dubbletter varje dag). Nu ändras den ursprungliga tiden i stället.
+
+## 1.4.0
+- Språkval: svenska, engelska, finska, norska, danska och tyska. Väljs per enhet under Inställningar → Den här skärmen; standard följer webbläsarens språk. Notiser och HA-sensorer följer inställningen Allmänt → Språk för notiser och sensorer.
+- Inbyggd, sökbar hjälp (❓ Hjälp i menyn) på alla sex språk.
+- Engelsk bruksanvisning som PDF (`Family-Board-Guide.pdf`) med skärmbilder: installation, uppsättning, alla funktioner, Android/Google TV, sensorer och felsökning.
+- Översättningarna är maskinöversatta efter bästa förmåga – rapportera felaktiga texter.
+
+## 1.4.1
+- Radera sysslor: ✏️ Redigera (i Lista och Schema, eller högerklick) → välj *Ta bort bara den här*, *Ta bort hela serien* eller *Ändra syssla*. För "efter utförd"-sysslor finns *Hoppa över nästa gång*.
+- Nytt API: `POST /api/chores/{id}/skip`.
