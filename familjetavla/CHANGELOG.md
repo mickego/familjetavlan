@@ -55,3 +55,10 @@
 - Viloläge i helskärm: när vilolägesskärmen visas går enheten i helskärm (kan stängas av per enhet under *Den här skärmen*). I Android-appen döljs status- och navigeringsfält (kräver ny APK); i webbläsare begärs webbläsarens helskärm (vissa webbläsare kräver att du tidigare tryckt på ⛶ Helskärm).
 - Välj vilka kort som visas ovanpå bakgrunden i viloläge: Inställningar → Viloläge & natt → *Kort som visas ovanpå bakgrunden*. Inget valt = som förut. Alla inbyggda kort och egna widgets kan väljas; korten uppdateras var 20:e sekund.
 - Tidsintervall i händelselistor överlappar inte längre titeln.
+
+## 1.9.0
+- **Appnotiser utan Home Assistant-appen** (Android): Familjetavlans Android-app kan ta emot notiser direkt från servern via en egen bakgrundstjänst. Gäller brådskande meddelanden, startnotiser (med knapparna ✅ Klar / 👍 Fixar det) och klar-notiser, och "Uppfattat" i meddelanden.
+- Inställning per person: **Notiskanal** = Home Assistant-appen (som förut, standard) / Familjetavlans Android-app / Båda. Ingen får dubbla notiser om du väljer en kanal.
+- I Android-appen: Inställningar → *Notiser till den här telefonen* → välj person. Knapp för att tillåta bakgrundskörning (batterisparläge).
+- Nya API:er: `GET /api/push/stream`, `POST /api/push/action`, `GET /api/push/status`.
+- Kräver ny APK. Telefonen måste nå servern (hemma-wifi, VPN eller extern adress). Befintliga HA-notiser fungerar som förut.

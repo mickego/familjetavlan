@@ -3,6 +3,8 @@ package se.navet.familjetavlan;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -52,6 +54,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (!sp.getString("pushPerson", "").isEmpty()) {
+            PushService.start(this);
+        }
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#f5f1ea"));
@@ -311,6 +316,51 @@ public class MainActivity extends Activity {
 
     /** Anropas från webbsidan som window.FTApp.* */
     private class Bridge {
+        @JavascriptInterface
+        public String getPush() {
+            return sp.getString("pushPerson", "");
+        }
+
+        @JavascriptInterface
+        public void setPush(final String person) {
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    String p = person == null ? "" : person.trim();
+                    sp.edit().putString("pushPerson", p).putLong("pushLast", 0).apply();
+                    if (p.isEmpty()) {
+                        PushService.stop(MainActivity.this);
+                        return;
+                    }
+                    if (Build.VERSION.SDK_INT >= 33
+                            && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);
+                    }
+                    PushService.createChannels(MainActivity.this);
+                    PushService.start(MainActivity.this);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void allowBackground() {
+            ui.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                Uri.parse("package:" + getPackageName()));
+                        startActivity(i);
+                    } catch (Exception e) {
+                        try {
+                            startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface
         public void setImmersive(final boolean on) {
             ui.post(new Runnable() {

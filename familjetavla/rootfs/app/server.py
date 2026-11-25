@@ -1062,20 +1062,105 @@ def msg_acked(m):
     return bool(ack)
 
 
+# --------------------------------------------------------------------------
+# App-push: egen kanal till Android-appen (utan Home Assistant-appen).
+# --------------------------------------------------------------------------
+PUSH_LOG = []          # senaste notiserna (i minnet), nyast sist
+PUSH_SEQ = 0
+PUSH_SUBS = {}         # person-id -> set(asyncio.Queue)
+PUSH_SEEN = {}         # person-id -> senast uppkopplad (epoch)
+
+
+def push_ha(p):
+    """Ska den här personen få notis via Home Assistant? (standard: ja)"""
+    return (p or {}).get("push", "ha") in ("ha", "both")
+
+
+def push_app(p):
+    return (p or {}).get("push", "ha") in ("app", "both")
+
+
+def app_push(pid, title, message, tag="", actions=None):
+    global PUSH_SEQ
+    PUSH_SEQ += 1
+    e = {"id": PUSH_SEQ, "ts": int(time.time()), "person": pid, "title": title, "message": message,
+         "tag": tag or f"ft{PUSH_SEQ}", "actions": [{"a": a, "t": t} for a, t in (actions or [])]}
+    PUSH_LOG.append(e)
+    del PUSH_LOG[:-200]
+    for q in list(PUSH_SUBS.get(pid, ())):
+        q.put_nowait(e)
+
+
+async def push_stream(req):
+    """Långlivad ström (SSE) med notiser till en person. ?person=ID&since=N"""
+    pid = req.query.get("person", "")
+    if not person(pid):
+        raise web.HTTPNotFound(text="okänd person")
+    since = int(req.query.get("since") or 0)
+    resp = web.StreamResponse(headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+    await resp.prepare(req)
+    q = asyncio.Queue()
+    PUSH_SUBS.setdefault(pid, set()).add(q)
+    PUSH_SEEN[pid] = time.time()
+    try:
+        cutoff = time.time() - 6 * 3600
+        for e in [e for e in PUSH_LOG if e["person"] == pid and e["id"] > since and e["ts"] >= cutoff]:
+            await resp.write(f"data: {json.dumps(e)}\n\n".encode())
+        await resp.write(b": ok\n\n")
+        while True:
+            try:
+                e = await asyncio.wait_for(q.get(), 25)
+                await resp.write(f"data: {json.dumps(e)}\n\n".encode())
+            except asyncio.TimeoutError:
+                PUSH_SEEN[pid] = time.time()
+                await resp.write(b": ping\n\n")
+    except (ConnectionResetError, asyncio.CancelledError):
+        pass
+    finally:
+        PUSH_SUBS.get(pid, set()).discard(q)
+    return resp
+
+
+async def push_action(req):
+    """Knapptryck i en app-notis (Klar / Fixar det / Uppfattat)."""
+    b = await req.json()
+    pid, act = b.get("person", ""), str(b.get("action", ""))
+    if not person(pid):
+        raise web.HTTPNotFound()
+    if act.startswith("FT_ACK_"):
+        m = find("messages", act[7:])
+        if m and not msg_acked(m):
+            if not any(a.get("by") == pid for a in m.setdefault("ack", [])):
+                m["ack"].append({"by": pid, "ts": int(time.time()), "via": "app"})
+            bump()
+    elif act.startswith(("FT_DONE|", "FT_WILL|")):
+        await chore_action_from_notification(act)
+    return web.json_response({"ok": True})
+
+
+async def push_status(req):
+    return web.json_response({pid: {"lastSeen": int(t), "online": time.time() - t < 60} for pid, t in PUSH_SEEN.items()})
+
+
 async def notify_message(m, repeat=False):
+    to = [p for p in (person(i) for i in (m.get("to") or [])) if p]
+    frm = person(m.get("from"))
+    title = ("⚠️ " if m.get("kind") == "urgent" else "") + (f"{T('from')} {frm['name']}" if frm else S["settings"].get("title") or "Familjetavlan")
+    # App-kanalen: mottagarna (eller alla om meddelandet är till alla) som valt app/båda
+    app_to = [p for p in (to or S["people"]) if push_app(p)]
+    for p in app_to:
+        if m.get("kind") == "urgent" or not repeat:
+            app_push(p["id"], title, m.get("text", ""), "ft_" + m["id"], [("FT_ACK_" + m["id"], T("ack"))] if m.get("kind") == "urgent" else [])
     if not SUP_TOKEN:
         return
     services = []
-    for pid in m.get("to") or []:
-        p = person(pid)
-        if p and p.get("notify"):
+    for p in to:
+        if push_ha(p) and p.get("notify"):
             services += [s.strip() for s in p["notify"].split(",") if s.strip()]
-    if not services:
+    if not services and not app_to:
         services = list(NOTIFY)
     if not services:
         return
-    frm = person(m.get("from"))
-    title = ("⚠️ " if m.get("kind") == "urgent" else "") + (f"{T('from')} {frm['name']}" if frm else S["settings"].get("title") or "Familjetavlan")
     for svc in dict.fromkeys(services):
         if "." not in svc:
             svc = "notify." + svc
@@ -1470,7 +1555,7 @@ def rem_enabled(c, ds, slot, kind="start"):
 
 async def notify_done(c, entry, ds, slot):
     """Notis när en syssla blivit utförd: vilken syssla, när, av vem."""
-    if not SUP_TOKEN or not rem_enabled(c, ds, slot, "done"):
+    if not rem_enabled(c, ds, slot, "done"):
         return
     r = c.get("donenotify") or {}
     by = entry.get("by") or ""
@@ -1481,18 +1566,24 @@ async def notify_done(c, entry, ds, slot):
         ids = list(c.get("people") or [])
     else:
         ids = [p["id"] for p in S["people"]]
-    svcs = []
+    svcs, app_ids = [], []
     for pid in ids:
         if pid == by:
             continue
         p = person(pid)
-        if p and p.get("notify"):
+        if push_app(p):
+            app_ids.append(pid)
+        if push_ha(p) and p.get("notify"):
             svcs += [v.strip() for v in p["notify"].split(",") if v.strip()]
-    svcs = list(dict.fromkeys(svcs)) or list(NOTIFY)
+    svcs = list(dict.fromkeys(svcs)) or ([] if app_ids else list(NOTIFY))
     nm = (person(by) or {}).get("name") or "?"
     hhmm = datetime.fromtimestamp(entry.get("ts") or time.time(), LOCAL).strftime("%H:%M")
     title = f"✅ {c.get('emoji') or '🧹'} {c.get('title', '')}"
     msg = f"{T('done_a')} {nm} {T('done_b')} {hhmm}"
+    for pid in app_ids:
+        app_push(pid, title, msg, f"ftdone_{c['id']}_{ds}_{slot}")
+    if not SUP_TOKEN:
+        return
     for svc in svcs:
         if "." not in svc:
             svc = "notify." + svc
@@ -1504,7 +1595,7 @@ async def notify_done(c, entry, ds, slot):
 
 
 def rem_targets(c, x):
-    """[(person_id, service)] för startnotisen. Utan egen tjänst används standardtjänsten."""
+    """Startnotisens mottagare: ([(person_id, HA-tjänst)], [person_id för app-push])."""
     r = c.get("reminder") or {}
     who = r.get("who", "assigned")
     if who == "all":
@@ -1513,19 +1604,23 @@ def rem_targets(c, x):
         ids = [i for i in r.get("persons") or []]
     else:
         ids = [x["person"]] if x.get("person") else [i for i in (c.get("people") or [])]
-    out, seen = [], set()
+    out, seen, app = [], set(), []
     for pid in ids:
         p = person(pid)
-        if p and p.get("notify"):
+        if not p:
+            continue
+        if push_app(p):
+            app.append(pid)
+        if push_ha(p) and p.get("notify"):
             for v in p["notify"].split(","):
                 v = v.strip()
                 if v and v not in seen:
                     seen.add(v)
                     out.append((pid, v))
-    if not out:
+    if not out and not app:
         pid = x.get("person") or ""
         out = [(pid, v) for v in NOTIFY]
-    return out
+    return out, app
 
 
 async def chore_reminders():
@@ -1560,7 +1655,13 @@ async def chore_reminders():
         left = max(1, int((start - n).total_seconds() // 60 + 0.5))
         title = f"{c.get('emoji') or '🧹'} {c.get('title', '')}"
         msg = f"{slot} · {T('rem_a')} {left} {T('rem_b')}"
-        for pid, svc in rem_targets(c, x):
+        ha_t, app_t = rem_targets(c, x)
+        for pid in app_t:
+            base = f"{c['id']}|{ds}|{slot}|{pid}"
+            app_push(pid, title, msg, "ftrem_" + key, [("FT_DONE|" + base, T("btn_done")), ("FT_WILL|" + base, T("btn_will"))])
+        for pid, svc in ha_t:
+            if not SUP_TOKEN:
+                break
             if "." not in svc:
                 svc = "notify." + svc
             dom, name = svc.split(".", 1)
@@ -1581,8 +1682,7 @@ async def reminder_loop():
     while True:
         await asyncio.sleep(20)
         try:
-            if SUP_TOKEN:
-                await chore_reminders()
+            await chore_reminders()
         except Exception:
             log.exception("reminder loop")
 
@@ -2329,6 +2429,9 @@ def make_app():
     r.add_post("/api/login", login)
     r.add_get("/api/state", get_state)
     r.add_get("/api/events", sse)
+    r.add_get("/api/push/stream", push_stream)
+    r.add_post("/api/push/action", push_action)
+    r.add_get("/api/push/status", push_status)
     r.add_put("/api/settings", settings_put)
     r.add_post("/api/shopping/bulk", shopping_bulk)
     r.add_post("/api/shopping/clear_done", shopping_clear)

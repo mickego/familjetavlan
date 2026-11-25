@@ -6,6 +6,12 @@ En familjetavla för Home Assistant – inspirerad av FridgeBoard. Körs som til
 ## Notis före start (1.5)
 Sysslor med klockslag kan ge en push-notis en viss tid före start (formuläret → *🔔 Notis före starttid*). Mottagare: den som ska göra den, alla, eller valda personer. Per tillfälle slår du av/på notisen i Schemat via ✏️ Redigera → tryck på sysslan.
 
+## Appnotiser utan Home Assistant-appen (1.9)
+1. Bygg och installera den nya Android-appen på personens telefon.
+2. I appen: Inställningar → *Notiser till den här telefonen* → välj personen. Tillåt notiser och *Tillåt i bakgrunden*.
+3. I tavlan: Inställningar → Personer → personen → **Notiskanal** = *Familjetavlans Android-app* (eller *Båda*).
+Telefonen måste nå servern: hemma-wifi, VPN eller den externa adressen i appens inställningar. HA-notiser fungerar som förut för dem som har kanalen *Home Assistant-appen*. Ett litet permanent notisfält visas (Androids krav för bakgrundstjänster).
+
 ## Viloläge: helskärm och kort (1.8)
 Inställningar → Viloläge & natt: välj vilka kort som ska synas ovanpå bakgrundsbilden. Helskärm vid viloläge slås av/på per enhet under *Den här skärmen*. Android-appen (ny APK) döljer status- och navigeringsfälten under viloläget.
 
