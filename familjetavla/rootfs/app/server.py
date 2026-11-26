@@ -72,12 +72,12 @@ def today():
 # State
 # --------------------------------------------------------------------------
 SRV_TXT = {
-    "sv": {"from": "Från", "ack": "Uppfattat", "none": "Inget", "nomeal": "Ej planerad", "n_shop": "Familjetavlan inköp", "n_chores": "Familjetavlan sysslor kvar idag", "n_msgs": "Familjetavlan obekräftade meddelanden", "n_next": "Familjetavlan nästa händelse", "n_meal": "Familjetavlan middag idag", "n_last": "Familjetavlan senast utförd syssla", "rem_a": "Startar om", "rem_b": "min", "done_a": "Klar av", "done_b": "kl", "btn_done": "✅ Klar", "btn_will": "👍 Fixar det"},
-    "en": {"from": "From", "ack": "Noted", "none": "None", "nomeal": "Not planned", "n_shop": "Family Board shopping", "n_chores": "Family Board chores left today", "n_msgs": "Family Board unacknowledged messages", "n_next": "Family Board next event", "n_meal": "Family Board dinner today", "n_last": "Family Board last completed chore", "rem_a": "Starts in", "rem_b": "min", "done_a": "Done by", "done_b": "at", "btn_done": "✅ Done", "btn_will": "👍 On it"},
-    "fi": {"from": "Lähettäjä", "ack": "Huomattu", "none": "Ei mitään", "nomeal": "Ei suunniteltu", "n_shop": "Perhetaulu ostokset", "n_chores": "Perhetaulu askareita jäljellä tänään", "n_msgs": "Perhetaulu kuittaamattomat viestit", "n_next": "Perhetaulu seuraava tapahtuma", "n_meal": "Perhetaulu illallinen tänään", "n_last": "Perhetaulu viimeksi tehty askare", "rem_a": "Alkaa", "rem_b": "min kuluttua", "done_a": "Tehnyt", "done_b": "klo", "btn_done": "✅ Valmis", "btn_will": "👍 Hoidan sen"},
-    "nb": {"from": "Fra", "ack": "Notert", "none": "Ingenting", "nomeal": "Ikke planlagt", "n_shop": "Familietavlen handling", "n_chores": "Familietavlen oppgaver igjen i dag", "n_msgs": "Familietavlen ukvitterte meldinger", "n_next": "Familietavlen neste hendelse", "n_meal": "Familietavlen middag i dag", "n_last": "Familietavlen sist utførte oppgave", "rem_a": "Starter om", "rem_b": "min", "done_a": "Utført av", "done_b": "kl.", "btn_done": "✅ Ferdig", "btn_will": "👍 Jeg fikser det"},
-    "da": {"from": "Fra", "ack": "Noteret", "none": "Intet", "nomeal": "Ikke planlagt", "n_shop": "Familietavlen indkøb", "n_chores": "Familietavlen pligter tilbage i dag", "n_msgs": "Familietavlen ukvitterede beskeder", "n_next": "Familietavlen næste begivenhed", "n_meal": "Familietavlen aftensmad i dag", "n_last": "Familietavlen senest udførte pligt", "rem_a": "Starter om", "rem_b": "min", "done_a": "Udført af", "done_b": "kl.", "btn_done": "✅ Færdig", "btn_will": "👍 Jeg klarer det"},
-    "de": {"from": "Von", "ack": "Gelesen", "none": "Nichts", "nomeal": "Nicht geplant", "n_shop": "Familientafel Einkauf", "n_chores": "Familientafel Aufgaben heute übrig", "n_msgs": "Familientafel unquittierte Nachrichten", "n_next": "Familientafel nächstes Ereignis", "n_meal": "Familientafel Abendessen heute", "n_last": "Familientafel zuletzt erledigte Aufgabe", "rem_a": "Startet in", "rem_b": "Min.", "done_a": "Erledigt von", "done_b": "um", "btn_done": "✅ Erledigt", "btn_will": "👍 Mach ich"},
+    "sv": {"from": "Från", "ack": "Uppfattat", "none": "Inget", "nomeal": "Ej planerad", "n_shop": "Familjetavlan inköp", "n_chores": "Familjetavlan sysslor kvar idag", "n_msgs": "Familjetavlan obekräftade meddelanden", "n_next": "Familjetavlan nästa händelse", "n_meal": "Familjetavlan middag idag", "n_last": "Familjetavlan senast utförd syssla", "rem_a": "Startar om", "rem_b": "min", "done_a": "Klar av", "done_b": "kl", "btn_done": "✅ Klar", "btn_will": "👍 Fixar det", "mkt_new": "Nya träffar"},
+    "en": {"from": "From", "ack": "Noted", "none": "None", "nomeal": "Not planned", "n_shop": "Family Board shopping", "n_chores": "Family Board chores left today", "n_msgs": "Family Board unacknowledged messages", "n_next": "Family Board next event", "n_meal": "Family Board dinner today", "n_last": "Family Board last completed chore", "rem_a": "Starts in", "rem_b": "min", "done_a": "Done by", "done_b": "at", "btn_done": "✅ Done", "btn_will": "👍 On it", "mkt_new": "New matches"},
+    "fi": {"from": "Lähettäjä", "ack": "Huomattu", "none": "Ei mitään", "nomeal": "Ei suunniteltu", "n_shop": "Perhetaulu ostokset", "n_chores": "Perhetaulu askareita jäljellä tänään", "n_msgs": "Perhetaulu kuittaamattomat viestit", "n_next": "Perhetaulu seuraava tapahtuma", "n_meal": "Perhetaulu illallinen tänään", "n_last": "Perhetaulu viimeksi tehty askare", "rem_a": "Alkaa", "rem_b": "min kuluttua", "done_a": "Tehnyt", "done_b": "klo", "btn_done": "✅ Valmis", "btn_will": "👍 Hoidan sen", "mkt_new": "Uusia osumia"},
+    "nb": {"from": "Fra", "ack": "Notert", "none": "Ingenting", "nomeal": "Ikke planlagt", "n_shop": "Familietavlen handling", "n_chores": "Familietavlen oppgaver igjen i dag", "n_msgs": "Familietavlen ukvitterte meldinger", "n_next": "Familietavlen neste hendelse", "n_meal": "Familietavlen middag i dag", "n_last": "Familietavlen sist utførte oppgave", "rem_a": "Starter om", "rem_b": "min", "done_a": "Utført av", "done_b": "kl.", "btn_done": "✅ Ferdig", "btn_will": "👍 Jeg fikser det", "mkt_new": "Nye treff"},
+    "da": {"from": "Fra", "ack": "Noteret", "none": "Intet", "nomeal": "Ikke planlagt", "n_shop": "Familietavlen indkøb", "n_chores": "Familietavlen pligter tilbage i dag", "n_msgs": "Familietavlen ukvitterede beskeder", "n_next": "Familietavlen næste begivenhed", "n_meal": "Familietavlen aftensmad i dag", "n_last": "Familietavlen senest udførte pligt", "rem_a": "Starter om", "rem_b": "min", "done_a": "Udført af", "done_b": "kl.", "btn_done": "✅ Færdig", "btn_will": "👍 Jeg klarer det", "mkt_new": "Nye hits"},
+    "de": {"from": "Von", "ack": "Gelesen", "none": "Nichts", "nomeal": "Nicht geplant", "n_shop": "Familientafel Einkauf", "n_chores": "Familientafel Aufgaben heute übrig", "n_msgs": "Familientafel unquittierte Nachrichten", "n_next": "Familientafel nächstes Ereignis", "n_meal": "Familientafel Abendessen heute", "n_last": "Familientafel zuletzt erledigte Aufgabe", "rem_a": "Startet in", "rem_b": "Min.", "done_a": "Erledigt von", "done_b": "um", "btn_done": "✅ Erledigt", "btn_will": "👍 Mach ich", "mkt_new": "Neue Treffer"},
 }
 
 
@@ -1324,7 +1324,7 @@ async def auth_mw(req, handler):
         except Exception:
             pass
         return resp
-    if req.path in ("/", "/index.html", "/api/login", "/favicon.ico"):
+    if req.path in ("/", "/index.html", "/cast", "/api/login", "/favicon.ico"):
         return await handler(req)
     return web.json_response({"error": "pin"}, status=401)
 
@@ -1374,7 +1374,7 @@ async def get_state(req):
         "ver": VER, "state": S, "today": {"date": d.isoformat(), "chores": chores_for_day(d)},
         "calStatus": {k: v["status"] for k, v in ICS.items()}, "photos": photo_list(),
         "ha": bool(SUP_TOKEN), "now": now().strftime("%Y-%m-%dT%H:%M:%S"), "pin": bool(PIN),
-        "notifyConfigured": bool(NOTIFY),
+        "notifyConfigured": bool(NOTIFY), "gemini": bool(gemini_key()), "tradera": bool(all(tradera_creds())), "genBusy": GEN["busy"],
     })
 
 
@@ -1940,6 +1940,954 @@ async def meal_shop(req):
     return web.json_response({"added": n})
 
 
+# ---------- Gemini: AI-genererade recept ----------
+GEMINI_BASE = os.environ.get("GEMINI_BASE", "https://generativelanguage.googleapis.com")
+GEMINI_FILE = os.path.join(DATA, "gemini.key")
+GEN = {"busy": 0, "done": 0, "failed": 0, "last": ""}
+LANG_NAME = {"sv": "svenska", "en": "English", "fi": "suomi", "nb": "norsk bokmål", "da": "dansk", "de": "Deutsch"}
+
+
+def gemini_key():
+    try:
+        with open(GEMINI_FILE) as f:
+            k = f.read().strip()
+        if k:
+            return k
+    except OSError:
+        pass
+    return str(OPTS.get("gemini_key") or os.environ.get("GEMINI_KEY", "") or "").strip()
+
+
+def gemini_model():
+    return (S["settings"].get("geminiModel") or "gemini-2.5-flash").strip()
+
+
+async def gemini_json(prompt, key=None):
+    key = key or gemini_key()
+    if not key:
+        raise web.HTTPBadRequest(text="Ingen Gemini-nyckel sparad")
+    url = f"{GEMINI_BASE}/v1beta/models/{gemini_model()}:generateContent"
+    body = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"responseMimeType": "application/json", "temperature": 0.7}}
+    async with ClientSession(timeout=ClientTimeout(total=60)) as ses:
+        async with ses.post(url, json=body, headers={"x-goog-api-key": key}) as r:
+            txt = await r.text()
+            if r.status != 200:
+                try:
+                    msg = json.loads(txt)["error"]["message"]
+                except Exception:
+                    msg = txt[:200]
+                raise web.HTTPBadGateway(text=f"Gemini {r.status}: {msg}")
+    try:
+        parts = json.loads(txt)["candidates"][0]["content"]["parts"]
+        out = "".join(p.get("text", "") for p in parts).strip()
+        out = re.sub(r"^```(?:json)?\s*|\s*```$", "", out)
+        return json.loads(out)
+    except Exception:
+        raise web.HTTPBadGateway(text="Gemini gav inget läsbart svar")
+
+
+async def gemini_recipe(dish, servings=4):
+    """Skapar (eller återanvänder) ett recept i receptboken. Returnerar receptet."""
+    dish = dish.strip()
+    for r in S["recipes"]:
+        if r.get("title", "").strip().lower() == dish.lower():
+            return r
+    lang = LANG_NAME.get(S["settings"].get("lang") or "sv", "svenska")
+    prompt = (f"Skriv ett vanligt, praktiskt hemmalagat recept på: {dish}. För {servings} portioner. Språk: {lang}. "
+              'Svara ENDAST med JSON: {"title": str, "servings": str, "ingredients": [str med mängd och enhet, t.ex. "400 g pasta"], '
+              '"method": str med numrerade steg separerade med radbrytning}. Ingen text utanför JSON.')
+    d = await gemini_json(prompt)
+    ing = [str(i).strip() for i in d.get("ingredients", []) if str(i).strip()]
+    if not ing:
+        raise web.HTTPBadGateway(text="Receptet saknade ingredienser")
+    m = d.get("method", "")
+    if isinstance(m, list):
+        m = "\n".join(str(x) for x in m)
+    rec = {"id": newid(), "title": dish, "ingredients": ing, "method": str(m).strip(), "image": "",
+           "source": "Gemini AI", "servings": str(d.get("servings") or servings)}
+    S["recipes"].append(rec)
+    bump()
+    return rec
+
+
+async def gemini_plan_task(items, servings):
+    for dt, dish in items:
+        try:
+            rec = await gemini_recipe(dish, servings)
+            cur = S["meals"].setdefault(dt, {})
+            if cur.get("dinner") == dish:
+                cur["recipe"] = rec["id"]
+                bump()
+            GEN["done"] += 1
+        except Exception as e:
+            GEN["failed"] += 1
+            GEN["last"] = str(getattr(e, "text", None) or e)[:160]
+            log.warning("gemini: %s", GEN["last"])
+        GEN["busy"] -= 1
+        bump()
+        await asyncio.sleep(0.5)
+    bump()
+
+
+async def gemini_plan(req):
+    b = await req.json()
+    items = [(i["date"], i["dish"]) for i in b.get("items", []) if i.get("date") and i.get("dish")][:60]
+    if not gemini_key():
+        raise web.HTTPBadRequest(text="Ingen Gemini-nyckel sparad")
+    GEN.update({"done": 0, "failed": 0, "last": "", "busy": GEN["busy"] + len(items)})
+    asyncio.create_task(gemini_plan_task(items, int(b.get("servings") or 4)))
+    return web.json_response({"queued": len(items)})
+
+
+async def gemini_one(req):
+    b = await req.json()
+    dish = (b.get("dish") or "").strip()
+    if not dish:
+        raise web.HTTPBadRequest(text="Ange en maträtt")
+    rec = await gemini_recipe(dish, int(b.get("servings") or 4))
+    return web.json_response(rec)
+
+
+async def gemini_set(req):
+    b = await req.json()
+    if "key" in b:
+        k = (b.get("key") or "").strip()
+        if k:
+            with open(GEMINI_FILE, "w") as f:
+                f.write(k)
+            try:
+                os.chmod(GEMINI_FILE, 0o600)
+            except OSError:
+                pass
+        else:
+            try:
+                os.remove(GEMINI_FILE)
+            except OSError:
+                pass
+    if b.get("model"):
+        S["settings"]["geminiModel"] = str(b["model"]).strip()
+    bump()
+    return web.json_response({"on": bool(gemini_key())})
+
+
+async def gemini_test(req):
+    d = await gemini_json('Svara med JSON: {"ok": true}')
+    return web.json_response({"ok": bool(d)})
+
+
+async def gemini_status(req):
+    return web.json_response({"on": bool(gemini_key()), **GEN})
+
+
+async def shopping_clear_all(req):
+    n = len(S["shopping"])
+    S["shopping"] = []
+    bump()
+    return web.json_response({"removed": n})
+
+
+async def recipes_delete(req):
+    """{ids:[...]} eller {all:true}. Kopplingar från måltider tas bort."""
+    b = await req.json()
+    ids = {r["id"] for r in S["recipes"]} if b.get("all") else set(b.get("ids") or [])
+    n = len([r for r in S["recipes"] if r["id"] in ids])
+    S["recipes"] = [r for r in S["recipes"] if r["id"] not in ids]
+    for m in S["meals"].values():
+        if m.get("recipe") in ids:
+            m["recipe"] = ""
+    bump()
+    return web.json_response({"removed": n})
+
+
+async def meals_clear(req):
+    """{dates:[...]} eller {random:true}; recipes:true tar även bort kopplade recept som inte används av andra dagar."""
+    b = await req.json()
+    if b.get("random"):
+        dates = [k for k, m in S["meals"].items() if m.get("rnd")]
+    else:
+        dates = [d for d in (b.get("dates") or []) if d in S["meals"]]
+    rids = set()
+    for k in dates:
+        m = S["meals"][k]
+        if m.get("recipe"):
+            rids.add(m["recipe"])
+        m["dinner"], m["recipe"], m["rnd"] = "", "", False
+        if not any(v for v in m.values()):
+            S["meals"].pop(k, None)
+    removed = 0
+    if b.get("recipes"):
+        used = {m.get("recipe") for m in S["meals"].values()}
+        gone = {r for r in rids if r not in used}
+        removed = len([r for r in S["recipes"] if r["id"] in gone])
+        S["recipes"] = [r for r in S["recipes"] if r["id"] not in gone]
+    bump()
+    return web.json_response({"days": len(dates), "recipes": removed})
+
+
+# ---------- Bevakning: Tradera + Blocket ----------
+TRADERA_BASE = os.environ.get("TRADERA_BASE", "https://api.tradera.com")
+TRADERA_FILE = os.path.join(DATA, "tradera.key")
+MKT = {}
+MKT_LOCK = {}
+MKT_TYPES = ("tradera", "blocket")
+BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+
+
+def tradera_creds():
+    try:
+        with open(TRADERA_FILE) as f:
+            d = json.load(f)
+        if d.get("id") and d.get("key"):
+            return str(d["id"]).strip(), str(d["key"]).strip()
+    except (OSError, ValueError):
+        pass
+    return str(OPTS.get("tradera_app_id") or os.environ.get("TRADERA_APP_ID", "") or "").strip(), \
+        str(OPTS.get("tradera_app_key") or os.environ.get("TRADERA_APP_KEY", "") or "").strip()
+
+
+def _int(v):
+    try:
+        return int(float(v))
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_ts(v):
+    if v in (None, ""):
+        return 0
+    if isinstance(v, (int, float)):
+        return int(v / 1000) if v > 1e11 else int(v)
+    try:
+        return int(datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp())
+    except ValueError:
+        return 0
+
+
+async def fetch_tradera(w):
+    aid, key = tradera_creds()
+    if not aid or not key:
+        raise RuntimeError("Tradera AppId/AppKey saknas (Inställningar → Tradera)")
+    q = (w.get("query") or "").strip()
+    if not q:
+        raise RuntimeError("Ange ett sökord")
+    params = {"query": q, "pageNumber": "0"}
+    if _int(w.get("category")):
+        params["categoryId"] = str(_int(w["category"]))
+    async with ClientSession(timeout=ClientTimeout(total=25), headers={"X-App-Id": aid, "X-App-Key": key, "Accept": "application/json"}) as ses:
+        async with ses.get(f"{TRADERA_BASE}/v4/search", params=params) as r:
+            txt = await r.text()
+            if r.status in (401, 403):
+                raise RuntimeError(f"Tradera nekade nyckeln (HTTP {r.status})")
+            if r.status != 200:
+                raise RuntimeError(f"Tradera svarade HTTP {r.status}")
+    d = json.loads(txt)
+    if d.get("errors"):
+        raise RuntimeError("Tradera: " + str((d["errors"][0] or {}).get("message", "fel"))[:120])
+    out = []
+    for it in d.get("items") or []:
+        if it.get("isEnded"):
+            continue
+        bids = _int(it.get("bidCount")) or 0
+        mb, nb, bn = _int(it.get("maxBid")), _int(it.get("nextBid")), _int(it.get("buyItNowPrice"))
+        if bids and mb:
+            price, label = mb, "bid"
+        elif nb is not None and (it.get("itemType") or "").lower() != "purebuyitnow":
+            price, label = nb, "start"
+        else:
+            price, label = bn, "bin"
+        img = it.get("thumbnailLink") or next((x.get("url") for x in (it.get("imageLinks") or []) if x.get("url")), "")
+        url = it.get("itemUrl") or f"https://www.tradera.com/item/{it.get('id')}"
+        out.append({"id": "t" + str(it.get("id")), "title": htmllib.unescape(it.get("shortDescription") or "?"), "price": price, "plabel": label,
+                    "bin": bn if label != "bin" else None, "bids": bids, "end": parse_ts(it.get("endDate")), "loc": it.get("sellerAlias") or "",
+                    "ts": 0, "url": url, "image": img or "", "src": "tradera"})
+    return out
+
+
+# -- Blocket (inget officiellt API: läser sökresultatssidan, flera format provas) --
+_TITLE_K = ("heading", "title", "subject", "name")
+_ID_K = ("ad_id", "adId", "item_id", "itemId", "listing_id", "id")
+
+
+def _pick(d, *keys):
+    for k in keys:
+        if d.get(k) not in (None, "", [], {}):
+            return d[k]
+    return None
+
+
+def _bl_price(v):
+    if isinstance(v, dict):
+        w = _pick(v, "value", "amount", "price", "raw")
+        if w is None:
+            for x in v.values():
+                r = _bl_price(x) if isinstance(x, (dict, list, int, float)) and not isinstance(x, bool) else None
+                if r is not None:
+                    return r
+        v = w
+    if isinstance(v, list) and v:
+        v = _bl_price(v[0])
+    if isinstance(v, (int, float)):
+        return int(v)
+    if isinstance(v, str):
+        m = re.sub(r"[^\d]", "", v)
+        return int(m) if m else None
+    return None
+
+
+def _deep(d, pred, depth=3):
+    """Första icke-tomma värdet vars nyckel uppfyller pred, även i nästlade objekt."""
+    if depth < 0:
+        return None
+    if isinstance(d, dict):
+        for k, v in d.items():
+            if v not in (None, "", [], {}) and pred(str(k).lower()):
+                return v
+        for v in d.values():
+            if isinstance(v, (dict, list)):
+                r = _deep(v, pred, depth - 1)
+                if r not in (None, "", [], {}):
+                    return r
+    elif isinstance(d, list):
+        for v in d[:6]:
+            r = _deep(v, pred, depth - 1)
+            if r not in (None, "", [], {}):
+                return r
+    return None
+
+
+def _bl_norm(d, base):
+    title = _pick(d, *_TITLE_K)
+    iid = _pick(d, *_ID_K)
+    if not isinstance(title, str) or iid is None or isinstance(iid, (dict, list)):
+        return None
+    hint = ("price", "pris", "loc", "municip", "image", "img", "thumb", "url", "time", "date", "publish", "area", "media", "city")
+    if not any(any(h in str(k).lower() for h in hint) for k in d):
+        return None
+    price = _bl_price(d.get("price"))
+    if price is None:
+        price = _bl_price(_deep(d, lambda k: "price" in k or "pris" in k))
+    loc = _pick(d, "location", "municipality", "city", "area")
+    if loc is None:
+        loc = _deep(d, lambda k: any(x in k for x in ("location", "municip", "city", "region", "place", "area", "ort")))
+    if isinstance(loc, dict):
+        loc = _pick(loc, "name", "municipality", "city", "label", "region") or ""
+    elif isinstance(loc, list):
+        loc = ", ".join(str(x.get("name") if isinstance(x, dict) else x) for x in loc[:2])
+    img = _pick(d, "image", "images", "image_url", "imageUrl", "thumbnail")
+    if img is None:
+        img = _deep(d, lambda k: any(x in k for x in ("image", "img", "thumb", "photo", "picture")))
+    if isinstance(img, list) and img:
+        img = img[0]
+    if isinstance(img, dict):
+        img = _pick(img, "url", "path", "src") or ""
+    url = _pick(d, "canonical_url", "share_url", "url", "link", "href") or f"https://www.blocket.se/recommerce/forsale/item/{iid}"
+    from urllib.parse import urljoin
+    url = urljoin(base, str(url))
+    ptxt = ""
+    if price is None and isinstance(d.get("price"), str):
+        ptxt = d["price"][:30]
+    ts = parse_ts(_pick(d, "timestamp", "list_time", "published", "date"))
+    if not ts:
+        ts = parse_ts(_deep(d, lambda k: any(x in k for x in ("time", "date", "publish", "created", "listed"))))
+    desc = _pick(d, "description", "body", "subtitle", "text", "extra_info", "tagline")
+    if not isinstance(desc, str):
+        desc = ""
+    if not ptxt and price is None:
+        pv = _deep(d, lambda k: "price" in k)
+        if isinstance(pv, dict):
+            pv = _pick(pv, "label", "text", "value", "display")
+        ptxt = pv[:30] if isinstance(pv, str) else ""
+    return {"id": "b" + str(iid), "title": htmllib.unescape(title.strip()), "price": price, "plabel": "ask", "ptext": ptxt, "bin": None, "bids": 0, "end": 0,
+            "loc": str(loc or "") if not isinstance(loc, (dict, list)) else "", "ts": ts, "desc": re.sub(r"\s+", " ", desc)[:110], "raw": json.dumps(d, ensure_ascii=False, default=str)[:1800], "url": url,
+            "image": urljoin(base, str(img)) if isinstance(img, str) and img else "", "src": "blocket"}
+
+
+def _walk(o, base, out, depth=0):
+    if depth > 14:
+        return
+    if isinstance(o, dict):
+        it = _bl_norm(o, base)
+        if it:
+            out.append(it)
+        for v in o.values():
+            if isinstance(v, (dict, list)):
+                _walk(v, base, out, depth + 1)
+    elif isinstance(o, list):
+        for v in o:
+            _walk(v, base, out, depth + 1)
+
+
+BL_LAST = {}
+
+
+def _unescape_rsc(html):
+    """Next.js app router: self.__next_f.push([1,"..."]) – sätt ihop och avkoda strängarna."""
+    parts = []
+    for m in re.finditer(r'self\.__next_f\.push\(\[\d+,"((?:[^"\\]|\\.)*)"\]\)', html):
+        try:
+            parts.append(json.loads('"' + m.group(1) + '"'))
+        except ValueError:
+            continue
+    return "".join(parts)
+
+
+def _obj_around(text, pos, up=0):
+    """JSON-objektet som omsluter position pos (up = antal nivåer uppåt)."""
+    start, depth, i = None, 0, pos
+    lvl = up
+    while i >= 0:
+        c = text[i]
+        if c == "}":
+            depth += 1
+        elif c == "{":
+            if depth == 0:
+                if lvl == 0:
+                    start = i
+                    break
+                lvl -= 1
+            else:
+                depth -= 1
+        i -= 1
+    if start is None:
+        return None
+    depth, ins, esc_, j = 0, False, False, start
+    while j < len(text) and j - start < 60000:
+        c = text[j]
+        if ins:
+            if esc_:
+                esc_ = False
+            elif c == "\\":
+                esc_ = True
+            elif c == '"':
+                ins = False
+        elif c == '"':
+            ins = True
+        elif c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                try:
+                    return json.loads(text[start:j + 1])
+                except ValueError:
+                    return None
+        j += 1
+    return None
+
+
+def _scan_objects(text, base, out):
+    n = 0
+    for m in re.finditer(r'"(?:heading|ad_id|adId)"\s*:', text):
+        n += 1
+        if n > 400:
+            break
+        for up in range(0, 3):
+            o = _obj_around(text, m.start(), up)
+            if isinstance(o, dict):
+                it = _bl_norm(o, base)
+                if it and (it["price"] is not None or it["loc"] or it["ptext"] or it["image"] or it["ts"]):
+                    out.append(it)
+                    break
+
+
+def _text_of(h):
+    return re.sub(r"\s+", " ", htmllib.unescape(re.sub(r"<[^>]+>", " ", h))).strip()
+
+
+def _cards_from_html(html, base):
+    from urllib.parse import urljoin
+    out = []
+    blocks = re.findall(r"<article\b.*?</article>", html, re.S)
+    if not blocks:   # inga article-taggar: dela upp vid varje annonslänk
+        pos = [m.start() for m in re.finditer(r'href="[^"]*?/(?:item|annons)[^"]*?\d{6,}', html)]
+        blocks = []
+        for i, p0 in enumerate(pos):
+            st = (html.find("</a>", pos[i - 1]) + 4) if i and p0 - pos[i - 1] < 4000 else max(0, p0 - 1500)
+            blocks.append(html[st:html.find("</a>", p0) + 4])
+    for blk in blocks:
+        lm = re.search(r'href="([^"]*?/(?:item|annons)[^"]*?(\d{6,})[^"]*)"', blk)
+        if not lm:
+            continue
+        iid = lm.group(2)
+        generic = {"gå till annonsen", "go to ad", "annons", "läs mer", "spara annons", "spara"}
+        cands = []
+        for m in re.finditer(r'(?:aria-label|title|alt)="([^"]{4,160})"', blk):
+            cands.append(htmllib.unescape(m.group(1)).strip())
+        for m in re.finditer(r"<(?:h[1-6]|p|span|div)[^>]*>([^<]{4,160})</", blk):
+            cands.append(htmllib.unescape(m.group(1)).strip())
+        texts = [c for c in cands if c.lower() not in generic and not re.fullmatch(r"[\d\s .,]*(kr|:-)?", c)]
+        title = texts[0] if texts else ""
+        full = _text_of(blk)
+        pm = re.search(r"(\d[\d\s .]*)\s*(?:kr|:-)", full)
+        pr = _bl_price(pm.group(1)) if pm else None
+        im = re.search(r'<img[^>]+(?:src|data-src)="([^"]+)"', blk)
+        tm = re.search(r'datetime="([^"]+)"', blk)
+        if not title:
+            continue
+        out.append({"id": "b" + iid, "title": title[:140], "price": pr, "plabel": "ask", "ptext": "", "bin": None, "bids": 0, "end": 0, "loc": "",
+                    "ts": parse_ts(tm.group(1)) if tm else 0, "desc": full[:110], "raw": "", "url": urljoin(base, lm.group(1)),
+                    "image": urljoin(base, im.group(1)) if im else "", "src": "blocket"})
+    return out
+
+
+def parse_blocket(html, base):
+    out = []
+    for m in re.finditer(r"<script[^>]*(?:id=\"__NEXT_DATA__\"|type=\"application/(?:ld\+)?json\")[^>]*>(.*?)</script>", html, re.S):
+        try:
+            _walk(json.loads(m.group(1)), base, out)
+        except ValueError:
+            continue
+    if not out:
+        rsc = _unescape_rsc(html)
+        if rsc:
+            _scan_objects(rsc, base, out)
+    if not out:
+        _scan_objects(html, base, out)
+    if not out:
+        out = _cards_from_html(html, base)
+    seen, res = set(), []
+    for it in out:
+        if it["id"] not in seen:
+            seen.add(it["id"])
+            res.append(it)
+    return res
+
+
+async def fetch_blocket(w):
+    from urllib.parse import quote
+    url = (w.get("url") or "").strip()
+    q = (w.get("query") or "").strip()
+    if not url.startswith("http"):
+        if not q:
+            raise RuntimeError("Ange ett sökord eller klistra in en Blocket-sökadress")
+        url = f"https://www.blocket.se/recommerce/forsale/search?q={quote(q)}&sort=PUBLISHED_DESC"
+    hdr = {"User-Agent": BROWSER_UA, "Accept": "text/html,application/xhtml+xml", "Accept-Language": "sv-SE,sv;q=0.9,en;q=0.5"}
+    async with ClientSession(timeout=ClientTimeout(total=25), headers=hdr) as ses:
+        async with ses.get(url) as r:
+            html = await r.text()
+            if r.status in (403, 429):
+                raise RuntimeError(f"Blocket blockerade anropet (HTTP {r.status}) – försök igen senare eller sällan")
+            if r.status != 200:
+                raise RuntimeError(f"Blocket svarade HTTP {r.status}")
+            base = str(r.url)
+    items = parse_blocket(html, base)
+    scripts = [(re.search(r'id="([^"]+)"', m.group(1)) or re.search(r'type="([^"]+)"', m.group(1)) or [None, "-"])[1] if m.group(1) else "-" for m in re.finditer(r"<script([^>]*)>", html)]
+    ix = html.find("/item/")
+    BL_LAST.clear()
+    BL_LAST.update({"len": len(html), "scripts": scripts[:25], "rsc": len(_unescape_rsc(html)), "snippet": html[max(0, ix - 700):ix + 1300] if ix >= 0 else html[:1500]})
+    if not items:
+        raise RuntimeError("Hittade inga annonser – sökningen gav inget, eller Blocket har ändrat sidan/blockerat anropet")
+    return items
+
+
+def mkt_filter(w, items):
+    mx = _int(w.get("maxprice"))
+    if mx:
+        items = [i for i in items if i["price"] is None or i["price"] <= mx]
+    sort = w.get("sort") or ""
+    if sort == "price":
+        items = sorted(items, key=lambda i: (i["price"] is None, i["price"] or 0))
+    elif sort == "end":
+        items = sorted(items, key=lambda i: (not i["end"], i["end"]))
+    elif w.get("type") == "blocket" and any(i["ts"] for i in items):
+        items = sorted(items, key=lambda i: -i["ts"])
+    return items
+
+
+async def mkt_notify(w, new_items):
+    nm = w.get("title") or ("Tradera" if w["type"] == "tradera" else "Blocket")
+    title = f"🛍 {nm}: {T('mkt_new')} ({len(new_items)})"
+    lines = []
+    for i in new_items[:3]:
+        pr = f" – {i['price']} kr" if i.get("price") is not None else ""
+        lines.append(i["title"][:60] + pr)
+    msg = "\n".join(lines) + (f"\n+{len(new_items) - 3}" if len(new_items) > 3 else "")
+    url = new_items[0]["url"]
+    for p in S["people"]:
+        if push_app(p):
+            app_push(p["id"], title, msg, "ftmkt_" + w["id"])
+    if not SUP_TOKEN:
+        return
+    svcs = list(NOTIFY)
+    for p in S["people"]:
+        if push_ha(p) and p.get("notify"):
+            svcs += [v.strip() for v in p["notify"].split(",") if v.strip()]
+    for svc in dict.fromkeys(svcs):
+        if "." not in svc:
+            svc = "notify." + svc
+        dom, name = svc.split(".", 1)
+        try:
+            await ha_call("POST", f"/services/{dom}/{name}", {"message": msg, "title": title, "data": {"tag": "ftmkt_" + w["id"], "url": url, "clickAction": url}})
+        except Exception as e:
+            log.warning("market notify %s failed: %s", svc, e)
+
+
+async def market_refresh(w, force=False):
+    wid = w["id"]
+    ivl = max(10, _int(w.get("mins")) or 20) * 60
+    e = MKT.get(wid)
+    sig = json.dumps([w.get("type"), w.get("query"), w.get("url"), w.get("category")])
+    if e and e.get("sig") != sig:
+        e = None
+        S.get("mkt", {}).pop(wid, None)
+    if e and not force and time.time() - e["ts"] < ivl:
+        return e
+    lock = MKT_LOCK.setdefault(wid, asyncio.Lock())
+    async with lock:
+        e = MKT.get(wid)
+        if e and e.get("sig") == sig and not force and time.time() - e["ts"] < ivl:
+            return e
+        try:
+            items = await (fetch_tradera(w) if w["type"] == "tradera" else fetch_blocket(w))
+            err = ""
+        except Exception as ex:
+            items, err = None, str(ex)[:200]
+        if items is None:
+            old = (e or {}).get("items", [])
+            MKT[wid] = {"ts": time.time() - ivl + 120, "items": old, "error": err, "sig": sig}   # försök igen om ~2 min
+            return MKT[wid]
+        st = S.setdefault("mkt", {}).setdefault(wid, {"init": False, "seen": {}})
+        now_t = int(time.time())
+        fresh = []
+        for it in items:
+            if it["id"] not in st["seen"]:
+                st["seen"][it["id"]] = now_t if st["init"] else 0
+                if st["init"]:
+                    fresh.append(it)
+        st["init"] = True
+        if len(st["seen"]) > 400:
+            keep = sorted(st["seen"].items(), key=lambda kv: kv[1], reverse=True)[:300]
+            st["seen"] = dict(keep)
+        MKT[wid] = {"ts": time.time(), "items": items, "error": "", "sig": sig}
+        bump()
+        fresh = mkt_filter(w, fresh)
+        if fresh and w.get("notify"):
+            asyncio.create_task(mkt_notify(w, fresh))
+        return MKT[wid]
+
+
+def mkt_view(w, e):
+    st = S.get("mkt", {}).get(w["id"], {"seen": {}})
+    cut = time.time() - 24 * 3600
+    items = []
+    for it in mkt_filter(w, e["items"])[:40]:
+        x = {k: v for k, v in it.items() if k != "raw"}
+        x["new"] = (st["seen"].get(it["id"]) or 0) > cut
+        items.append(x)
+    return {"items": items, "error": e.get("error", ""), "ts": int(e["ts"])}
+
+
+async def market_widget(req):
+    w = widget(req.match_info["wid"])
+    if not w or w.get("type") not in MKT_TYPES:
+        raise web.HTTPNotFound()
+    e = await market_refresh(w, force=req.query.get("force") == "1")
+    return web.json_response(mkt_view(w, e))
+
+
+async def market_debug(req):
+    w = widget(req.match_info["wid"])
+    if not w or w.get("type") not in MKT_TYPES:
+        raise web.HTTPNotFound()
+    e = await market_refresh(w, force=True)
+    return web.json_response({"error": e.get("error", ""), "count": len(e["items"]), "first": [{k: v for k, v in i.items() if k != "raw"} | {"raw": i.get("raw", "")} for i in e["items"][:2]], "html": dict(BL_LAST)})
+
+
+async def market_test(req):
+    b = await req.json()
+    w = {"id": "_test", "type": b.get("type") if b.get("type") in MKT_TYPES else "tradera", **{k: b.get(k) for k in ("query", "url", "category", "maxprice", "sort")}}
+    try:
+        items = await (fetch_tradera(w) if w["type"] == "tradera" else fetch_blocket(w))
+        items = mkt_filter(w, items)
+        return web.json_response({"count": len(items), "sample": [i["title"] for i in items[:3]], "error": ""})
+    except Exception as ex:
+        return web.json_response({"count": 0, "sample": [], "error": str(ex)[:200]})
+
+
+async def market_loop():
+    while True:
+        await asyncio.sleep(60)
+        try:
+            for w in list(S["settings"].get("widgets", []) or []):
+                if w.get("type") in MKT_TYPES and w.get("notify"):
+                    await market_refresh(w)
+        except Exception:
+            log.exception("market loop")
+
+
+async def tradera_set(req):
+    b = await req.json()
+    if b.get("clear"):
+        try:
+            os.remove(TRADERA_FILE)
+        except OSError:
+            pass
+    elif b.get("id") and b.get("key"):
+        with open(TRADERA_FILE, "w") as f:
+            json.dump({"id": str(b["id"]).strip(), "key": str(b["key"]).strip()}, f)
+        try:
+            os.chmod(TRADERA_FILE, 0o600)
+        except OSError:
+            pass
+    MKT.clear()
+    bump()
+    return web.json_response({"on": bool(all(tradera_creds()))})
+
+
+# ---------- Android-widgets: en kompakt översikt ----------
+async def widget_data(req):
+    d = today()
+    cm = {c["id"]: c for c in S["chores"]}
+    ch = []
+    for e in chores_for_day(d):
+        c = cm.get(e["chore"]) or {}
+        by = e.get("by")
+        ch.append({"id": e["chore"], "title": c.get("title", ""), "icon": c.get("icon", ""), "time": e.get("time") or "",
+                   "slot": e.get("slot", ""), "done": bool(e.get("done")), "by": by if isinstance(by, str) else None,
+                   "person": e.get("person"), "late": bool(e.get("late")), "anytime": bool(e.get("anytime")),
+                   "count": e.get("count", 0), "coins": int(c.get("coins", 0))})
+    msgs = []
+    for m in sorted(S["messages"], key=lambda x: -x.get("ts", 0))[:15]:
+        msgs.append({"id": m["id"], "text": m.get("text", ""), "kind": m.get("kind", "note"), "from": m.get("from", ""),
+                     "to": m.get("to") or [], "ts": m.get("ts", 0), "ack": [a.get("by") for a in m.get("ack", [])],
+                     "acked": msg_acked(m)})
+    shop = [i.get("text") or i.get("name") or "" for i in S["shopping"] if not i.get("done")][:30]
+    meals = []
+    for k in range(4):
+        ds = (d + timedelta(days=k)).isoformat()
+        dn = (S["meals"].get(ds) or {}).get("dinner", "")
+        if dn:
+            meals.append({"date": ds, "dinner": dn})
+    return web.json_response({
+        "date": d.isoformat(), "ver": VER,
+        "people": [{"id": p["id"], "name": p.get("name", ""), "emoji": p.get("emoji", ""), "color": p.get("color", "")} for p in S["people"]],
+        "chores": ch, "messages": msgs, "shopping": shop, "meals": meals})
+
+
+# ---------- Cast till Google Nest-skärm (DashCast via Home Assistant) ----------
+CAST_ST = {}
+
+
+def cast_cfg():
+    c = S["settings"].get("cast") or {}
+    try:
+        ev = max(2, min(240, int(c.get("every") or 5)))
+    except Exception:
+        ev = 5
+    return {"on": bool(c.get("on")), "targets": [str(x) for x in (c.get("targets") or [])][:8],
+            "base": str(c.get("base") or "").strip().rstrip("/"), "every": ev,
+            "from": str(c.get("from") or "06:00"), "to": str(c.get("to") or "23:00")}
+
+
+def cast_url(c):
+    u = c["base"] + "/cast"
+    if PIN:
+        u += "?pin=" + PIN
+    return u
+
+
+async def cast_start_one(eid, url):
+    # Rätt väg: DashCast-integrationen (HACS, AlexxIT/DashCast) med tjänsten dash_cast.load_url
+    try:
+        await ha_call("POST", "/services/dash_cast/load_url", {"entity_id": eid, "url": url, "force": True}, timeout=40)
+        CAST_ST[eid] = {"t": time.time(), "ok": True, "err": ""}
+        return ""
+    except Exception as ex:
+        msg = str(ex)[:200]
+        if "404" in msg:
+            msg = "Integrationen DashCast saknas i Home Assistant (installera via HACS: AlexxIT/DashCast och starta om HA)."
+    CAST_ST[eid] = {"t": time.time(), "ok": False, "err": msg}
+    return msg
+
+
+async def cast_players(req):
+    st = await ha_call("GET", "/states") or []
+    casts = None
+    try:   # bara spelare som tillhör Google Cast-integrationen (inte t.ex. Music Assistant-kopior)
+        t = await ha_call("POST", "/template", {"template": "{{ integration_entities('cast') | tojson }}"})
+        casts = set(json.loads(t) if isinstance(t, str) else (t or []))
+    except Exception:
+        casts = None
+    out = []
+    for e in st:
+        eid = e.get("entity_id", "")
+        if not eid.startswith("media_player."):
+            continue
+        if casts is not None and eid not in casts:
+            continue
+        if casts is None and (e.get("attributes") or {}).get("mass_player_type"):
+            continue
+        a = e.get("attributes") or {}
+        nm = a.get("friendly_name") or eid
+        likely = bool(re.search(r"nest|hub|chromecast|google|cast|display|skärm", nm + " " + eid, re.I))
+        out.append({"entity": eid, "name": nm, "state": e.get("state"), "app": a.get("app_name") or "", "likely": likely})
+    out.sort(key=lambda x: (not x["likely"], x["name"].lower()))
+    return web.json_response({"players": out})
+
+
+async def cast_set(req):
+    b = await req.json()
+    c = dict(S["settings"].get("cast") or {})
+    if "base" in b:
+        base = str(b["base"] or "").strip().rstrip("/")
+        if base:
+            if not re.match(r"^https?://", base):
+                base = "http://" + base
+            host = re.sub(r"^https?://", "", base).split("/")[0].split(":")[0]
+            if host.endswith(".local") or host in ("localhost", "homeassistant"):
+                return web.json_response({"error": "Använd IP-adress (t.ex. http://192.168.1.20:8765). Nest-skärmar kan inte slå upp .local-namn."}, status=400)
+        c["base"] = base
+    for k in ("on", "every", "from", "to"):
+        if k in b:
+            c[k] = b[k]
+    if b.get("theme") in ("auto", "light", "dark"):
+        c["theme"] = b["theme"]
+    if "targets" in b:
+        c["targets"] = [str(x) for x in (b["targets"] or []) if str(x).startswith("media_player.")][:8]
+    S["settings"]["cast"] = c
+    bump()
+    return web.json_response({"cast": cast_cfg()})
+
+
+async def cast_start(req):
+    try:
+        b = await req.json()
+    except Exception:
+        b = {}
+    c = cast_cfg()
+    if not c["base"]:
+        return web.json_response({"error": "Fyll i tavlans adress (IP-adress) först"}, status=400)
+    tg = [b["entity"]] if b.get("entity") else c["targets"]
+    if not tg:
+        return web.json_response({"error": "Välj minst en skärm"}, status=400)
+    res = {}
+    for eid in tg:
+        res[eid] = await cast_start_one(eid, cast_url(c))
+    if not b.get("entity"):
+        S["settings"].setdefault("cast", {})["on"] = True
+        bump()
+    return web.json_response({"results": res})
+
+
+async def cast_stop(req):
+    c = cast_cfg()
+    for eid in c["targets"]:
+        try:
+            await ha_call("POST", "/services/media_player/turn_off", {"entity_id": eid})
+        except Exception:
+            pass
+    S["settings"].setdefault("cast", {})["on"] = False
+    bump()
+    return web.json_response({"ok": True})
+
+
+async def cast_status(req):
+    c = cast_cfg()
+    out = {}
+    for eid in c["targets"]:
+        o = dict(CAST_ST.get(eid) or {})
+        try:
+            st = await ha_call("GET", f"/states/{eid}")
+            o["state"] = st.get("state")
+            o["app"] = (st.get("attributes") or {}).get("app_name") or ""
+        except Exception as ex:
+            o["state"] = "?"
+            o["err"] = o.get("err") or str(ex)[:120]
+        out[eid] = o
+    return web.json_response({"cfg": c, "status": out})
+
+
+async def cast_loop():
+    await asyncio.sleep(45)
+    while True:
+        await asyncio.sleep(60)
+        try:
+            c = cast_cfg()
+            if not (c["on"] and c["base"] and c["targets"] and SUP_TOKEN):
+                continue
+            hm = now().strftime("%H:%M")
+            a, z = c["from"], c["to"]
+            inside = (a <= hm < z) if a <= z else (hm >= a or hm < z)
+            if not inside:
+                continue
+            for eid in c["targets"]:
+                last = (CAST_ST.get(eid) or {}).get("t", 0)
+                if time.time() - last < c["every"] * 60:
+                    continue
+                try:
+                    st = await ha_call("GET", f"/states/{eid}")
+                except Exception:
+                    continue
+                state = st.get("state")
+                app = (st.get("attributes") or {}).get("app_name") or ""
+                if state in ("unavailable", "unknown"):
+                    continue
+                if app.lower() == "dashcast":
+                    continue
+                if state in ("playing", "paused", "buffering") and app.lower() not in ("", "backdrop"):
+                    continue
+                await cast_start_one(eid, cast_url(c))
+        except Exception:
+            log.exception("cast loop")
+
+
+# ---------- Fondkort (Home Assistant-integrationen "Avanza Fonder") ----------
+FUND_PERIODS = (("d", "idag"), ("w", "vecka"), ("m", "manad"), ("m3", "tre_manader"), ("y", "ar"))
+
+
+def _num(v):
+    try:
+        f = float(v)
+        return f if f == f else None
+    except (TypeError, ValueError):
+        return None
+
+
+def funds_summary(states):
+    """Bygger fondlista + totalsiffror av sensorer som har attributet fond_id (Kurs-sensorn i integrationen)."""
+    funds = []
+    for st in states:
+        a = st.get("attributes") or {}
+        if not st.get("entity_id", "").startswith("sensor.") or a.get("fond_id") in (None, ""):
+            continue
+        name = str(a.get("friendly_name") or st["entity_id"])
+        name = re.sub(r"\s+Kurs$", "", name)
+        funds.append({"id": str(a.get("fond_id")), "name": name, "nav": _num(st.get("state")), "cur": a.get("unit_of_measurement") or "",
+                      "units": _num(a.get("andelar")), "value": _num(a.get("värde")), "date": a.get("kursdatum") or "",
+                      "pct": {k: _num(a.get(attr + "_%")) for k, attr in FUND_PERIODS}})
+    funds.sort(key=lambda f: -(f["value"] or 0))
+    held = [f for f in funds if f["value"] is not None]
+    tot = {"value": sum(f["value"] for f in held) if held else None, "pct": {}, "chg": {}}
+    for k, _ in FUND_PERIODS:
+        # värdeviktad förändring: nuvarande värde jämfört med värdet vid periodens start
+        now_v = start_v = 0.0
+        for f in held:
+            p = f["pct"].get(k)
+            if p is None or p <= -100:
+                continue
+            now_v += f["value"]
+            start_v += f["value"] / (1 + p / 100)
+        tot["pct"][k] = round((now_v - start_v) / start_v * 100, 2) if start_v else None
+        tot["chg"][k] = round(now_v - start_v, 0) if start_v else None
+    return {"funds": funds, "total": tot}
+
+
+async def funds_widget(req):
+    w = widget(req.match_info["wid"], "funds")
+    if not w:
+        raise web.HTTPNotFound()
+    if not SUP_TOKEN:
+        return web.json_response({"funds": [], "total": None, "error": "Home Assistant är inte tillgängligt"})
+    try:
+        sts = await ha_call("GET", "/states")
+    except Exception as e:
+        return web.json_response({"funds": [], "total": None, "error": str(e)[:120]})
+    d = funds_summary(sts)
+    if not d["funds"]:
+        d["error"] = "Hittade inga fondsensorer (integrationen Avanza Fonder)"
+    return web.json_response(d)
+
+
 async def recipe_import(req):
     b = await req.json()
     url = (b.get("url") or "").strip()
@@ -2411,7 +3359,7 @@ async def dayinfo(req):
 async def on_start(app):
     load_state()
     load_ics_cache()
-    app["tasks"] = [asyncio.create_task(f()) for f in (ics_loop, notify_loop, reminder_loop, sensors_loop, ha_init, ha_ws_loop)]
+    app["tasks"] = [asyncio.create_task(f()) for f in (ics_loop, notify_loop, reminder_loop, sensors_loop, ha_init, ha_ws_loop, market_loop, cast_loop)]
 
 
 async def on_stop(app):
@@ -2424,6 +3372,7 @@ def make_app():
     r = app.router
     r.add_get("/", index)
     r.add_get("/index.html", index)
+    r.add_get("/cast", index)
     r.add_get("/api/health", health)
     r.add_get("/favicon.ico", favicon)
     r.add_post("/api/login", login)
@@ -2450,6 +3399,25 @@ def make_app():
     r.add_put("/api/meals/{date}", meal_put)
     r.add_post("/api/meals/{date}/shop", meal_shop)
     r.add_post("/api/recipes/import", recipe_import)
+    r.add_get("/api/market/{wid}", market_widget)
+    r.add_get("/api/funds/{wid}", funds_widget)
+    r.add_get("/api/widget", widget_data)
+    r.add_get("/api/cast/players", cast_players)
+    r.add_put("/api/cast", cast_set)
+    r.add_post("/api/cast/start", cast_start)
+    r.add_post("/api/cast/stop", cast_stop)
+    r.add_get("/api/cast/status", cast_status)
+    r.add_post("/api/market_test", market_test)
+    r.add_get("/api/market_debug/{wid}", market_debug)
+    r.add_put("/api/tradera", tradera_set)
+    r.add_post("/api/recipes/delete", recipes_delete)
+    r.add_post("/api/meals/clear", meals_clear)
+    r.add_post("/api/shopping/clear_all", shopping_clear_all)
+    r.add_post("/api/gemini/plan", gemini_plan)
+    r.add_post("/api/gemini/recipe", gemini_one)
+    r.add_put("/api/gemini", gemini_set)
+    r.add_post("/api/gemini/test", gemini_test)
+    r.add_get("/api/gemini/status", gemini_status)
     r.add_get("/api/calendar", calendar_range)
     r.add_post("/api/calendars/sync", calendars_sync)
     r.add_get("/api/weather", weather)

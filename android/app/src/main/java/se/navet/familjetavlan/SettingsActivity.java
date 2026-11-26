@@ -24,6 +24,8 @@ public class SettingsActivity extends Activity {
     private CheckBox keep;
     private CheckBox full;
     private TextView status;
+    private EditText repo, token;
+    private CheckBox autoupd;
     private SharedPreferences sp;
 
     @Override
@@ -55,6 +57,22 @@ public class SettingsActivity extends Activity {
         url = field(l, "Lokal adress (hemma)", sp.getString("url", ""), false);
         url2 = field(l, "Extern adress (valfri, t.ex. via VPN/tunnel)", sp.getString("url2", ""), false);
         pin = field(l, "PIN-kod (om du satt en i tillägget)", sp.getString("pin", ""), true);
+
+        repo = field(l, "GitHub-förråd för uppdateringar (användare/repo)", sp.getString("ghrepo", ""), false);
+        token = field(l, "GitHub-token (behövs om förrådet är privat – endast läsrätt)", sp.getString("ghtoken", ""), true);
+        autoupd = new CheckBox(this);
+        autoupd.setText("Sök efter ny version automatiskt vid start");
+        autoupd.setChecked(sp.getBoolean("autoupd", true));
+        l.addView(autoupd);
+        Button upd = new Button(this);
+        upd.setText("Sök uppdatering nu");
+        upd.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                checkUpdate();
+            }
+        });
+        l.addView(upd);
 
         keep = new CheckBox(this);
         keep.setText("Håll skärmen tänd");
@@ -129,11 +147,38 @@ public class SettingsActivity extends Activity {
                 .putString("url", url.getText().toString().trim())
                 .putString("url2", url2.getText().toString().trim())
                 .putString("pin", pin.getText().toString().trim())
+                .putString("ghrepo", repo.getText().toString().trim())
+                .putString("ghtoken", token.getText().toString().trim())
+                .putBoolean("autoupd", autoupd.isChecked())
                 .putBoolean("keep", keep.isChecked())
                 .putBoolean("full", full.isChecked())
                 .putBoolean("dirty", true)
                 .apply();
         finish();
+    }
+
+    private void checkUpdate() {
+        sp.edit().putString("ghrepo", repo.getText().toString().trim()).putString("ghtoken", token.getText().toString().trim()).apply();
+        status.setText("Söker uppdatering…");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final UpdateCheck.Result r = UpdateCheck.fetch(SettingsActivity.this);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!r.err.isEmpty()) {
+                            status.setText(r.err);
+                        } else if (UpdateCheck.isNewer(SettingsActivity.this, r)) {
+                            status.setText("Ny version " + r.latest + " finns (du har " + UpdateCheck.current(SettingsActivity.this) + ")");
+                            UpdateCheck.prompt(SettingsActivity.this, r);
+                        } else {
+                            status.setText("Du har senaste versionen (" + UpdateCheck.current(SettingsActivity.this) + ")");
+                        }
+                    }
+                });
+            }
+        }).start();
     }
 
     private void test() {

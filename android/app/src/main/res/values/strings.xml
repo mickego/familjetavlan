@@ -2,4 +2,7 @@
 <resources>
     <string name="app_name">Familjetavlan</string>
     <string name="settings_title">Familjetavlan – inställningar</string>
+    <string name="widget_desc_chores">Dagens sysslor – tryck för att bocka av</string>
+    <string name="widget_desc_messages">Meddelanden – läs, notera och skicka</string>
+    <string name="widget_desc_cards">Välj kort från tavlan: sysslor, meddelanden, inköp, middag</string>
 </resources>

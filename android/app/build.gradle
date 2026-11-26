@@ -16,20 +16,25 @@ android {
         versionName = '1.0.' + verCodeInt
     }
 
+    // Signeringsnyckeln ligger i GitHub Secrets (inte i repot). Bygget sätter dessa miljövariabler.
+    def ksFile = System.getenv('KEYSTORE_FILE')
     signingConfigs {
         release {
-            // Fast nyckel i repot så att uppdateringar kan installeras över tidigare version.
-            storeFile file('release.jks')
-            storePassword 'familjetavlan'
-            keyAlias 'familjetavlan'
-            keyPassword 'familjetavlan'
+            if (ksFile) {
+                storeFile file(ksFile)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
         }
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.release
+            if (ksFile) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

@@ -132,3 +132,39 @@ Fungerar på telefon, surfplatta och Google TV (öppna app-inställningar med *M
 
 ## Säkerhetskopia
 Data ligger i tilläggets `/data` och tas med i Home Assistants säkerhetskopior. Du kan även ladda ner en JSON-kopia under *Inställningar → Säkerhetskopia*.
+
+## Slumpa middagar
+Mat → **🎲 Slumpa middagar**. Lägg först dina maträtter under Mer → Beslutshjul → Alternativ. Välj startdatum och antal dagar (standard: idag, 14 dagar). Rätterna slumpas utan upprepning tills alla använts; dagar som redan har middag behålls om inte "Skriv över" är ikryssad.
+
+## Gemini AI-recept
+Inställningar → 🤖 Gemini AI: klistra in API-nyckeln (aistudio.google.com) och spara; **Testa** kontrollerar den. I Mat → 🎲 Slumpa middagar kryssar du i *Skapa recept med Gemini AI* så skapas ett recept per rätt i receptboken och kopplas till dagen (ingredienser kan skickas till inköpslistan som vanligt). Recepten är AI-genererade (källa "Gemini AI") och bör ses som förslag. Kräver att servern når internet.
+
+## Radera recept, middagar och inköpslista
+- Mat → Receptbok → ☑ Markera: välj recept → Radera valda / Radera alla.
+- Mat → ☑ Markera: välj dagar → Ta bort valda. *Ta bort alla slumpade* tar bara bort middagar som skapats med 🎲 Slumpa middagar. Valet *Ta även bort kopplade recept* rensar också receptboken på dem.
+- Inköpslistan → 🗑 Töm hela listan.
+
+## Recept från matlistan
+På varje middagsrad: 🤖 skapar recept (Gemini), 📖 väljer befintligt recept, *📖 Öppna recept* visar det kopplade receptet. Receptboken → 🤖 Skapa med AI skapar ett recept från ett rättnamn.
+
+## Tradera- och Blocket-bevakning
+Ordna kort → Nytt kort → *Tradera-bevakning* / *Blocket-bevakning*. Tradera kräver AppId/AppKey (Inställningar → Tradera API). Blocket läser söksidan och är skör: klistra gärna in en sökadress från webbläsaren för att få med regionsfilter. Slå på 🔔 för notis vid nya träffar. Uppdateringsintervall minst 10 min för att vara snäll mot tjänsterna.
+
+## Flikar på hemskärmen
+✥ Ordna kort → ＋ Flik skapar en ny flik (första gången delas dina nuvarande kort upp i en flik "Tavlan" + den nya). Flikraden visas när det finns minst två flikar. ⇄ flyttar ett kort, ✏️ byter namn/ordning/tar bort. Inställningar-kortlistan gäller aktuell flik.
+
+## Fondinnehav (Avanza)
+Kräver integrationen Avanza Fonder i Home Assistant med antal andelar angivna (`id:antal`). Kortet hittar alla sensorer med attributet `fond_id` (Kurs-sensorerna). 3-månaderssiffran läses från attributet även om den separata 3-månaderssensorn är avstängd. Procent för totalen är värdeviktad.
+
+## Nest-skärm (Cast)
+Inställningar → Visa på Google Nest-skärm. Kräver Google Cast-integrationen och DashCast-integrationen (HACS: AlexxIT/DashCast) i Home Assistant. Ange tavlans adress som IP (t.ex. `http://192.168.1.20:8765`; Chromecast kan inte slå upp `.local`). Tavlan skickas via DashCast till vald mediaspelare och visas kompakt på `/cast`. Är PIN satt läggs den i adressen. Automatisk återstart sker inom aktiv tid om skärmen inte visar tavlan och inte spelar annat. ⏹ Stoppa avslutar visningen och slår av återstarten.
+
+På Nest-skärmen (/cast) visas ett inbyggt skärmtangentbord när du trycker i ett textfält.
+
+## Android-widgets
+Håll in på startskärmen → Widgets → Familjetavlan. Tre widgets: *Sysslor idag* (bocka av direkt), *Meddelanden* (notera/skicka) och *Kort* (välj sysslor, meddelanden, inköp, middag). Kräver att adressen är ifylld i appen. Fungerar även utanför hemnätet via den reservadress som är ifylld i appens inställningar.
+
+## Uppdatera Android-appen via GitHub
+Inställningar i appen → GitHub-förråd (`användare/repo`) → Spara → *Sök uppdatering nu*. Appen kontrollerar även själv vid start (högst var 6:e timme). Förrådet måste vara publikt och bygget publicera releaser med taggen `familjetavlan-v<nummer>` (görs av den medföljande Actions-filen). Första gången måste du tillåta installation från appen.
+
+För privat GitHub-förråd: skapa en fine-grained token med enbart läsrätt (Contents: Read-only) och skriv in den under *GitHub-token* i appens inställningar.

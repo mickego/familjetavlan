@@ -62,3 +62,86 @@
 - I Android-appen: Inställningar → *Notiser till den här telefonen* → välj person. Knapp för att tillåta bakgrundskörning (batterisparläge).
 - Nya API:er: `GET /api/push/stream`, `POST /api/push/action`, `GET /api/push/status`.
 - Kräver ny APK. Telefonen måste nå servern (hemma-wifi, VPN eller extern adress). Befintliga HA-notiser fungerar som förut.
+
+## 1.9.1
+- **🎲 Slumpa middagar** i Mat: plockar slumpmässigt ur Beslutshjulets alternativ och lägger in som middag. Startdatum (standard idag) och antal dagar (standard 14). Ingen rätt upprepas innan alla använts. Redan planerade dagar behålls om du inte kryssar i "Skriv över". Lunch påverkas inte.
+
+## 1.9.2
+- **🤖 Gemini AI-recept**: lägg in din Gemini API-nyckel under Inställningar → Gemini AI. Nyckeln sparas bara på servern (aldrig i tavlans data eller säkerhetskopian). I *Slumpa middagar* finns valet "Skapa recept med Gemini AI för varje dag" (portioner valfritt). Recepten skapas i bakgrunden och kopplas till dagens middag; samma rätt återanvänder befintligt recept. Knapp för att testa och ta bort nyckeln. Modellen kan ändras (standard gemini-2.5-flash).
+- Nyckeln kan alternativt anges i tilläggets inställningar (`gemini_key`).
+
+## 1.9.3
+- **Radera recept:** i Receptboken finns ☑ Markera – välj flera recept och *Radera valda*, eller *Radera alla*. Kopplingar från middagar tas bort automatiskt.
+- **Radera middagar:** i Mat finns *Ta bort alla slumpade* (bara de som slumpats fram, manuellt inlagda behålls) samt ☑ Markera för att välja dagar och ta bort valda. Du kan samtidigt ta bort de kopplade recepten (de som inte används av andra dagar).
+- **Inköpslistan:** 🗑 Töm hela listan raderar allt (inte bara klara).
+- Nya API:er: `POST /api/recipes/delete`, `POST /api/meals/clear`, `POST /api/shopping/clear_all`.
+
+## 1.9.4
+- **Recept för manuellt inlagda middagar:** 🤖 på middagsraden skapar recept med Gemini för just den rätten. *Skapa saknade recept (N)* gör det för alla kommande middagar utan recept, och i ☑ Markera finns *Recept för valda*. Finns redan ett recept med samma namn återanvänds det.
+- **Namnge en rätt → recept:** Receptboken → 🤖 Skapa med AI (rätt + portioner) sparar receptet i receptboken.
+- **Välj befintligt recept:** 📖 på middagsraden (och i redigeringsrutan) öppnar en sökbar receptlista; valet sätter både maträtt och koppling.
+- **Öppna kopplat recept:** knappen *📖 Öppna recept* på middagsraden öppnar rätt recept direkt.
+- Nytt API: `POST /api/gemini/recipe`.
+
+## 1.9.5
+- Fix: markerade recept och middagsdagar syns nu tydligt (grön bock + grön bakgrund) när du använder ☑ Markera / Markera alla.
+
+## 1.10.0
+- **🛍 Tradera-bevakning** och **🔎 Blocket-bevakning** (nya korttyper, lägg till via Ordna kort → Nytt kort). Sökord, högsta pris, sortering, antal träffar och uppdateringsintervall (min 10 min). Träffarna visas som i RSS-kortet med bild, pris, ort/slutdatum och klickbar länk. Nya träffar får märket NY och kan ge notis (HA och/eller appens push enligt personens Notiskanal).
+- **Tradera** använder Traderas officiella API (REST v4) och kräver gratis AppId/AppKey (Inställningar → 🛍 Tradera API, eller i tilläggets inställningar). Visar pris/bud, antal bud, Köp nu och tid kvar.
+- **Blocket** saknar officiellt API: kortet läser sökresultatssidan (flera format provas) och kan sluta fungera om Blocket ändrar sidan eller blockerar anropen. Du kan klistra in en egen Blocket-sökadress med dina filter (region, kategori). Vid fel visas orsaken i kortet.
+- Knapp 🔎 Testa sökningen i kortets inställningar. Nya API:er: `GET /api/market/{id}`, `POST /api/market_test`, `PUT /api/tradera`.
+
+## 1.10.1
+- Blocket-kortet: mer tolerant läsning av pris, ort, bild och tid (hittas även när Blockets fältnamn avviker) samt kort beskrivning på raden.
+- Ny knapp **🐞 Visa rådata** i Blocket-kortets inställningar: visar hur de två första annonserna ser ut i grunden, så att läsningen kan anpassas om uppgifter saknas. API: `GET /api/market_debug/{id}`.
+
+## 1.10.2
+- Blocket: läser nu fler format – Next.js-strömmen (`__next_f`), JSON var som helst i sidan och annonskort i HTML (via `<article>` eller runt varje annonslänk). Titeln hämtas från kortets text i stället för länkens "Gå till annonsen".
+- 🐞 Visa rådata visar nu även sidans uppbyggnad (script-taggar och ett utdrag runt första annonslänken) för felsökning.
+
+## 1.11.0
+- **Flikar på hemskärmen:** gruppera korten i egna flikar (t.ex. Tavlan, Mat, Bevakning). ✥ Ordna kort → ＋ Flik. Varje flik har egna kort; ⇄ på ett kort flyttar det till annan flik; ✏️ byter namn, flyttar eller tar bort fliken (korten flyttas till första fliken). Lägg till kort och dra-och-släpp gäller aktuell flik. Efter viloläge återgår tavlan till första fliken. Flikarna sparas som standard för alla skärmar; en skärm med egen layout sparar sina flikar lokalt tills du väljer *Spara som standard*. Utan flikar fungerar tavlan som förut.
+
+## 1.11.1
+- Fix: flikar och kortens placering i flikar delas nu alltid av alla skärmar (i 1.11.0 sparades de lokalt i den webbläsare/app där de ändrades, så andra enheter såg dem inte). Flikar som redan sparats lokalt laddas automatiskt upp till servern första gången den enheten öppnar tavlan.
+
+## 1.12.0
+- **📈 Fondinnehav (Avanza)** – nytt kort (Ordna kort → Nytt kort). Läser sensorerna från Home Assistant-integrationen *Avanza Fonder*: totalt värde, värde per fond och förändring i procent för Dag, Vecka, Månad, 3 mån och 1 år. Totalens procent är värdeviktad (räknas om från varje fonds värde och förändring). Totalraden visar även förändringen i kronor.
+- Val: visa/dölj enskilda fonder, och dölj belopp i kronor (bara procent) för tavlor som syns för andra. Inga fonder eller andelar sparas i Familjetavlan – allt hämtas live från Home Assistant. Nytt API: `GET /api/funds/{id}`.
+
+## 1.12.1
+- Fix: flikar som sparats lokalt på en enhet (från 1.11.0) skriver aldrig längre över de delade flikarna på servern; de används bara om inga delade flikar finns.
+
+## 1.13.0
+- **📺 Visa på Google Nest-skärm (Cast).** Inställningar → *Visa på Google Nest-skärm*: ange tavlans IP-adress, välj skärm och tryck *Visa nu*. Tavlan startas via DashCast och visas i ett kompakt läge (`/cast`) som byter flik och rullar av sig själv. Om skärmen går till fotoramen startas tavlan om automatiskt inom vald aktiv tid (hoppar över skärmar som spelar något annat). Nya API: `/api/cast/*`. Obs: inte provat mot riktig Nest; touch fungerar inte via Cast.
+
+## 1.13.1
+- Fix Cast: 1.13.0 startade fel app på Nest (play_media). Använder nu DashCast-integrationens tjänst `dash_cast.load_url`. **Kräver DashCast-integrationen i Home Assistant** (HACS: AlexxIT/DashCast, starta om HA). Saknas den visas ett tydligt fel.
+
+## 1.13.2
+- Fix Cast: listan visar nu bara skärmar från Google Cast-integrationen. Music Assistant-kopior av samma Nest (som saknar Cast-anslutning och gav fel i DashCast) döljs.
+
+## 1.13.3
+- Cast: autoscroll och automatiskt flikbyte borttaget (touch fungerar på Nest-skärmen). Nytt val *Tema på skärmen* (automatiskt/ljust/mörkt) i Cast-kortet – Nesten har ingen egen inställning, så temat sätts här.
+
+## 1.13.4
+- Cast: inbyggt skärmtangentbord (svenskt, med ⇧, 123, ⌫, ↵ och stäng) som visas när du trycker i ett textfält på Nest-skärmen, som saknar eget tangentbord.
+
+## 1.13.5
+- Cast: den smala menyn till vänster visas nu även på Nest-skärmen, så du kommer tillbaka till Tavlan (🏠) från andra vyer.
+
+## 1.14.0
+- **Android-widgets** (kräver ny APK – bygg om via GitHub Actions och installera över):
+  - **Sysslor idag:** lista med dagens sysslor; tryck för att bocka av (samma som i appen, med poäng), tryck på en avbockad för att ångra. Försenade i rött.
+  - **Meddelanden:** senaste meddelandena; tryck för att notera, ＋ för att skicka nytt (valfritt brådskande).
+  - **Kort:** välj själv vilka kort som visas: Sysslor, Meddelanden, Inköpslista, Middag.
+  - Vid placering väljer du vem du är (för avbockning/notering). Håll in widgeten → Inställningar för att ändra. ⟳ uppdaterar; widgeten uppdateras även när en notis kommer och var 30:e minut.
+- Nytt API: `GET /api/widget` (kompakt översikt).
+
+## 1.14.1
+- **Android: sök uppdatering via GitHub.** Appens inställningar har fälten *GitHub-förråd (användare/repo)*, *Sök efter ny version automatiskt vid start* och knappen *Sök uppdatering nu*. Appen jämför sitt byggnummer med senaste release (taggen `familjetavlan-v<nummer>` som Actions-bygget skapar), hämtar APK:n och startar installationen. Vid första uppdateringen frågar Android om appen får installera appar. Fungerar för publika förråd. Kräver ny APK (installeras manuellt en gång).
+
+## 1.14.2
+- **Signeringsnyckeln flyttad ur repot till GitHub Secrets** (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`); repot kan hållas privat. Samma nyckel som förut.
+- **Android: uppdatering från privat förråd.** Nytt fält *GitHub-token* (läsrätt). Appen hämtar nu APK:n själv och installerar via Android-installeraren (fungerar även för privata förråd).

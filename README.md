@@ -31,3 +31,9 @@ DATA_DIR=./data PORT=8765 python3 familjetavla/rootfs/app/server.py
 - Gränssnittet är på svenska.
 - Kalendrar synkas **enkelriktat** (läs) via ICS; egna händelser skapas i tavlan.
 - Inte med (än): Apple Reminders/Siri, tvåvägs Google-kalender, medicin/husdjurskort, rutiner med bildsteg, live-resultat, vårdnadsscheman, barnkonton med låsta inställningar.
+
+## Android-bygge och signering (privat förråd)
+Signeringsnyckeln ligger **inte** i repot utan i GitHub Secrets. Lägg in fyra secrets (Settings → Secrets and variables → Actions): `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`. Utan dem stoppar bygget med ett tydligt fel. Samma nyckel måste användas hela tiden, annars kan appen inte uppdateras över den gamla.
+
+### Uppdatering i appen från ett privat förråd
+Skapa en *fine-grained personal access token* på GitHub med enbart läsrätt (*Contents: Read-only*) för just det här förrådet. Skriv in den i appens inställningar under *GitHub-token*, tillsammans med *GitHub-förråd* (`användare/repo`).

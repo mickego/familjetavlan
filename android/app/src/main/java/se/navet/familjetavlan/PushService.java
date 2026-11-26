@@ -211,6 +211,7 @@ public class PushService extends Service {
 
     private void handle(SharedPreferences sp, String person, String data) {
         try {
+            FtWidget.refreshAll(getApplicationContext());
             JSONObject o = new JSONObject(data);
             long id = o.optLong("id", 0);
             if (id > 0) {

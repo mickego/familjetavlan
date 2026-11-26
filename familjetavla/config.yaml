@@ -1,5 +1,5 @@
 name: Familjetavlan
-version: "1.9.0"
+version: "1.14.2"
 slug: familjetavlan
 description: Familjetavla med inköp, sysslor, kalender, måltider och mer – för väggskärm, telefon och Android-app
 url: https://github.com/mickego/ha-addons
@@ -32,4 +32,7 @@ schema:
   repeat_minutes: int(1,240)
   publish_sensors: bool
   timezone: str?
+  gemini_key: password?
+  tradera_app_id: str?
+  tradera_app_key: password?
   log_level: list(debug|info|warning|error)

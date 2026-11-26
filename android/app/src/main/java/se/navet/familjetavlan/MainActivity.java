@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
             PushService.start(this);
         }
 
+        UpdateCheck.autoCheck(this);
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#f5f1ea"));
         setContentView(web);

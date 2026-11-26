@@ -51,7 +51,8 @@ h3{font-size:.95rem;margin:14px 0 6px;color:var(--muted);text-transform:uppercas
 .row .t{flex:1;min-width:0;overflow-wrap:anywhere}
 .row.done .t{text-decoration:line-through;color:var(--muted)}
 .chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center;font-size:.9rem;color:#fff}
-.done .chk{background:var(--ok);border-color:var(--ok)}
+.done .chk,.row.sel .chk{background:var(--ok);border-color:var(--ok)}
+.row.sel{background:color-mix(in srgb,var(--ok) 16%,transparent);border-radius:12px}
 .em{font-size:1.3rem;flex:none}
 .coin{font-size:.78rem;background:var(--acc-s);color:var(--acc);border-radius:10px;padding:2px 8px;white-space:nowrap}
 .av{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;font-size:1.2rem;flex:none;color:#fff}
@@ -202,6 +203,17 @@ label.chip input{display:none}
 body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .gb,.gc{touch-action:manipulation;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .gb:hover{filter:brightness(1.1)}
+.ftab{width:100%;border-collapse:collapse;font-size:.8rem}
+.ftab th{font-weight:600;color:var(--muted);text-align:right;padding:4px 3px;font-size:.72rem}
+.ftab td{text-align:right;padding:6px 3px;border-top:1px solid var(--line)}
+.ftab td.fname{min-width:84px;word-break:break-word}
+.ftab td.fname,.ftab th:first-child{text-align:left}
+.ftab tr.ftot td{border-top:2px solid var(--line)}
+.tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tabbtn{border:1.5px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:9px 20px;font:inherit;font-weight:600;cursor:pointer}
+.tabbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+body.tv .tabbtn{padding:12px 26px;font-size:1.05rem}
+.mvtab{margin-right:6px}
 .homebar{display:flex;justify-content:flex-end;margin:-4px 0 8px}
 .grid.home .card>h2[data-act=cardfold]{cursor:pointer}
 .grid.home .card>h2[data-act=cardfold]::before{content:"▾";color:var(--muted);margin-right:6px;font-size:.8em}
@@ -210,6 +222,7 @@ body.dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .grid.home .card.folded>h2{margin-bottom:0}
 .grid.home.editing .card{outline:2px dashed var(--line);cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
 .grid.home.editing .card *{pointer-events:none}
+.grid.home.editing .card .mvtab{pointer-events:auto;cursor:pointer}
 .grid.home .card.hdrop{outline:2px solid var(--acc)}
 .grid.home .card.hbefore{box-shadow:0 -6px 0 var(--acc)}
 .grid.home .card.hafter{box-shadow:0 6px 0 var(--acc)}
@@ -222,6 +235,22 @@ body.tv .nav button{min-height:64px}
 body.tv .row.tap,body.tv .chip,body.tv .btn,body.tv .ib{min-height:48px}
 body.tv .gb,body.tv .gc{min-height:30px}
 body.tv .grid.home .card>h2[data-act=cardfold]::before{content:"";margin:0}
+body.cast{padding:6px 10px;cursor:none}
+body.cast .homebar{display:none!important}
+body.cast .nav{width:62px;padding:6px 3px;gap:2px}
+body.cast .nav button{min-height:0;padding:6px 2px;font-size:.62rem}
+body.cast .nav button .i{font-size:1.3rem}
+body.cast .grid.home{column-width:17rem;column-gap:10px}
+body.cast .card{padding:10px 12px;margin-bottom:10px}
+body.cast .tabbar{margin-bottom:6px}
+body.cast .tabbtn{padding:5px 14px;font-size:.9rem}
+#osk{display:none;position:fixed;left:0;right:0;bottom:0;z-index:900;background:var(--card);border-top:1px solid var(--line);padding:6px 6px 8px;box-shadow:0 -6px 20px rgba(0,0,0,.25)}
+#osk .kr{display:flex;gap:5px;margin-bottom:5px;justify-content:center}
+#osk .k{flex:1;max-width:80px;height:44px;font-size:1.15rem;border:0;border-radius:9px;background:var(--bg);color:var(--fg);box-shadow:0 1px 0 var(--line);font-family:inherit}
+#osk .k.w{flex:1.5;max-width:110px;background:var(--line)}
+#osk .k.sp{flex:6;max-width:520px;font-size:.9rem}
+#osk .k.on{background:var(--acc);color:#fff}
+#osk .k:active{filter:brightness(.85)}
 </style>
 </head>
 <body>
@@ -263,6 +292,8 @@ const dev = k => localStorage.getItem(k);
 const setdev = (k, v) => (v === '' || v == null) ? localStorage.removeItem(k) : localStorage.setItem(k, v);
 const IS_TV = dev('ft_tv') === '1' || (dev('ft_tv') !== '0' && (/[?&]tv=1/.test(location.search) || !!(window.FTApp && FTApp.isTv && (() => { try { return FTApp.isTv(); } catch (e) { return false; } })())));
 if (IS_TV) document.body.classList.add('tv');
+const IS_CAST = /\/cast\/?$/.test(location.pathname) || /[?&]cast=1/.test(location.search);
+if (IS_CAST) document.body.classList.add('cast');
 
 const S = () => ST.state;
 const people = () => S().people;
@@ -306,7 +337,7 @@ let PICK = null;
 
 /* ====== Tema, klocka, viloläge ====== */
 function inDark() {
-  const t = dev('ft_theme') || 'auto';
+  const t = IS_CAST ? (((ST ? S().settings.cast : null) || {}).theme || 'auto') : (dev('ft_theme') || 'auto');
   if (t === 'dark') return true;
   if (t === 'light') return false;
   const st = ST ? S().settings : {};
@@ -318,7 +349,7 @@ function inDark() {
 }
 function applyTheme() {
   document.body.classList.toggle('dark', inDark());
-  document.documentElement.style.fontSize = (16 * (+dev('ft_scale') || (IS_TV ? 1.3 : 1))) + 'px';
+  document.documentElement.style.fontSize = (16 * (+dev('ft_scale') || (IS_CAST ? 0.8 : IS_TV ? 1.3 : 1))) + 'px';
   const sl = $('#sleep'); if (sl) sl.classList.toggle('dim', inDark());
 }
 let sleeping = false, lastAct = Date.now(), photoIdx = 0, photoT = null, phA = true;
@@ -338,7 +369,7 @@ function renderSleepCards() {
   box.innerHTML = ids.map(k => { try { return (CARDS[k] ? CARDS[k]() : widgetCard(k)); } catch (e) { return ''; } }).join('');
   box.classList.toggle('has', ids.length > 0);
 }
-function wake() { sleeping = false; lastAct = Date.now(); $('#sleep').classList.remove('on'); clearInterval(photoT); sleepFullscreen(false); }
+function wake() { setdev('ft_tab', ''); sleeping = false; lastAct = Date.now(); $('#sleep').classList.remove('on'); clearInterval(photoT); sleepFullscreen(false); }
 function goSleep() {
   if (!ST || sleeping) return;
   sleeping = true;
@@ -392,7 +423,7 @@ setInterval(() => {
   if (!ST) return;
   updateClock();
   const m = dev('ft_sleep') !== null && dev('ft_sleep') !== '' ? +dev('ft_sleep') : +S().settings.sleepMinutes || 0;
-  if (!sleeping && m > 0 && Date.now() - lastAct > m * 60000) goSleep();
+  if (!IS_CAST && !sleeping && m > 0 && Date.now() - lastAct > m * 60000) goSleep();
   if (Date.now() - lastTheme > 30000) { lastTheme = Date.now(); applyTheme(); }
   if (ymd(new Date()) !== lastDay) { lastDay = ymd(new Date()); load(); }
 }, 1000);
@@ -404,6 +435,7 @@ async function load() {
   if (loading) return; loading = true;
   try {
     ST = await api('GET', 'state');
+    if (dev('ft_tabs')) { await migrateTabs(); ST = await api('GET', 'state'); }
     const t = new Date();
     EV = await api('GET', `calendar?from=${ymd(t)}&to=${ymd(addDays(t, 14))}`);
     applyTheme();
@@ -508,10 +540,19 @@ ACT.setme = el => { me = el.dataset.id; setdev('ft_me', me); closeModal(); rende
 ACT.ack = async el => { await api('POST', `messages/${el.dataset.id}/ack`, { by: el.dataset.by }); };
 SUB.login = async d => { await api('POST', 'login', { pin: d.pin }); load(); connectSSE(); };
 /* ====== TAVLA (hem) ====== */
-function cardOrder() {
+/* ---- Flikar på hemskärmen: varje flik har sin egen kortlista ---- */
+function tabsData() { const t = S().settings.tabs; return Array.isArray(t) && t.length ? t : null; }   // flikar är alltid gemensamma för alla skärmar
+function activeTab() { const t = tabsData(); if (!t) return null; return t.find(x => x.id === dev('ft_tab')) || t[0]; }
+function legacyOrder() {
   try { const l = JSON.parse(dev('ft_cards') || 'null'); if (Array.isArray(l)) return l; } catch (e) {}
   return S().settings.cards || [];
 }
+function cardOrder() { const t = activeTab(); return t ? (t.cards || []) : legacyOrder(); }
+function allTabCards() { const t = tabsData(); return t ? t.flatMap(x => x.cards || []) : legacyOrder(); }
+const newTabId = () => 't_' + Math.random().toString(36).slice(2, 7);
+async function commitTabs(t) { await api('PUT', 'settings', { tabs: t }); }
+// Engångsflytt: flikar som sparats lokalt av 1.11.0 laddas upp så att alla skärmar ser dem
+async function migrateTabs() { const lt = dev('ft_tabs'); if (!lt) return; try { const t = JSON.parse(lt); if (Array.isArray(t) && t.length && !tabsData()) await api('PUT', 'settings', { tabs: t }); } catch (e) {} setdev('ft_tabs', ''); }   // skriver aldrig över befintliga delade flikar
 const evColor = e => e.person && person(e.person) ? person(e.person).color : (e.color || '#ff7a45');
 function evRow(e, showDay) {
   const tm = e.allDay ? 'Heldag' : e.start.slice(11) + (e.end && e.end !== e.start ? '–' + e.end.slice(11) : '');
@@ -587,11 +628,31 @@ function haRows(ids) {
 }
 VIEWS.home = () => {
   if (!people().length) return `<div class="card" style="max-width:560px;margin:40px auto;text-align:center"><div style="font-size:3.5rem">🏠</div><h2>Välkommen till Familjetavlan!</h2><p class="muted">Börja med att lägga till de som bor här – sedan kan du skapa sysslor, inköpslistor och kalendrar.</p><p><button class="btn" data-act="nav" data-v="settings">Lägg till familjemedlemmar</button></p></div>`;
-  const order = cardOrder();
+  const order = cardOrder(), tabs = tabsData(), at = activeTab();
   const fold = foldedSet();
-  const mark = (k, h) => h.replace(/<div class="card/g, `<div data-ck="${k}" class="card${fold.has(k) ? ' folded' : ''}`).replace(/<h2>/g, `<h2 data-act="cardfold" data-k="${k}">`).replace(/<h2 data-wid/g, '<h2 data-wid');
-  return `<div class="homebar"><button class="btn sec sm" data-act="homeedit">${homeEdit ? '✔ Klar' : '✥ Ordna kort'}</button></div><div class="grid home ${homeEdit ? 'editing' : ''}">${order.map(k => mark(k, CARDS[k] ? CARDS[k]() : widgetCard(k))).join('')}</div>`;
+  const mark = (k, h) => h.replace(/<div class="card/g, `<div data-ck="${k}" class="card${fold.has(k) ? ' folded' : ''}`).replace(/<h2>/g, `<h2 data-act="cardfold" data-k="${k}">${homeEdit && tabs && tabs.length > 1 ? `<button type="button" class="ib mvtab" data-act="cardtab" data-k="${k}" title="Flytta till annan flik">⇄</button>` : ''}`).replace(/<h2 data-wid/g, '<h2 data-wid');
+  const tabbar = tabs && (tabs.length > 1 || homeEdit) ? `<div class="tabbar">${tabs.map(t => `<button class="tabbtn ${t.id === at.id ? 'on' : ''}" data-act="tabgo" data-id="${t.id}" data-nt>${esc(t.name)}</button>`).join('')}${homeEdit ? `<button class="tabbtn" data-act="tabedit" title="Ändra fliken">✏️</button><button class="tabbtn" data-act="tabnew">＋ Flik</button>` : ''}</div>` : '';
+  return `${tabbar}<div class="homebar">${homeEdit && !tabs ? '<button class="btn sec sm" data-act="tabnew">＋ Flik</button> ' : ''}<button class="btn sec sm" data-act="homeedit">${homeEdit ? '✔ Klar' : '✥ Ordna kort'}</button></div><div class="grid home ${homeEdit ? 'editing' : ''}">${order.map(k => mark(k, CARDS[k] ? CARDS[k]() : widgetCard(k))).join('')}</div>`;
 };
+ACT.tabgo = el => { setdev('ft_tab', el.dataset.id); render(true); };
+ACT.tabnew = () => modal(`<h2>＋ Ny flik</h2><form data-submit="tabnew">${inp('Namn', 'name', '', 'text', 'required placeholder="t.ex. Mat, Bevakning, Hem"')}<div class="mdbar"><button type="button" class="btn sec" data-act="closemodal">Avbryt</button><button class="btn">Skapa</button></div></form>`);
+SUB.tabnew = async d => {
+  closeModal(); const id = newTabId(); let t = tabsData();
+  if (!t) { t = [{ id: 'tab_main', name: 'Tavlan', cards: legacyOrder() }]; setdev('ft_cards', ''); }
+  t = [...t, { id, name: d.name.trim(), cards: [] }]; setdev('ft_tab', id); await commitTabs(t); render(true);
+};
+ACT.tabedit = () => { const t = tabsData(), at = activeTab(); if (!at) return;
+  modal(`<h2>✏️ Ändra fliken</h2><form data-submit="tabedit"><input type="hidden" name="id" value="${at.id}">${inp('Namn', 'name', at.name, 'text', 'required')}<div class="mdbar" style="flex-wrap:wrap"><button type="button" class="btn sec" data-act="tabmove" data-d="-1" ${t[0].id === at.id ? 'disabled' : ''}>◀ Flytta</button><button type="button" class="btn sec" data-act="tabmove" data-d="1" ${t[t.length - 1].id === at.id ? 'disabled' : ''}>Flytta ▶</button>${t.length > 1 ? '<button type="button" class="btn danger" data-act="tabdel">Ta bort fliken</button>' : ''}<button class="btn">Spara</button></div></form>`); };
+SUB.tabedit = async d => { closeModal(); await commitTabs(tabsData().map(x => x.id === d.id ? { ...x, name: d.name.trim() } : x)); };
+ACT.tabmove = async el => { const t = [...tabsData()], at = activeTab(), i = t.findIndex(x => x.id === at.id), j = i + +el.dataset.d; if (j < 0 || j >= t.length) return; [t[i], t[j]] = [t[j], t[i]]; closeModal(); await commitTabs(t); };
+ACT.tabdel = async () => {
+  const t = tabsData(), at = activeTab(); if (t.length < 2 || !confirm(`Ta bort fliken "${at.name}"? Dess kort flyttas till första fliken.`)) return;
+  let r = t.filter(x => x.id !== at.id); r[0] = { ...r[0], cards: [...(r[0].cards || []), ...(at.cards || [])] };
+  closeModal(); setdev('ft_tab', r[0].id); await commitTabs(r.length > 1 ? r : r);
+};
+ACT.cardtab = el => { const t = tabsData(), at = activeTab(), k = el.dataset.k;
+  modal(`<h2>⇄ Flytta till flik</h2><div class="chips">${t.filter(x => x.id !== at.id).map(x => `<button class="chip" data-act="cardtabgo" data-id="${x.id}" data-k="${k}">${esc(x.name)}</button>`).join('')}</div><div class="mdbar"><button class="btn sec" data-act="closemodal">Avbryt</button></div>`); };
+ACT.cardtabgo = async el => { const k = el.dataset.k; closeModal(); await commitTabs(tabsData().map(x => x.id === el.dataset.id ? { ...x, cards: [...(x.cards || []).filter(c => c !== k), k] } : { ...x, cards: (x.cards || []).filter(c => c !== k) })); };
 ACT.shoptoggle = async el => { const it = S().shopping.find(i => i.id === el.dataset.id); await api('PATCH', 'shopping/' + it.id, { done: !it.done }); };
 ACT.listtoggle = async el => { const l = S().lists.find(x => x.id === el.dataset.id); const items = l.items.map(i => i.id === el.dataset.item ? { ...i, done: !i.done } : i); await api('PATCH', 'lists/' + l.id, { items }); };
 ACT.habitinc = async el => { await api('POST', `habits/${el.dataset.id}/log`, { delta: +el.dataset.d, date: ST.today.date }); };
@@ -622,13 +683,14 @@ VIEWS.shop = () => {
    <form data-submit="shopadd" class="bar"><input class="grow" name="text" list="shophist" placeholder="Lägg till vara… (t.ex. 2 mjölk)" autocomplete="off" autocapitalize="sentences"><datalist id="shophist">${hist.map(t => `<option value="${esc(t)}">`).join('')}</datalist><button class="btn">Lägg till</button></form>
    ${h || '<div class="empty">Listan är tom 🎉</div>'}
    ${done.length ? `<h3>Klara (${done.length})</h3>${done.map(shopRow).join('')}<div class="mdbar"><button class="btn sec sm" data-act="shopclear">Rensa klara</button></div>` : ''}
-   <hr class="hr"><div class="bar"><button class="btn sec sm" data-act="shopbulk">📋 Klistra in flera</button><button class="btn sec sm" data-act="shopaisles">↕ Ordning i butiken</button></div>
+   <hr class="hr"><div class="bar"><button class="btn sec sm" data-act="shopbulk">📋 Klistra in flera</button><button class="btn sec sm" data-act="shopaisles">↕ Ordning i butiken</button>${(open.length + done.length) ? `<button class="btn sec sm" data-act="shopall">🗑 Töm hela listan (${open.length + done.length})</button>` : ''}</div>
   </div>`;
 };
 function shopRow(i) {
   return `<div class="row ${i.done ? 'done' : ''}"><div class="row tap" style="flex:1;border:0;padding:0" data-act="shoptoggle" data-id="${i.id}"><span class="chk">${i.done ? '✓' : ''}</span><span class="t">${esc(i.text)}</span>${i.n > 1 ? `<span class="qty">×${i.n}</span>` : ''}</div><button class="ib sm" data-act="shopedit" data-id="${i.id}" title="Ändra">✏️</button></div>`;
 }
 SUB.shopadd = async (d, f) => { const t = d.text.trim(); if (!t) return; f.reset(); await api('POST', 'shopping', { text: t }); };
+ACT.shopall = async () => { const n = S().shopping.length; if (!n || !confirm(`Radera allt på inköpslistan (${n} varor)?`)) return; await api('POST', 'shopping/clear_all', {}); toast('Inköpslistan tömd'); };
 ACT.shopclear = () => api('POST', 'shopping/clear_done', {});
 ACT.shopbulk = () => modal(`<h2>Klistra in flera varor</h2><form data-submit="shopbulk"><textarea name="t" placeholder="En vara per rad" style="min-height:160px"></textarea><div class="mdbar"><button type="button" class="btn sec" data-act="closemodal">Avbryt</button><button class="btn">Lägg till</button></div></form>`);
 SUB.shopbulk = async d => { closeModal(); await api('POST', 'shopping/bulk', { items: d.t.split('\n').map(s => s.trim()).filter(Boolean) }); };
@@ -913,25 +975,91 @@ SUB.events = async d => {
 ACT.evdel = async el => { if (!confirm('Ta bort händelsen (alla upprepningar)?')) return; closeModal(); await api('DELETE', 'events/' + el.dataset.id); };
 
 /* ====== MAT ====== */
-let mealWeek = mondayOf(new Date());
+let mealWeek = mondayOf(new Date()), mealSel = null, recSel = null;
 VIEWS.meals = () => {
   const days = Array.from({ length: 7 }, (_, i) => addDays(mealWeek, i));
-  return `<h1>🍽️ Matplanering</h1><div class="bar"><button class="btn sec sm" data-act="mealnav" data-d="-1">‹</button><b>Vecka ${weekNo(mealWeek)}</b><button class="btn sec sm" data-act="mealnav" data-d="1">›</button><button class="btn sec sm" data-act="mealnav" data-d="0">Idag</button><span class="grow"></span><button class="btn sm" data-act="shopweek">🛒 Veckans ingredienser → inköp</button></div>
+  return `<h1>🍽️ Matplanering</h1><div class="bar"><button class="btn sec sm" data-act="mealnav" data-d="-1">‹</button><b>Vecka ${weekNo(mealWeek)}</b><button class="btn sec sm" data-act="mealnav" data-d="1">›</button><button class="btn sec sm" data-act="mealnav" data-d="0">Idag</button><span class="grow"></span>${ST.genBusy > 0 ? `<span class="pill">⏳ Skapar recept (${ST.genBusy} kvar)…</span>` : ''}<button class="btn sm sec" data-act="mealrandom">🎲 Slumpa middagar</button>${ST.gemini ? `<button class="btn sm sec" data-act="mealgen" data-m="missing">🤖 Skapa saknade recept (${missingRecipes().length})</button>` : ''}<button class="btn sm sec" data-act="mealselmode">${mealSel ? '✕ Avsluta markering' : '☑ Markera'}</button><button class="btn sm" data-act="shopweek">🛒 Veckans ingredienser → inköp</button></div>
+  ${mealSel ? `<div class="bar"><b>${mealSel.size} valda</b><span class="grow"></span>${ST.gemini ? `<button class="btn sm sec" data-act="mealgen" data-m="sel" ${mealSel.size ? '' : 'disabled'}>🤖 Recept för valda</button>` : ''}<button class="btn sm sec" data-act="mealclear" data-m="sel" ${mealSel.size ? '' : 'disabled'}>🗑 Ta bort valda</button><button class="btn sm sec" data-act="mealclear" data-m="rnd">🗑 Alla slumpade (${Object.values(S().meals).filter(m => m.rnd).length})</button></div>` : `<div class="bar"><button class="btn sm sec" data-act="mealclear" data-m="rnd">🗑 Ta bort alla slumpade (${Object.values(S().meals).filter(m => m.rnd).length})</button></div>`}
   <div class="grid"><div class="card wide">${days.map(d => { const k = ymd(d), m = S().meals[k] || {}, r = m.recipe ? S().recipes.find(x => x.id === m.recipe) : null;
-    return `<div class="row tap" data-act="mealedit" data-date="${k}"><div style="width:96px" class="${k === ymd(new Date()) ? '' : 'muted'}"><b style="text-transform:capitalize">${DAYS[d.getDay()]}</b><div class="sm">${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}</div></div><div class="t">${m.lunch ? `<div class="sm muted">Lunch: ${esc(m.lunch)}</div>` : ''}${m.dinner ? `<b>${esc(m.dinner)}</b>` : '<span class="muted">+ Middag</span>'}${r ? ' <span class="pill">📖 recept</span>' : ''}${m.cook && person(m.cook) ? `<span class="muted sm"> · lagar: ${esc(person(m.cook).name)}</span>` : ''}</div></div>`; }).join('')}</div>
-  <div class="card wide"><h2><span class="ttl">📖 Receptbok</span><span><button class="btn sm sec" data-act="recipeimport">🔗 Importera från länk</button> <button class="btn sm" data-act="recipeedit" data-id="">＋ Nytt</button></span></h2>${S().recipes.map(r => `<div class="row tap" data-act="recipeview" data-id="${r.id}"><span class="em">📖</span><div class="t">${esc(r.title)}<div class="muted sm">${(r.ingredients || []).length} ingredienser${r.servings ? ' · ' + esc(r.servings) + ' port' : ''}</div></div></div>`).join('') || '<div class="empty">Importera recept från en webbadress eller skriv in egna</div>'}</div></div>`;
+    return `<div class="row tap ${mealSel && mealSel.has(k) ? 'sel' : ''}" data-act="${mealSel ? 'mealpick' : 'mealedit'}" data-date="${k}">${mealSel ? `<span class="chk">${mealSel.has(k) ? '✓' : ''}</span>` : ''}<div style="width:96px" class="${k === ymd(new Date()) ? '' : 'muted'}"><b style="text-transform:capitalize">${DAYS[d.getDay()]}</b><div class="sm">${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}</div></div><div class="t">${m.lunch ? `<div class="sm muted">Lunch: ${esc(m.lunch)}</div>` : ''}${m.dinner ? `<b>${esc(m.dinner)}</b>` : '<span class="muted">+ Middag</span>'}${r ? ` <span class="pill tap" data-act="recipeview" data-id="${r.id}">📖 Öppna recept</span>` : ''}${m.cook && person(m.cook) ? `<span class="muted sm"> · lagar: ${esc(person(m.cook).name)}</span>` : ''}</div>${mealSel ? '' : `${m.dinner && !r && ST.gemini ? `<button class="ib sm" data-act="mealgen" data-date="${k}" title="Skapa recept med Gemini AI">🤖</button>` : ''}<button class="ib sm" data-act="mealpickrec" data-date="${k}" title="Välj befintligt recept">📖</button>`}</div>`; }).join('')}</div>
+  <div class="card wide"><h2><span class="ttl">📖 Receptbok</span><span><button class="btn sm sec" data-act="recgen">🤖 Skapa med AI</button> <button class="btn sm sec" data-act="recsel">${recSel ? '✕ Klar' : '☑ Markera'}</button> <button class="btn sm sec" data-act="recipeimport">🔗 Importera från länk</button> <button class="btn sm" data-act="recipeedit" data-id="">＋ Nytt</button></span></h2>${recSel ? `<div class="bar"><b>${recSel.size} valda</b><span class="grow"></span><button class="btn sm sec" data-act="recall">Markera alla</button><button class="btn sm sec" data-act="recdel" data-m="sel" ${recSel.size ? '' : 'disabled'}>🗑 Radera valda</button><button class="btn sm sec" data-act="recdel" data-m="all">🗑 Radera alla (${S().recipes.length})</button></div>` : ''}${S().recipes.map(r => `<div class="row tap ${recSel && recSel.has(r.id) ? 'sel' : ''}" data-act="${recSel ? 'recpick' : 'recipeview'}" data-id="${r.id}">${recSel ? `<span class="chk">${recSel.has(r.id) ? '✓' : ''}</span>` : ''}<span class="em">📖</span><div class="t">${esc(r.title)}<div class="muted sm">${(r.ingredients || []).length} ingredienser${r.servings ? ' · ' + esc(r.servings) + ' port' : ''}</div></div></div>`).join('') || '<div class="empty">Importera recept från en webbadress eller skriv in egna</div>'}</div></div>`;
 };
+ACT.mealrandom = () => {
+  const o = S().settings.wheel || [];
+  if (o.length < 1) return toast('Lägg först till maträtter på Beslutshjulet (Mer → Beslutshjul → Alternativ)');
+  modal(`<h2>🎲 Slumpa middagar</h2><p class="muted sm">Plockar slumpmässigt ur Beslutshjulets alternativ (${o.length} st) och lägger in som middag.</p><form data-submit="mealrandom">${inp('Startdatum', 'start', ymd(new Date()), 'date', 'required')}${inp('Antal dagar', 'days', 14, 'number', 'min="1" max="60" required')}
+   <label class="fl inl"><input type="checkbox" name="over"><span>Skriv över dagar som redan har middag</span></label>
+   <label class="fl inl"><input type="checkbox" name="norep" checked><span>Ingen rätt två gånger innan alla använts</span></label>
+   ${ST.gemini ? `<label class="fl inl"><input type="checkbox" name="gen" checked><span>🤖 Skapa recept med Gemini AI för varje dag</span></label>${inp('Portioner per recept', 'serv', 4, 'number', 'min="1" max="20"')}` : '<p class="muted sm">🤖 Vill du även få recept skapade? Lägg in en Gemini-nyckel under Inställningar.</p>'}
+   <div class="mdbar"><button type="button" class="btn sec" data-act="closemodal">Avbryt</button><button class="btn">🎲 Slumpa</button></div></form>`);
+};
+SUB.mealrandom = async d => {
+  const o = [...new Set(S().settings.wheel || [])]; if (!o.length) return;
+  const n = Math.max(1, Math.min(60, +d.days || 14)), st = new Date(d.start + 'T12:00:00'), over = !!d.over, norep = !!d.norep;
+  let deck = [], last = '', done = 0; closeModal();
+  const draw = () => { if (!norep) return o[Math.floor(Math.random() * o.length)];
+    if (!deck.length) { deck = o.slice(); for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+      if (deck.length > 1 && deck[deck.length - 1] === last) { [deck[0], deck[deck.length - 1]] = [deck[deck.length - 1], deck[0]]; } }
+    return deck.pop(); };
+  const jobs = [], picked = [];
+  for (let i = 0; i < n; i++) { const k = ymd(addDays(st, i)), m = S().meals[k] || {};
+    if (m.dinner && !over) continue;
+    const dish = draw(); last = dish; done++; jobs.push(api('PUT', 'meals/' + k, { dinner: dish, recipe: '', rnd: true })); picked.push({ date: k, dish }); }
+  await Promise.all(jobs); mealWeek = mondayOf(st); render(true);
+  if (d.gen && ST.gemini && done) { const items = picked;
+    try { const r = await api('POST', 'gemini/plan', { items, servings: +d.serv || 4 }); toast(`${done} middagar inlagda – skapar ${r.queued} recept…`); } catch (e) { toast('Middagar inlagda, men recept kunde inte skapas: ' + (e.message || e)); }
+    return; }
+  toast(done ? `${done} middagar inlagda` : 'Alla dagar hade redan middag');
+};
+ACT.mealselmode = () => { mealSel = mealSel ? null : new Set(); render(true); };
+ACT.mealpick = el => { const k = el.dataset.date; mealSel.has(k) ? mealSel.delete(k) : mealSel.add(k); render(true); };
+ACT.mealclear = el => {
+  const sel = el.dataset.m === 'sel', dates = sel ? [...mealSel] : Object.keys(S().meals).filter(k => S().meals[k].rnd);
+  const n = dates.filter(k => (S().meals[k] || {}).dinner).length, nr = new Set(dates.map(k => (S().meals[k] || {}).recipe).filter(Boolean)).size;
+  if (!n) return toast(sel ? 'Inga middagar bland de valda dagarna' : 'Inga slumpade middagar att ta bort');
+  modal(`<h2>🗑 Ta bort middagar</h2><p>${n} middagar tas bort${sel ? '' : ' (alla som slumpats fram)'}.</p><form data-submit="mealclear"><input type="hidden" name="sel" value="${sel ? '1' : ''}"><input type="hidden" name="dates" value="${dates.join(',')}">
+   <label class="fl inl"><input type="checkbox" name="rec" ${nr ? 'checked' : ''}><span>Ta även bort kopplade recept (${nr} st)</span></label>
+   <div class="mdbar"><button type="button" class="btn sec" data-act="closemodal">Avbryt</button><button class="btn">🗑 Ta bort</button></div></form>`);
+};
+SUB.mealclear = async d => { closeModal(); const r = await api('POST', 'meals/clear', { dates: d.dates.split(',').filter(Boolean), recipes: !!d.rec }); mealSel = mealSel ? new Set() : null; render(true); toast(`${r.days} dagar rensade${r.recipes ? ', ' + r.recipes + ' recept borttagna' : ''}`); };
+ACT.recsel = () => { recSel = recSel ? null : new Set(); render(true); };
+ACT.recpick = el => { const k = el.dataset.id; recSel.has(k) ? recSel.delete(k) : recSel.add(k); render(true); };
+ACT.recall = () => { recSel = new Set(S().recipes.map(r => r.id)); render(true); };
+ACT.recdel = async el => {
+  const all = el.dataset.m === 'all', ids = all ? S().recipes.map(r => r.id) : [...recSel];
+  if (!ids.length || !confirm(all ? `Radera ALLA ${ids.length} recept?` : `Radera ${ids.length} valda recept?`)) return;
+  const r = await api('POST', 'recipes/delete', all ? { all: true } : { ids }); recSel = recSel ? new Set() : null; render(true); toast(`${r.removed} recept raderade`);
+};
+const missingRecipes = () => Object.entries(S().meals).filter(([k, m]) => k >= ymd(new Date()) && m.dinner && !m.recipe).map(([k, m]) => ({ date: k, dish: m.dinner }));
+async function genRecipes(items, serv) {
+  if (!ST.gemini) return toast('Lägg in en Gemini-nyckel under Inställningar');
+  if (!items.length) return toast('Inga middagar saknar recept');
+  const r = await api('POST', 'gemini/plan', { items, servings: serv || 4 }); toast(`Skapar ${r.queued} recept…`);
+}
+ACT.mealgen = el => { const m = el.dataset.m;
+  if (m === 'missing') return genRecipes(missingRecipes());
+  if (m === 'sel') return genRecipes([...mealSel].map(k => ({ date: k, dish: (S().meals[k] || {}).dinner })).filter(x => x.dish && !(S().meals[x.date] || {}).recipe));
+  const k = el.dataset.date; return genRecipes([{ date: k, dish: (S().meals[k] || {}).dinner }]); };
+ACT.mealgenform = async el => { const f = el.closest('form'), dish = f.dinner.value.trim(), k = el.dataset.date; if (!dish) return toast('Skriv in en maträtt först');
+  closeModal(); await api('PUT', 'meals/' + k, { lunch: f.lunch.value, dinner: dish, cook: f.cook.value || '', rnd: false }); await genRecipes([{ date: k, dish }]); };
+ACT.mealpickrec = el => { const k = el.dataset.date;
+  modal(`<h2>📖 Välj recept</h2><input type="search" id="rpsearch" placeholder="Sök recept…" oninput="rpFilter(this.value)" style="margin-bottom:10px"><div id="rplist" style="max-height:55vh;overflow:auto">${S().recipes.map(r => `<div class="row tap" data-act="mealsetrec" data-date="${k}" data-id="${r.id}" data-q="${esc(r.title.toLowerCase())}"><span class="em">📖</span><div class="t">${esc(r.title)}</div></div>`).join('') || '<div class="empty">Receptboken är tom</div>'}</div>`); };
+window.rpFilter = q => { q = q.toLowerCase(); document.querySelectorAll('#rplist .row').forEach(r => { r.style.display = r.dataset.q.includes(q) ? '' : 'none'; }); };
+ACT.mealsetrec = async el => { const r = S().recipes.find(x => x.id === el.dataset.id); if (!r) return; closeModal(); await api('PUT', 'meals/' + el.dataset.date, { dinner: r.title, recipe: r.id, rnd: false }); toast('📖 ' + r.title); };
+ACT.recgen = () => { if (!ST.gemini) return toast('Lägg in en Gemini-nyckel under Inställningar');
+  modal(`<h2>🤖 Skapa recept med AI</h2><form data-submit="recgen">${inp('Maträtt', 'dish', '', 'text', 'required placeholder="t.ex. Lasagne"')}${inp('Portioner', 'serv', 4, 'number', 'min="1" max="20"')}<div class="mdbar"><button type="button" class="btn sec" data-act="closemodal">Avbryt</button><button class="btn">🤖 Skapa</button></div></form>`); };
+SUB.recgen = async d => { closeModal(); toast('Skapar recept…'); const r = await api('POST', 'gemini/recipe', { dish: d.dish, servings: +d.serv || 4 }); toast('Sparat i receptboken: ' + r.title); render(true); };
 ACT.mealnav = el => { const d = +el.dataset.d; mealWeek = d ? addDays(mealWeek, 7 * d) : mondayOf(new Date()); render(true); };
 ACT.mealedit = el => {
   const k = el.dataset.date, m = S().meals[k] || {};
   modal(`<h2 style="text-transform:capitalize">${esc(fmtDay(k))}</h2><form data-submit="meal"><input type="hidden" name="date" value="${k}">${inp('Lunch', 'lunch', m.lunch || '')}${inp('Middag', 'dinner', m.dinner || '')}${sel('Recept', 'recipe', [['', '– inget recept –'], ...S().recipes.map(r => [r.id, r.title])], m.recipe || '')}
    <div class="fl"><span>Vem lagar?</span><div class="chips"><label class="chip ${!m.cook ? 'on' : ''}"><input type="radio" name="cook" value="" ${!m.cook ? 'checked' : ''}>Ingen</label>${peopleChips('cook', m.cook ? [m.cook] : [], true)}</div></div>
-   <div class="mdbar"><button type="button" class="btn sec" data-act="mealshop" data-date="${k}">🛒 Ingredienser → inköp</button><button class="btn">Spara</button></div></form>`);
+   <div class="mdbar" style="flex-wrap:wrap"><button type="button" class="btn sec" data-act="mealpickrec" data-date="${k}">📖 Välj befintligt recept</button>${ST.gemini ? `<button type="button" class="btn sec" data-act="mealgenform" data-date="${k}">🤖 Skapa recept (AI)</button>` : ''}<button type="button" class="btn sec" data-act="mealshop" data-date="${k}">🛒 Ingredienser → inköp</button><button class="btn">Spara</button></div></form>`);
 };
 SUB.meal = async d => {
   const r = d.recipe ? S().recipes.find(x => x.id === d.recipe) : null;
   const dinner = d.dinner || (r ? r.title : '');
-  closeModal(); await api('PUT', 'meals/' + d.date, { lunch: d.lunch, dinner, recipe: d.recipe, cook: d.cook || '' });
+  closeModal(); await api('PUT', 'meals/' + d.date, { lunch: d.lunch, dinner, recipe: d.recipe, cook: d.cook || '', rnd: (S().meals[d.date] || {}).dinner === dinner ? !!(S().meals[d.date] || {}).rnd : false });
 };
 ACT.mealshop = async el => { const k = el.dataset.date, f = el.closest('form'); if (f && f.recipe && f.recipe.value) await api('PUT', 'meals/' + k, { recipe: f.recipe.value }); const r = await api('POST', `meals/${k}/shop`, {}); toast(r.added ? `${r.added} varor lades på listan` : 'Inget recept valt för dagen'); };
 ACT.shopweek = async () => { let n = 0; for (let i = 0; i < 7; i++) { const k = ymd(addDays(mealWeek, i)); if ((S().meals[k] || {}).recipe) n += (await api('POST', `meals/${k}/shop`, {})).added; } toast(n ? `${n} varor lades på inköpslistan` : 'Inga recept planerade den här veckan'); };
@@ -1066,14 +1194,17 @@ VIEWS.settings = () => {
    <hr class="hr"><h3>📷 Bilder (${ST.photos.length})</h3><div class="photos">${ST.photos.map(n => `<div><img src="photos/${encodeURIComponent(n)}" loading="lazy"><button data-act="photodel" data-n="${esc(n)}">✕</button></div>`).join('')}</div><div class="mdbar" style="justify-content:flex-start"><label class="btn sec" style="cursor:pointer">＋ Ladda upp bilder<input type="file" accept="image/*" multiple hidden data-change="photoup"></label></div></div>
   ${cardsManager()}
   ${remindersSettings()}
+  ${geminiSettings()}
+  ${traderaSettings()}
+  ${castSettings()}
   <div class="card"><h2>💾 Säkerhetskopia</h2><p class="muted sm">Allt lagras i tilläggets /data. Ladda ner en kopia ibland.</p><div class="mdbar" style="justify-content:flex-start"><a class="btn sec" href="api/backup" style="text-decoration:none">⬇ Ladda ner</a><label class="btn sec" style="cursor:pointer">⬆ Återställ<input type="file" accept=".json" hidden data-change="restore"></label></div>${ST.pin ? '<p class="muted sm">🔒 PIN-skydd är aktivt för direktåtkomst (appen/webbläsaren).</p>' : '<p class="muted sm">🔓 Ingen PIN satt – ange en i tilläggets inställningar om tavlan ska nås utanför hemmet.</p>'}</div></div>`;
 };
-function setCards(l) { setdev('ft_cards', JSON.stringify(l)); render(true); }
+function setCards(l) { const t = tabsData(); if (t) { const at = activeTab(); api('PUT', 'settings', { tabs: t.map(x => x.id === at.id ? { ...x, cards: l } : x) }); } else { setdev('ft_cards', JSON.stringify(l)); render(true); } }
 ACT.cardmove = el => { const l = [...cardOrder()], i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; setCards(l); };
 ACT.cardrm = el => setCards(cardOrder().filter(k => k !== el.dataset.k));
 ACT.cardadd = el => setCards([...cardOrder(), el.dataset.k]);
-ACT.cardreset = () => { setdev('ft_cards', ''); render(true); };
-ACT.cardsdefault = async () => { await api('PUT', 'settings', { cards: cardOrder() }); toast('Sparat som standard'); };
+ACT.cardreset = () => { setdev('ft_cards', ''); setdev('ft_tabs', ''); render(true); };
+ACT.cardsdefault = async () => { const t = tabsData(); if (t) { toast('Flikarna delas redan av alla skärmar'); return; } else await api('PUT', 'settings', { cards: cardOrder() }); toast('Sparat som standard'); };
 SUB.general = async d => { await api('PUT', 'settings', { title: d.title, lat: d.lat === '' ? null : +d.lat, lon: d.lon === '' ? null : +d.lon, city: d.city, lang: d.srvlang, coinValue: +d.coinValue || 0, currency: d.currency }); WX = null; loadWeather(); toast('Sparat'); };
 SUB.device = d => { setdev('ft_tv', d.tv); if (d.lang !== LANG) { setdev('ft_lang', d.lang); setTimeout(() => location.reload(), 250); } setdev('ft_theme', d.theme === 'auto' ? '' : d.theme); setdev('ft_scale', +d.scale === 1 ? '' : d.scale); setdev('ft_sleep', d.sleep); setdev('ft_face', d.face); setdev('ft_sleepfs', d.sleepfs ? '' : '0'); if (window.FTApp && FTApp.setPush && d.pushperson !== undefined) { try { FTApp.setPush(d.pushperson); } catch (e) {} } applyTheme(); toast('Sparat för den här skärmen'); render(true); };
 SUB.sleepset = async d => { await api('PUT', 'settings', { sleepMinutes: +d.sleepMinutes || 0, photoSeconds: +d.photoSeconds || 12, darkFrom: d.darkFrom, darkTo: d.darkTo, clockFace: d.clockFace, sleepCards: d.sleepcards || [] }); toast('Sparat'); };
@@ -1123,6 +1254,53 @@ CHG.restore = async i => { const f = i.files[0]; if (!f || !confirm('Ersätt ALL
 
 /* ====== Start ====== */
 addEventListener('load', () => { applyTheme(); load().then(() => { connectSSE(); }); });
+
+function geminiSettings() {
+  return `<div class="card"><h2>🤖 Gemini AI (recept)</h2><p class="muted sm">Används för att skapa recept åt de middagar du slumpar. Nyckeln sparas bara på servern och visas aldrig för tavlorna. Hämta en nyckel på aistudio.google.com.</p>
+  <form data-submit="gemini">${inp('API-nyckel', 'key', '', 'password', `autocomplete="off" placeholder="${ST.gemini ? '•••••••• sparad – skriv för att ersätta' : 'Klistra in nyckeln'}"`)}${inp('Modell', 'model', (S().settings || {}).geminiModel || 'gemini-2.5-flash')}
+  <div class="mdbar" style="justify-content:flex-start">${ST.gemini ? '<button type="button" class="btn sec" data-act="geminitest">🧪 Testa</button><button type="button" class="btn sec" data-act="geminidel">🗑 Ta bort nyckel</button>' : ''}<button class="btn">Spara</button></div></form></div>`;
+}
+SUB.gemini = async d => { const b = { model: d.model }; if (d.key) b.key = d.key; await api('PUT', 'gemini', b); toast(d.key ? 'Nyckeln sparad' : 'Sparat'); };
+ACT.geminitest = async () => { toast('Testar…'); try { await api('POST', 'gemini/test', {}); toast('✓ Gemini svarar'); } catch (e) { toast('Fungerar inte: ' + (e.message || e)); } };
+ACT.geminidel = async () => { if (confirm('Ta bort Gemini-nyckeln?')) { await api('PUT', 'gemini', { key: '' }); toast('Nyckeln borttagen'); } };
+
+function castSettings() {
+  const c = (S().settings || {}).cast || {};
+  const base = c.base || (location.port === '8765' ? location.origin : '');
+  return `<div class="card"><h2>📺 Visa på Google Nest-skärm</h2><p class="muted sm">Visar tavlan i kompakt läge på en Nest Hub/Chromecast via Home Assistant (DashCast). Kräver att integrationen Google Cast finns i Home Assistant. Adressen måste vara en IP-adress.</p>
+  <form data-submit="cast">${inp('Tavlans adress', 'base', base, 'text', 'placeholder="http://192.168.1.20:8765" autocomplete="off"')}
+  <div id="castplayers" class="muted sm">Hämtar skärmar…</div>
+  ${sel('Tema på skärmen', 'theme', [['auto', 'Automatiskt (mörkt på natten)'], ['light', 'Alltid ljust'], ['dark', 'Alltid mörkt']], c.theme || 'auto')}
+  <div class="row2">${inp('Aktiv från', 'from', c.from || '06:00', 'time')}${inp('Aktiv till', 'to', c.to || '23:00', 'time')}</div>
+  <div class="mdbar" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn sec" type="submit">Spara</button><button type="button" class="btn" data-act="caststart">▶ Visa nu</button><button type="button" class="btn sec" data-act="caststop">⏹ Stoppa</button></div>
+  <p class="muted sm" id="caststat">${c.on ? 'Automatisk återstart är på – tavlan startas om om skärmen går till fotoramen.' : ''}</p></form></div>`;
+}
+async function castLoadPlayers() {
+  const el = $('#castplayers'); if (!el) return;
+  try {
+    const r = await api('GET', 'cast/players'); const t = ((S().settings.cast || {}).targets) || [];
+    el.innerHTML = r.players.length ? r.players.map(p => `<label class="row" style="gap:8px"><input type="checkbox" name="t_${esc(p.entity)}" ${t.includes(p.entity) ? 'checked' : ''}> <span data-nt>${esc(p.name)}${p.likely ? ' ⭐' : ''}</span> <span class="muted sm" data-nt>${esc(p.state)}${p.app ? ' · ' + esc(p.app) : ''}</span></label>`).join('') : 'Inga mediaspelare hittades i Home Assistant.';
+  } catch (e) { el.textContent = 'Kunde inte hämta skärmar (kräver Home Assistant).'; }
+}
+function castBody(f) {
+  const q = new FormData(f), o = { targets: [] };
+  for (const [k, v] of q.entries()) { if (k.startsWith('t_')) o.targets.push(k.slice(2)); else o[k] = v; }
+  return { theme: o.theme || 'auto', base: o.base || '', from: o.from || '06:00', to: o.to || '23:00', targets: o.targets };
+}
+SUB.cast = async (d, f) => { await api('PUT', 'cast', castBody(f)); toast('Sparat'); };
+ACT.caststart = async el => {
+  const f = el.closest('form'); try { await api('PUT', 'cast', castBody(f)); toast('Startar…'); const r = await api('POST', 'cast/start', {}); const bad = Object.entries(r.results).filter(([k, v]) => v); toast(bad.length ? 'Misslyckades: ' + bad[0][1].slice(0, 120) : '✓ Skickat till skärmen'); } catch (e) {}
+};
+ACT.caststop = async () => { try { await api('POST', 'cast/stop', {}); toast('Stoppad'); } catch (e) {} };
+
+function traderaSettings() {
+  return `<div class="card"><h2>🛍 Tradera API</h2><p class="muted sm">Behövs för Tradera-bevakning. Ansök gratis om AppId och AppKey hos Tradera (api.tradera.com). Nycklarna sparas bara på servern.</p>
+  <form data-submit="tradera">${inp('AppId', 'id', '', 'text', `autocomplete="off" placeholder="${ST.tradera ? '•••• sparad' : 'Heltal, t.ex. 1234'}"`)}${inp('AppKey', 'key', '', 'password', `autocomplete="off" placeholder="${ST.tradera ? '•••• sparad' : 'GUID'}"`)}
+  <div class="mdbar" style="justify-content:flex-start">${ST.tradera ? '<button type="button" class="btn sec" data-act="traderadel">🗑 Ta bort nycklar</button>' : ''}<button class="btn">Spara</button></div></form></div>`;
+}
+SUB.tradera = async d => { if (!d.id || !d.key) return toast('Fyll i både AppId och AppKey'); await api('PUT', 'tradera', { id: d.id, key: d.key }); toast('Tradera-nycklar sparade'); };
+ACT.traderadel = async () => { if (confirm('Ta bort Tradera-nycklarna?')) { await api('PUT', 'tradera', { clear: true }); toast('Nycklarna borttagna'); } };
+VIEWS.settings_post = () => castLoadPlayers();
 /* ====== WIDGET-KORT (flera av varje typ) ====== */
 const widgets = () => (S().settings.widgets || []);
 const widgetById = id => widgets().find(w => w.id === id);
@@ -1303,6 +1481,90 @@ const WTYPES = {
     read: () => ({}),
   },
 };
+
+/* ---- Bevakning: Tradera + Blocket ---- */
+const kr = n => n == null ? '' : Number(n).toLocaleString(LOC).replace(/ /g, ' ') + ' kr';
+function remTime(end) {
+  const s = end - Date.now() / 1000; if (s <= 0) return 'avslutad';
+  const m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return d ? `${d} d ${h % 24} h` : h ? `${h} h ${m % 60} min` : `${Math.max(1, m)} min`;
+}
+function mktItem(w, i) {
+  const price = i.src === 'tradera'
+    ? (i.plabel === 'bin' ? `<b>${esc(kr(i.price))}</b> <span class="muted sm">Köp nu</span>` : `<b>${esc(kr(i.price))}</b> <span class="muted sm">${i.plabel === 'bid' ? 'Bud' : 'Utrop'}</span>${i.bin ? ` <span class="muted sm">· Köp nu ${esc(kr(i.bin))}</span>` : ''}`)
+    : (i.price != null ? `<b>${esc(kr(i.price))}</b>` : (i.ptext ? `<b>${esc(i.ptext)}</b>` : ''));
+  const meta = i.src === 'tradera'
+    ? `${i.bids ? `<span>${i.bids} bud</span> · ` : ''}${i.end ? `<span>Slutar om ${remTime(i.end)}</span>` : ''}`
+    : `${i.loc ? `<span>📍 ${esc(i.loc)}</span>` : ''}${i.ts ? `${i.loc ? ' · ' : ''}<span>${ago(i.ts)}</span>` : ''}`;
+  const desc = i.desc ? `<div class="muted sm">${esc(i.desc)}</div>` : '';
+  return `<div class="rss" data-act="openlink" data-url="${esc(i.url)}">${w.images !== false && i.image ? `<img src="${esc(i.image)}" loading="lazy" onerror="this.remove()">` : ''}<div class="t"><b>${i.new ? '<span class="pill" style="background:var(--ok);color:#fff">NY</span> ' : ''}${esc(i.title)}</b><div>${price}</div><div class="muted sm">${meta}</div>${desc}</div></div>`;
+}
+const mkWidget = src => ({
+  icon: src === 'tradera' ? '🛍' : '🔎', label: src === 'tradera' ? 'Tradera-bevakning' : 'Blocket-bevakning', ttl: 300000,
+  defaults: () => ({ query: '', url: '', category: '', maxprice: '', sort: '', count: 6, images: true, mins: 20, notify: false }),
+  fetch: w => jget('market/' + w.id),
+  render(w) {
+    const e = wdata(w); let h;
+    if (!e || !e.data) h = wloading(e);
+    else {
+      const items = e.data.items.slice(0, +w.count || 6);
+      h = items.map(i => mktItem(w, i)).join('');
+      if (!items.length) h = `<div class="empty">${e.data.error ? '' : (w.query || w.url) ? 'Inga träffar' : 'Ange ett sökord (✏️ i Inställningar)'}</div>`;
+      if (e.data.error) h += `<div class="muted sm" style="margin-top:6px">⚠️ ${esc(e.data.error)}</div>`;
+    }
+    return wcard(w, h, w.query ? `<span class="muted sm">${esc(w.query)}</span>` : '');
+  },
+  form: w => `${inp('Sökord', 'query', w.query || '', 'text', 'placeholder="t.ex. racercykel"')}
+    ${src === 'blocket' ? inp('…eller klistra in en Blocket-sökadress (med dina filter: region, kategori m.m.)', 'url', w.url || '', 'url', 'placeholder="https://www.blocket.se/…"') : ST.tradera ? inp('Kategori-ID (valfritt)', 'category', w.category || '', 'number', 'min="0"') : '<p class="muted sm">⚠️ Lägg in Tradera AppId/AppKey under Inställningar först.</p>'}
+    <div class="two">${inp('Högsta pris (kr, valfritt)', 'maxprice', w.maxprice || '', 'number', 'min="0"')}${sel('Sortering', 'sort', src === 'tradera' ? [['', 'Standard'], ['price', 'Billigast först'], ['end', 'Slutar snart']] : [['', 'Nyast först'], ['price', 'Billigast först']], w.sort || '')}</div>
+    <div class="two">${inp('Antal träffar', 'count', w.count || 6, 'number', 'min="1" max="30"')}${inp('Uppdatera var (min, minst 10)', 'mins', w.mins || 20, 'number', 'min="10"')}</div>
+    <label class="fl inl"><input type="checkbox" name="images" ${w.images !== false ? 'checked' : ''}><span>Bilder</span></label>
+    <label class="fl inl"><input type="checkbox" name="notify" ${w.notify ? 'checked' : ''}><span>🔔 Notis när nya träffar dyker upp</span></label>
+    <button type="button" class="btn sec sm" data-act="mkttest" data-t="${src}">🔎 Testa sökningen</button>${src === 'blocket' ? ` <button type="button" class="btn sec sm" data-act="mktdebug" data-id="${w.id}">🐞 Visa rådata</button>` : ''}`,
+  read: d => ({ query: (d.query || '').trim(), url: (d.url || '').trim(), category: d.category || '', maxprice: d.maxprice || '', sort: d.sort || '', count: +d.count || 6, images: !!d.images, mins: Math.max(10, +d.mins || 20), notify: !!d.notify }),
+});
+WTYPES.tradera = mkWidget('tradera');
+WTYPES.blocket = mkWidget('blocket');
+ACT.mktdebug = async el => {
+  toast('Hämtar…'); const r = await api('GET', 'market_debug/' + el.dataset.id);
+  modal(`<h2>🐞 Blocket rådata</h2><p class="muted sm">${r.error ? esc(r.error) : r.count + ' annonser lästes. Så här ser de två första ut (kopiera och skicka om pris/ort saknas):'}</p><textarea readonly style="min-height:260px;font-size:.75rem" onclick="this.select()">${esc(JSON.stringify(r, null, 1))}</textarea><div class="mdbar"><button class="btn" data-act="closemodal">Stäng</button></div>`);
+};
+ACT.mkttest = async el => {
+  const f = el.closest('form'), g = n => (f.querySelector(`[name=${n}]`) || {}).value || '';
+  toast('Testar…');
+  const r = await api('POST', 'market_test', { type: el.dataset.t, query: g('query'), url: g('url'), category: g('category'), maxprice: g('maxprice'), sort: g('sort') });
+  toast(r.error ? 'Fel: ' + r.error : `${r.count} träffar – t.ex. ${r.sample[0] || ''}`);
+};
+
+/* ---- Fondkort (Avanza Fonder-integrationen i Home Assistant) ---- */
+const FP = [['d', 'Dag'], ['w', 'Vecka'], ['m', 'Månad'], ['m3', '3 mån'], ['y', '1 år']];
+const pctCell = v => v == null ? '<td class="muted">–</td>' : `<td style="color:var(${v < 0 ? '--danger' : '--ok'});font-weight:600;white-space:nowrap">${v > 0 ? '+' : ''}${Number(v).toLocaleString(LOC, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%</td>`;
+const sek = n => n == null ? '–' : Math.round(n).toLocaleString(LOC).replace(/ /g, ' ') + ' kr';
+WTYPES.funds = {
+  icon: '📈', label: 'Fondinnehav (Avanza)', ttl: 300000,
+  defaults: () => ({ hidekr: false, showfunds: true }),
+  fetch: w => jget('funds/' + w.id),
+  render(w) {
+    const e = wdata(w); let h;
+    if (!e || !e.data) h = wloading(e);
+    else if (e.data.error) h = `<div class="empty">${esc(e.data.error)}</div>`;
+    else {
+      const d = e.data, t = d.total || {}, hasVal = t.value != null;
+      h = `<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px"><span class="muted sm">Totalt värde</span><b style="font-size:1.7rem">${w.hidekr ? '••• kr' : sek(t.value)}</b></div>
+       <div style="overflow-x:auto"><table class="ftab"><thead><tr><th></th>${FP.map(p => `<th>${p[1]}</th>`).join('')}</tr></thead><tbody>
+       ${hasVal ? `<tr class="ftot"><td class="fname"><b>Totalt</b></td>${FP.map(p => pctCell(t.pct[p[0]])).join('')}</tr>` : ''}
+       ${w.showfunds !== false ? d.funds.map(f => `<tr><td class="fname">${esc(f.name)}<div class="muted sm">${w.hidekr ? '' : (f.value != null ? sek(f.value) : (f.nav != null ? Number(f.nav).toLocaleString(LOC, { maximumFractionDigits: 2 }) + ' ' + esc(f.cur) : ''))}</div></td>${FP.map(p => pctCell(f.pct[p[0]])).join('')}</tr>`).join('') : ''}
+       </tbody></table></div>`;
+      if (!hasVal) h += '<div class="muted sm" style="margin-top:6px">Ange antal andelar i integrationen (id:antal) för att se värde i kronor.</div>';
+      else if (!w.hidekr && FP.some(p => t.chg && t.chg[p[0]] != null)) h += `<div class="muted sm" style="margin-top:6px">${FP.map(p => t.chg[p[0]] != null ? `${p[1]} ${t.chg[p[0]] > 0 ? '+' : ''}${sek(t.chg[p[0]])}` : '').filter(Boolean).join(' · ')}</div>`;
+    }
+    return wcard(w, h);
+  },
+  form: w => `<label class="fl inl"><input type="checkbox" name="showfunds" ${w.showfunds !== false ? 'checked' : ''}><span>Visa varje fond</span></label>
+    <label class="fl inl"><input type="checkbox" name="hidekr" ${w.hidekr ? 'checked' : ''}><span>Dölj belopp i kronor (visa bara procent)</span></label>
+    <p class="muted sm">Läser sensorerna från Home Assistant-integrationen <i>Avanza Fonder</i>. Fonderna och antal andelar anger du i integrationen.</p>`,
+  read: d => ({ showfunds: !!d.showfunds, hidekr: !!d.hidekr }),
+};
 ACT.rsstest = async el => {
   const urls = lines(el.closest('form').querySelector('[name=urls]').value);
   if (!urls.length) return toast('Lägg in minst en adress');
@@ -1355,17 +1617,20 @@ SUB.widget = async d => {
 ACT.widgetdel = async el => {
   if (!confirm('Ta bort kortet helt?')) return;
   const id = el.dataset.id; closeModal(); delete WD[id];
-  const cards = (S().settings.cards || []).filter(k => k !== id);
-  await api('PUT', 'settings', { widgets: widgets().filter(w => w.id !== id), cards });
-  if (dev('ft_cards')) setCards(cardOrder().filter(k => k !== id));
+  const cards = (S().settings.cards || []).filter(k => k !== id), t = tabsData();
+  const tabsShared = (S().settings.tabs || []).map(x => ({ ...x, cards: (x.cards || []).filter(k => k !== id) }));
+  await api('PUT', 'settings', { widgets: widgets().filter(w => w.id !== id), cards, ...(tabsShared.length ? { tabs: tabsShared } : {}) });
+  if (dev('ft_cards')) setCards(legacyOrder().filter(k => k !== id));
 };
 async function addToOrder(k) {
   const l = [...validOrder(), k];
-  if (dev('ft_cards')) setCards(l); else await api('PUT', 'settings', { cards: l });
+  const t = tabsData(), at = activeTab();
+  if (t) await api('PUT', 'settings', { tabs: t.map(x => x.id === at.id ? { ...x, cards: l } : x) });
+  else if (dev('ft_cards')) setCards(l); else await api('PUT', 'settings', { cards: l });
 }
 ACT.cardadd = async el => { await addToOrder(el.dataset.k); closeModal(); };
 ACT.cardnewmenu = () => {
-  const inOrder = validOrder();
+  const inOrder = allTabCards().filter(k => BUILTIN[k] || widgetById(k));
   const bi = Object.keys(BUILTIN).filter(k => !inOrder.includes(k));
   const parked = widgets().filter(w => !inOrder.includes(w.id));
   modal(`<h2>Lägg till kort</h2>
@@ -1386,10 +1651,10 @@ ACT.cardnew = async el => {
 };
 ACT.cardmove = el => { const l = validOrder(), i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; setCards(l); };
 ACT.cardrm = el => setCards(validOrder().filter(k => k !== el.dataset.k));
-ACT.cardsdefault = async () => { await api('PUT', 'settings', { cards: validOrder() }); toast('Sparat som standard för alla skärmar'); };
+ACT.cardsdefault = async () => { if (tabsData()) return toast('Flikarna delas redan av alla skärmar'); await api('PUT', 'settings', { cards: validOrder() }); toast('Sparat som standard för alla skärmar'); };
 function cardsManager() {
   const order = validOrder();
-  return `<div class="card wide"><h2>🧩 Kort på tavlan (den här skärmen)</h2><p class="muted sm">Sortera och välj vilka kort som visas på startsidan. Varje skärm kan ha egen layout – spara som standard för alla nya skärmar.</p>${order.map((k, i) => { const w = widgetById(k); return `<div class="row"><span class="t">${w ? `${WTYPES[w.type].icon} ${esc(w.title)}` : esc(BUILTIN[k])}</span>${w ? `<button class="ib" data-act="widgetedit" data-id="${k}" title="Inställningar">✏️</button>` : ''}<button class="ib" data-act="cardmove" data-i="${i}" data-d="-1">▲</button><button class="ib" data-act="cardmove" data-i="${i}" data-d="1">▼</button><button class="ib" data-act="cardrm" data-k="${k}" title="Dölj">✕</button></div>`; }).join('')}<div class="mdbar"><button class="btn sec" data-act="cardreset">Återställ</button><button class="btn sec" data-act="cardsdefault">Spara som standard för alla</button><button class="btn" data-act="cardnewmenu">＋ Lägg till kort</button></div></div>`;
+  return `<div class="card wide"><h2>🧩 ${tabsData() ? 'Kort i fliken ' + esc(activeTab().name) + ' (delas av alla skärmar)' : 'Kort på tavlan (den här skärmen)'}</h2><p class="muted sm">Sortera och välj vilka kort som visas på startsidan. Varje skärm kan ha egen layout – spara som standard för alla nya skärmar.</p>${order.map((k, i) => { const w = widgetById(k); return `<div class="row"><span class="t">${w ? `${WTYPES[w.type].icon} ${esc(w.title)}` : esc(BUILTIN[k])}</span>${w ? `<button class="ib" data-act="widgetedit" data-id="${k}" title="Inställningar">✏️</button>` : ''}<button class="ib" data-act="cardmove" data-i="${i}" data-d="-1">▲</button><button class="ib" data-act="cardmove" data-i="${i}" data-d="1">▼</button><button class="ib" data-act="cardrm" data-k="${k}" title="Dölj">✕</button></div>`; }).join('')}<div class="mdbar"><button class="btn sec" data-act="cardreset">Återställ</button><button class="btn sec" data-act="cardsdefault">Spara som standard för alla</button><button class="btn" data-act="cardnewmenu">＋ Lägg till kort</button></div></div>`;
 }
 
 /* ---- inbyggt Gantt-kort + HA-hjälp ---- */
@@ -1408,7 +1673,7 @@ setInterval(() => {
   if (!ST || sleeping || view !== 'home') return;
   document.querySelectorAll('.card[data-wid]').forEach(el => {
     const w = widgetById(el.dataset.wid);
-    if (w && ['tv', 'rss', 'dayinfo'].includes(w.type)) { const t = document.createElement('div'); t.innerHTML = widgetCard(w.id); if (t.firstElementChild) el.replaceWith(t.firstElementChild); }
+    if (w && ['tv', 'rss', 'dayinfo', 'tradera', 'blocket', 'funds'].includes(w.type)) { const t = document.createElement('div'); t.innerHTML = widgetCard(w.id); if (t.firstElementChild) el.replaceWith(t.firstElementChild); }
   });
 }, 60000);
 function tickClocks() { document.querySelectorAll('.wclock').forEach(e => { try { e.textContent = new Date().toLocaleTimeString(LOC, { timeZone: e.dataset.tz, hour: '2-digit', minute: '2-digit' }); } catch (x) { e.textContent = '?'; } }); }
@@ -1613,6 +1878,64 @@ ACT.homeedit = () => { homeEdit = !homeEdit; render(true); };
   };
   new MutationObserver(() => { prep(); const m = $('#modal'); if (m && m.firstElementChild && !m.contains(document.activeElement)) focusEl(items()[0]); }).observe($('#modal'), { childList: true });
   setTimeout(() => { prep(); focusEl(items().find(e => e.closest('.nav') && e.classList.contains('on')) || items()[0]); }, 800);
+})();
+
+
+/* ====== Skärmtangentbord (Cast-läge: Nest-skärmar saknar tangentbord) ====== */
+(function () {
+  if (!IS_CAST) return;
+  const L1 = 'qwertyuiopå', L2 = 'asdfghjklöä', L3 = 'zxcvbnm', N1 = '1234567890', N2 = '-/:;()€&@"', N3 = '.,?!\'+=%#*';
+  let tgt = null, shift = false, num = false, kb = null;
+  const okEl = e => e && ((e.tagName === 'TEXTAREA') || (e.tagName === 'INPUT' && /^(text|search|email|url|password|number|tel|)$/.test(e.type || '')));
+  function keysHtml() {
+    const r = (s, cls) => [...s].map(c => `<button type="button" class="k ${cls || ''}" data-k="${c}">${shift && !num ? c.toUpperCase() : c}</button>`).join('');
+    const a = num ? N1 : L1, b = num ? N2 : L2, c = num ? N3 : L3;
+    return `<div class="kr">${r(a)}</div><div class="kr">${r(b)}</div><div class="kr"><button type="button" class="k w ${shift ? 'on' : ''}" data-k="#shift">⇧</button>${r(c)}<button type="button" class="k w" data-k="#bs">⌫</button></div><div class="kr"><button type="button" class="k w" data-k="#num">${num ? 'ABC' : '123'}</button><button type="button" class="k sp" data-k=" ">mellanslag</button><button type="button" class="k w" data-k="#enter">↵</button><button type="button" class="k w" data-k="#close">▾</button></div>`;
+  }
+  function draw() { if (kb) kb.innerHTML = keysHtml(); }
+  function show(el) {
+    tgt = el;
+    if (!kb) {
+      kb = document.createElement('div'); kb.id = 'osk'; document.body.appendChild(kb);
+      kb.addEventListener('pointerdown', e => e.preventDefault());
+      kb.addEventListener('mousedown', e => e.preventDefault());
+      kb.addEventListener('click', e => { const b = e.target.closest('.k'); if (b) press(b.dataset.k); });
+    }
+    draw(); kb.style.display = 'block'; document.body.style.paddingBottom = kb.offsetHeight + 'px';
+    setTimeout(() => { try { el.scrollIntoView({ block: 'center' }); } catch (x) {} }, 60);
+  }
+  function hide() { if (kb) kb.style.display = 'none'; document.body.style.paddingBottom = ''; }
+  function put(txt) {
+    const el = tgt; if (!el) return;
+    if (el.type === 'number') { el.value = el.value + txt; el.dispatchEvent(new Event('input', { bubbles: true })); return; }
+    const s = el.selectionStart == null ? el.value.length : el.selectionStart, e2 = el.selectionEnd == null ? s : el.selectionEnd;
+    el.value = el.value.slice(0, s) + txt + el.value.slice(e2);
+    try { el.setSelectionRange(s + txt.length, s + txt.length); } catch (x) {}
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function press(k) {
+    const el = tgt; if (!el) return;
+    if (k === '#shift') { shift = !shift; return draw(); }
+    if (k === '#num') { num = !num; return draw(); }
+    if (k === '#close') { el.blur(); return hide(); }
+    if (k === '#bs') {
+      if (el.type === 'number') { el.value = el.value.slice(0, -1); } else {
+        const s = el.selectionStart == null ? el.value.length : el.selectionStart, e2 = el.selectionEnd == null ? s : el.selectionEnd;
+        if (s !== e2) el.value = el.value.slice(0, s) + el.value.slice(e2); else if (s > 0) { el.value = el.value.slice(0, s - 1) + el.value.slice(s); try { el.setSelectionRange(s - 1, s - 1); } catch (x) {} }
+      }
+      return el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    if (k === '#enter') {
+      if (el.tagName === 'TEXTAREA') return put('\n');
+      const f = el.closest('form'); hide(); el.blur();
+      if (f) { if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); }
+      return;
+    }
+    put(shift && !num ? k.toUpperCase() : k);
+    if (shift) { shift = false; draw(); }
+  }
+  document.addEventListener('focusin', e => { if (okEl(e.target)) show(e.target); });
+  document.addEventListener('pointerdown', e => { if (kb && kb.style.display === 'block' && !e.target.closest('#osk') && !okEl(e.target)) { hide(); if (document.activeElement && okEl(document.activeElement)) document.activeElement.blur(); } }, true);
 })();
 /* ====== Ordlista 1 (sv → en, fi, nb, da, de) ====== */
 const DICT_ROWS = [
@@ -2161,6 +2484,118 @@ DICT_ROWS.push(
 ['Av','Off','Pois','Av','Fra','Aus'],
 ['🔋 Tillåt i bakgrunden','🔋 Allow in background','🔋 Salli taustalla','🔋 Tillat i bakgrunnen','🔋 Tillad i baggrunden','🔋 Im Hintergrund erlauben'],
 ['Välj vem som äger telefonen. Sätt sedan personens Notiskanal till Familjetavlans Android-app (eller Båda). Kräver att telefonen når servern (hemma-wifi, VPN eller extern adress).','Choose who owns the phone. Then set the person\'s Notification channel to the Family Board Android app (or Both). The phone must be able to reach the server (home Wi-Fi, VPN or external address).','Valitse puhelimen omistaja. Aseta sitten henkilön Ilmoituskanavaksi Perhetaulun Android-sovellus (tai Molemmat). Puhelimen on tavoitettava palvelin (kotiwifi, VPN tai ulkoinen osoite).','Velg hvem som eier telefonen. Sett deretter personens Varselkanal til Familietavlens Android-app (eller Begge). Telefonen må nå serveren (hjemme-wifi, VPN eller ekstern adresse).','Vælg hvem der ejer telefonen. Sæt derefter personens Notifikationskanal til Familietavlens Android-app (eller Begge). Telefonen skal kunne nå serveren (hjemme-wifi, VPN eller ekstern adresse).','Wähle, wem das Telefon gehört. Stelle dann den Benachrichtigungskanal der Person auf die Android-App der Familientafel (oder Beide). Das Telefon muss den Server erreichen (WLAN zu Hause, VPN oder externe Adresse).'],
+['🎲 Slumpa middagar','🎲 Randomize dinners','🎲 Arvo illalliset','🎲 Slump middager','🎲 Slumpa middage','🎲 Abendessen auslosen'],
+['Plockar slumpmässigt ur Beslutshjulets alternativ','Picks at random from the Decision wheel options','Valitsee satunnaisesti Päätöspyörän vaihtoehdoista','Velger tilfeldig fra Beslutningshjulets alternativer','Vælger tilfældigt blandt Beslutningshjulets valg','Wählt zufällig aus den Optionen des Entscheidungsrads'],
+['Startdatum','Start date','Aloituspäivä','Startdato','Startdato','Startdatum'],
+['Antal dagar','Number of days','Päivien määrä','Antall dager','Antal dage','Anzahl Tage'],
+['Skriv över dagar som redan har middag','Overwrite days that already have dinner','Korvaa päivät, joille on jo illallinen','Skriv over dager som allerede har middag','Overskriv dage der allerede har middag','Tage überschreiben, die schon ein Abendessen haben'],
+['Ingen rätt två gånger innan alla använts','No dish twice until all have been used','Ei samaa ruokaa kahdesti ennen kuin kaikki on käytetty','Ingen rett to ganger før alle er brukt','Ingen ret to gange før alle er brugt','Kein Gericht zweimal, bevor alle verwendet wurden'],
+['Lägg först till maträtter på Beslutshjulet (Mer → Beslutshjul → Alternativ)','First add dishes to the Decision wheel (More → Decision wheel → Options)','Lisää ensin ruokia Päätöspyörään (Lisää → Päätöspyörä → Vaihtoehdot)','Legg først til retter på Beslutningshjulet (Mer → Beslutningshjul → Alternativer)','Tilføj først retter til Beslutningshjulet (Mere → Beslutningshjul → Valg)','Fügen Sie zuerst Gerichte zum Entscheidungsrad hinzu (Mehr → Entscheidungsrad → Optionen)'],
+['Alla dagar hade redan middag','All days already had dinner','Kaikilla päivillä oli jo illallinen','Alle dager hadde allerede middag','Alle dage havde allerede middag','Alle Tage hatten schon ein Abendessen'],
+['🤖 Skapa recept med Gemini AI för varje dag','🤖 Create recipes with Gemini AI for each day','🤖 Luo reseptit Gemini AI:lla jokaiselle päivälle','🤖 Lag oppskrifter med Gemini AI for hver dag','🤖 Opret opskrifter med Gemini AI for hver dag','🤖 Rezepte mit Gemini AI für jeden Tag erstellen'],
+['Portioner per recept','Servings per recipe','Annoksia per resepti','Porsjoner per oppskrift','Portioner pr. opskrift','Portionen pro Rezept'],
+['🤖 Vill du även få recept skapade? Lägg in en Gemini-nyckel under Inställningar.','🤖 Want recipes created too? Add a Gemini key under Settings.','🤖 Haluatko myös reseptit? Lisää Gemini-avain Asetuksissa.','🤖 Vil du også ha oppskrifter laget? Legg inn en Gemini-nøkkel under Innstillinger.','🤖 Vil du også have opskrifter oprettet? Læg en Gemini-nøgle ind under Indstillinger.','🤖 Möchten Sie auch Rezepte erstellen lassen? Hinterlegen Sie einen Gemini-Schlüssel unter Einstellungen.'],
+['🤖 Gemini AI (recept)','🤖 Gemini AI (recipes)','🤖 Gemini AI (reseptit)','🤖 Gemini AI (oppskrifter)','🤖 Gemini AI (opskrifter)','🤖 Gemini AI (Rezepte)'],
+['Används för att skapa recept åt de middagar du slumpar. Nyckeln sparas bara på servern och visas aldrig för tavlorna. Hämta en nyckel på aistudio.google.com.','Used to create recipes for the dinners you randomize. The key is stored only on the server and never shown to the boards. Get a key at aistudio.google.com.','Käytetään arvottujen illallisten reseptien luomiseen. Avain tallennetaan vain palvelimelle eikä sitä näytetä tauluille. Hanki avain osoitteesta aistudio.google.com.','Brukes til å lage oppskrifter til middagene du trekker. Nøkkelen lagres bare på serveren og vises aldri på tavlene. Hent en nøkkel på aistudio.google.com.','Bruges til at oprette opskrifter til de middage du trækker. Nøglen gemmes kun på serveren og vises aldrig på tavlerne. Hent en nøgle på aistudio.google.com.','Wird verwendet, um Rezepte für die ausgelosten Abendessen zu erstellen. Der Schlüssel wird nur auf dem Server gespeichert und nie auf den Tafeln angezeigt. Schlüssel unter aistudio.google.com.'],
+['API-nyckel','API key','API-avain','API-nøkkel','API-nøgle','API-Schlüssel'],
+['Modell','Model','Malli','Modell','Model','Modell'],
+['🧪 Testa','🧪 Test','🧪 Testaa','🧪 Test','🧪 Test','🧪 Testen'],
+['🗑 Ta bort nyckel','🗑 Remove key','🗑 Poista avain','🗑 Fjern nøkkel','🗑 Fjern nøgle','🗑 Schlüssel entfernen'],
+['Nyckeln sparad','Key saved','Avain tallennettu','Nøkkelen lagret','Nøglen gemt','Schlüssel gespeichert'],
+['Nyckeln borttagen','Key removed','Avain poistettu','Nøkkelen fjernet','Nøglen fjernet','Schlüssel entfernt'],
+['Ta bort Gemini-nyckeln?','Remove the Gemini key?','Poistetaanko Gemini-avain?','Fjerne Gemini-nøkkelen?','Fjern Gemini-nøglen?','Gemini-Schlüssel entfernen?'],
+['✓ Gemini svarar','✓ Gemini responds','✓ Gemini vastaa','✓ Gemini svarer','✓ Gemini svarer','✓ Gemini antwortet'],
+['🗑 Ta bort alla slumpade','🗑 Delete all randomized','🗑 Poista kaikki arvotut','🗑 Fjern alle trukne','🗑 Fjern alle trukne','🗑 Alle ausgelosten löschen'],
+['☑ Markera','☑ Select','☑ Valitse','☑ Marker','☑ Markér','☑ Auswählen'],
+['✕ Avsluta markering','✕ End selection','✕ Lopeta valinta','✕ Avslutt markering','✕ Afslut markering','✕ Auswahl beenden'],
+['✕ Klar','✕ Done','✕ Valmis','✕ Ferdig','✕ Færdig','✕ Fertig'],
+['🗑 Ta bort valda','🗑 Delete selected','🗑 Poista valitut','🗑 Fjern valgte','🗑 Fjern valgte','🗑 Ausgewählte löschen'],
+['Markera alla','Select all','Valitse kaikki','Marker alle','Markér alle','Alle auswählen'],
+['🗑 Radera valda','🗑 Delete selected','🗑 Poista valitut','🗑 Slett valgte','🗑 Slet valgte','🗑 Ausgewählte löschen'],
+['🗑 Ta bort middagar','🗑 Delete dinners','🗑 Poista illalliset','🗑 Fjern middager','🗑 Fjern middage','🗑 Abendessen löschen'],
+['🗑 Ta bort','🗑 Delete','🗑 Poista','🗑 Fjern','🗑 Fjern','🗑 Löschen'],
+['Inga middagar bland de valda dagarna','No dinners among the selected days','Valituilla päivillä ei ole illallisia','Ingen middag blant de valgte dagene','Ingen middage blandt de valgte dage','Keine Abendessen unter den ausgewählten Tagen'],
+['Inga slumpade middagar att ta bort','No randomized dinners to delete','Ei arvottuja illallisia poistettavaksi','Ingen trukne middager å fjerne','Ingen trukne middage at fjerne','Keine ausgelosten Abendessen zum Löschen'],
+['Inköpslistan tömd','Shopping list emptied','Ostoslista tyhjennetty','Handlelisten tømt','Indkøbslisten tømt','Einkaufsliste geleert'],
+['📖 Öppna recept','📖 Open recipe','📖 Avaa resepti','📖 Åpne oppskrift','📖 Åbn opskrift','📖 Rezept öffnen'],
+['Skapa recept med Gemini AI','Create recipe with Gemini AI','Luo resepti Gemini AI:lla','Lag oppskrift med Gemini AI','Opret opskrift med Gemini AI','Rezept mit Gemini AI erstellen'],
+['Välj befintligt recept','Choose existing recipe','Valitse olemassa oleva resepti','Velg eksisterende oppskrift','Vælg eksisterende opskrift','Vorhandenes Rezept wählen'],
+['📖 Välj befintligt recept','📖 Choose existing recipe','📖 Valitse olemassa oleva resepti','📖 Velg eksisterende oppskrift','📖 Vælg eksisterende opskrift','📖 Vorhandenes Rezept wählen'],
+['🤖 Skapa recept (AI)','🤖 Create recipe (AI)','🤖 Luo resepti (AI)','🤖 Lag oppskrift (AI)','🤖 Opret opskrift (AI)','🤖 Rezept erstellen (KI)'],
+['🤖 Recept för valda','🤖 Recipes for selected','🤖 Reseptit valituille','🤖 Oppskrifter for valgte','🤖 Opskrifter til valgte','🤖 Rezepte für Ausgewählte'],
+['🤖 Skapa med AI','🤖 Create with AI','🤖 Luo tekoälyllä','🤖 Lag med AI','🤖 Opret med AI','🤖 Mit KI erstellen'],
+['🤖 Skapa recept med AI','🤖 Create recipe with AI','🤖 Luo resepti tekoälyllä','🤖 Lag oppskrift med AI','🤖 Opret opskrift med AI','🤖 Rezept mit KI erstellen'],
+['Maträtt','Dish','Ruoka','Rett','Ret','Gericht'],
+['Portioner','Servings','Annokset','Porsjoner','Portioner','Portionen'],
+['📖 Välj recept','📖 Choose recipe','📖 Valitse resepti','📖 Velg oppskrift','📖 Vælg opskrift','📖 Rezept wählen'],
+['Sök recept…','Search recipes…','Hae reseptejä…','Søk oppskrifter…','Søg opskrifter…','Rezepte suchen…'],
+['Receptboken är tom','The recipe book is empty','Reseptikirja on tyhjä','Oppskriftsboken er tom','Opskriftsbogen er tom','Das Rezeptbuch ist leer'],
+['Skriv in en maträtt först','Enter a dish first','Kirjoita ensin ruoka','Skriv inn en rett først','Skriv en ret ind først','Geben Sie zuerst ein Gericht ein'],
+['Inga middagar saknar recept','No dinners are missing recipes','Kaikilla illallisilla on resepti','Ingen middager mangler oppskrift','Ingen middage mangler opskrift','Keine Abendessen ohne Rezept'],
+['Lägg in en Gemini-nyckel under Inställningar','Add a Gemini key under Settings','Lisää Gemini-avain Asetuksissa','Legg inn en Gemini-nøkkel under Innstillinger','Læg en Gemini-nøgle ind under Indstillinger','Hinterlegen Sie einen Gemini-Schlüssel unter Einstellungen'],
+['Skapar recept…','Creating recipes…','Luodaan reseptejä…','Lager oppskrifter…','Opretter opskrifter…','Rezepte werden erstellt…'],
+['Tradera-bevakning','Tradera watch','Traderan seuranta','Tradera-overvåking','Tradera-overvågning','Tradera-Beobachtung'],
+['Blocket-bevakning','Blocket watch','Blocket-seuranta','Blocket-overvåking','Blocket-overvågning','Blocket-Beobachtung'],
+['Köp nu','Buy now','Osta heti','Kjøp nå','Køb nu','Sofort kaufen'],
+['Bud','Bid','Tarjous','Bud','Bud','Gebot'],
+['Utrop','Starting price','Lähtöhinta','Utrop','Udråb','Startpreis'],
+['Inga träffar','No matches','Ei osumia','Ingen treff','Ingen hits','Keine Treffer'],
+['Ange ett sökord (✏️ i Inställningar)','Enter a search term (✏️ in Settings)','Anna hakusana (✏️ Asetuksissa)','Angi et søkeord (✏️ i Innstillinger)','Angiv et søgeord (✏️ i Indstillinger)','Suchbegriff eingeben (✏️ in den Einstellungen)'],
+['Sökord','Search term','Hakusana','Søkeord','Søgeord','Suchbegriff'],
+['…eller klistra in en Blocket-sökadress (med dina filter: region, kategori m.m.)','…or paste a Blocket search address (with your filters: region, category etc.)','…tai liitä Blocket-hakuosoite (suodattimillasi: alue, luokka jne.)','…eller lim inn en Blocket-søkeadresse (med dine filtre: region, kategori osv.)','…eller indsæt en Blocket-søgeadresse (med dine filtre: region, kategori osv.)','…oder fügen Sie eine Blocket-Suchadresse ein (mit Ihren Filtern: Region, Kategorie usw.)'],
+['Kategori-ID (valfritt)','Category ID (optional)','Luokka-ID (valinnainen)','Kategori-ID (valgfritt)','Kategori-ID (valgfrit)','Kategorie-ID (optional)'],
+['⚠️ Lägg in Tradera AppId/AppKey under Inställningar först.','⚠️ Add the Tradera AppId/AppKey under Settings first.','⚠️ Lisää Traderan AppId/AppKey ensin Asetuksissa.','⚠️ Legg først inn Tradera AppId/AppKey under Innstillinger.','⚠️ Læg først Tradera AppId/AppKey ind under Indstillinger.','⚠️ Hinterlegen Sie zuerst Tradera AppId/AppKey unter Einstellungen.'],
+['Högsta pris (kr, valfritt)','Max price (kr, optional)','Enimmäishinta (kr, valinnainen)','Maks pris (kr, valgfritt)','Maks pris (kr, valgfrit)','Höchstpreis (kr, optional)'],
+['Sortering','Sort order','Järjestys','Sortering','Sortering','Sortierung'],
+['Billigast först','Cheapest first','Halvin ensin','Billigst først','Billigst først','Günstigste zuerst'],
+['Slutar snart','Ending soon','Päättyy pian','Slutter snart','Slutter snart','Endet bald'],
+['Nyast först','Newest first','Uusin ensin','Nyeste først','Nyeste først','Neueste zuerst'],
+['Antal träffar','Number of results','Osumien määrä','Antall treff','Antal hits','Anzahl Treffer'],
+['Uppdatera var (min, minst 10)','Update every (min, at least 10)','Päivitä (min, vähintään 10)','Oppdater hver (min, minst 10)','Opdater hver (min, mindst 10)','Aktualisieren alle (Min., mind. 10)'],
+['🔔 Notis när nya träffar dyker upp','🔔 Notify when new matches appear','🔔 Ilmoitus uusista osumista','🔔 Varsle når nye treff dukker opp','🔔 Giv besked når nye hits dukker op','🔔 Benachrichtigen bei neuen Treffern'],
+['🔎 Testa sökningen','🔎 Test the search','🔎 Testaa haku','🔎 Test søket','🔎 Test søgningen','🔎 Suche testen'],
+['🛍 Tradera API','🛍 Tradera API','🛍 Tradera API','🛍 Tradera API','🛍 Tradera API','🛍 Tradera API'],
+['Behövs för Tradera-bevakning. Ansök gratis om AppId och AppKey hos Tradera (api.tradera.com). Nycklarna sparas bara på servern.','Needed for the Tradera watch. Apply for a free AppId and AppKey from Tradera (api.tradera.com). The keys are stored only on the server.','Tarvitaan Tradera-seurantaan. Hae ilmainen AppId ja AppKey Traderalta (api.tradera.com). Avaimet tallennetaan vain palvelimelle.','Trengs for Tradera-overvåking. Søk gratis om AppId og AppKey hos Tradera (api.tradera.com). Nøklene lagres bare på serveren.','Bruges til Tradera-overvågning. Ansøg gratis om AppId og AppKey hos Tradera (api.tradera.com). Nøglerne gemmes kun på serveren.','Erforderlich für die Tradera-Beobachtung. Beantragen Sie kostenlos AppId und AppKey bei Tradera (api.tradera.com). Die Schlüssel werden nur auf dem Server gespeichert.'],
+['Tradera-nycklar sparade','Tradera keys saved','Tradera-avaimet tallennettu','Tradera-nøkler lagret','Tradera-nøgler gemt','Tradera-Schlüssel gespeichert'],
+['Fyll i både AppId och AppKey','Fill in both AppId and AppKey','Täytä sekä AppId että AppKey','Fyll inn både AppId og AppKey','Udfyld både AppId og AppKey','Füllen Sie AppId und AppKey aus'],
+['🗑 Ta bort nycklar','🗑 Remove keys','🗑 Poista avaimet','🗑 Fjern nøkler','🗑 Fjern nøgler','🗑 Schlüssel entfernen'],
+['Ta bort Tradera-nycklarna?','Remove the Tradera keys?','Poistetaanko Tradera-avaimet?','Fjerne Tradera-nøklene?','Fjern Tradera-nøglerne?','Tradera-Schlüssel entfernen?'],
+['Nycklarna borttagna','Keys removed','Avaimet poistettu','Nøklene fjernet','Nøglerne fjernet','Schlüssel entfernt'],
+['Tradera AppId/AppKey saknas (Inställningar → Tradera)','Tradera AppId/AppKey missing (Settings → Tradera)','Tradera AppId/AppKey puuttuu (Asetukset → Tradera)','Tradera AppId/AppKey mangler (Innstillinger → Tradera)','Tradera AppId/AppKey mangler (Indstillinger → Tradera)','Tradera AppId/AppKey fehlt (Einstellungen → Tradera)'],
+['Ange ett sökord','Enter a search term','Anna hakusana','Angi et søkeord','Angiv et søgeord','Suchbegriff eingeben'],
+['Hittade inga annonser – sökningen gav inget, eller Blocket har ändrat sidan/blockerat anropet','No ads found – the search returned nothing, or Blocket changed the page/blocked the request','Ilmoituksia ei löytynyt – haku ei tuottanut mitään tai Blocket on muuttanut sivua/estänyt pyynnön','Fant ingen annonser – søket ga ingenting, eller Blocket har endret siden/blokkert forespørselen','Fandt ingen annoncer – søgningen gav intet, eller Blocket har ændret siden/blokeret anmodningen','Keine Anzeigen gefunden – die Suche ergab nichts, oder Blocket hat die Seite geändert/die Anfrage blockiert'],
+['🐞 Visa rådata','🐞 Show raw data','🐞 Näytä raakadata','🐞 Vis rådata','🐞 Vis rådata','🐞 Rohdaten anzeigen'],
+['🐞 Blocket rådata','🐞 Blocket raw data','🐞 Blocketin raakadata','🐞 Blocket rådata','🐞 Blocket rådata','🐞 Blocket-Rohdaten'],
+['＋ Flik','＋ Tab','＋ Välilehti','＋ Fane','＋ Fane','＋ Tab'],
+['＋ Ny flik','＋ New tab','＋ Uusi välilehti','＋ Ny fane','＋ Ny fane','＋ Neuer Tab'],
+['t.ex. Mat, Bevakning, Hem','e.g. Food, Watch, Home','esim. Ruoka, Seuranta, Koti','f.eks. Mat, Overvåking, Hjem','f.eks. Mad, Overvågning, Hjem','z. B. Essen, Beobachtung, Zuhause'],
+['Skapa','Create','Luo','Opprett','Opret','Erstellen'],
+['Ändra fliken','Edit tab','Muokkaa välilehteä','Endre fanen','Rediger fanen','Tab bearbeiten'],
+['✏️ Ändra fliken','✏️ Edit tab','✏️ Muokkaa välilehteä','✏️ Endre fanen','✏️ Rediger fanen','✏️ Tab bearbeiten'],
+['◀ Flytta','◀ Move','◀ Siirrä','◀ Flytt','◀ Flyt','◀ Verschieben'],
+['Flytta ▶','Move ▶','Siirrä ▶','Flytt ▶','Flyt ▶','Verschieben ▶'],
+['Ta bort fliken','Delete tab','Poista välilehti','Fjern fanen','Fjern fanen','Tab löschen'],
+['⇄ Flytta till flik','⇄ Move to tab','⇄ Siirrä välilehteen','⇄ Flytt til fane','⇄ Flyt til fane','⇄ In Tab verschieben'],
+['Flytta till annan flik','Move to another tab','Siirrä toiseen välilehteen','Flytt til en annen fane','Flyt til en anden fane','In anderen Tab verschieben'],
+['Fondinnehav (Avanza)','Fund holdings (Avanza)','Rahastosijoitukset (Avanza)','Fondsbeholdning (Avanza)','Fondsbeholdning (Avanza)','Fondsbestand (Avanza)'],
+['Totalt värde','Total value','Kokonaisarvo','Total verdi','Samlet værdi','Gesamtwert'],
+['Dag','Day','Päivä','Dag','Dag','Tag'],
+['Totalt','Total','Yhteensä','Totalt','Samlet','Gesamt'],
+['3 mån','3 mo','3 kk','3 mnd','3 mdr','3 Mon.'],
+['1 år','1 yr','1 v','1 år','1 år','1 J.'],
+['Visa varje fond','Show each fund','Näytä jokainen rahasto','Vis hver fond','Vis hver fond','Jeden Fonds anzeigen'],
+['Dölj belopp i kronor (visa bara procent)','Hide amounts in SEK (show only percent)','Piilota eurot kruunuina (näytä vain prosentit)','Skjul beløp i kroner (vis bare prosent)','Skjul beløb i kroner (vis kun procent)','Beträge in SEK ausblenden (nur Prozent anzeigen)'],
+['Läser sensorerna från Home Assistant-integrationen Avanza Fonder. Fonderna och antal andelar anger du i integrationen.','Reads the sensors from the Home Assistant integration Avanza Fonder. You enter the funds and number of units in the integration.','Lukee anturit Home Assistant -integraatiosta Avanza Fonder. Rahastot ja osuudet syötetään integraatiossa.','Leser sensorene fra Home Assistant-integrasjonen Avanza Fonder. Fond og antall andeler angir du i integrasjonen.','Læser sensorerne fra Home Assistant-integrationen Avanza Fonder. Fonde og antal andele angiver du i integrationen.','Liest die Sensoren der Home-Assistant-Integration Avanza Fonder. Fonds und Anteile geben Sie in der Integration an.'],
+['Ange antal andelar i integrationen (id:antal) för att se värde i kronor.','Enter the number of units in the integration (id:units) to see value in SEK.','Anna osuuksien määrä integraatiossa (id:määrä) nähdäksesi arvon kruunuina.','Angi antall andeler i integrasjonen (id:antall) for å se verdi i kroner.','Angiv antal andele i integrationen (id:antal) for at se værdi i kroner.','Geben Sie die Anzahl der Anteile in der Integration an (id:Anzahl), um den Wert in SEK zu sehen.'],
+['Hittade inga fondsensorer (integrationen Avanza Fonder)','No fund sensors found (the Avanza Fonder integration)','Rahastoantureita ei löytynyt (Avanza Fonder -integraatio)','Fant ingen fondssensorer (integrasjonen Avanza Fonder)','Fandt ingen fondssensorer (integrationen Avanza Fonder)','Keine Fonds-Sensoren gefunden (Integration Avanza Fonder)'],
+['📺 Visa på Google Nest-skärm','📺 Show on Google Nest display','📺 Näytä Google Nest -näytöllä','📺 Vis på Google Nest-skjerm','📺 Vis på Google Nest-skærm','📺 Auf Google-Nest-Display zeigen'],
+['Tavlans adress','Board address','Taulun osoite','Tavlens adresse','Tavlens adresse','Adresse der Tafel'],
+['Aktiv från','Active from','Aktiivinen alkaen','Aktiv fra','Aktiv fra','Aktiv von'],
+['Aktiv till','Active until','Aktiivinen asti','Aktiv til','Aktiv til','Aktiv bis'],
+['▶ Visa nu','▶ Show now','▶ Näytä nyt','▶ Vis nå','▶ Vis nu','▶ Jetzt zeigen'],
+['⏹ Stoppa','⏹ Stop','⏹ Pysäytä','⏹ Stopp','⏹ Stop','⏹ Stoppen'],
+['✓ Skickat till skärmen','✓ Sent to the display','✓ Lähetetty näytölle','✓ Sendt til skjermen','✓ Sendt til skærmen','✓ An das Display gesendet'],
+['Tema på skärmen','Display theme','Näytön teema','Skjermens tema','Skærmens tema','Design der Anzeige'],
 ['Tillägg','Add-on','Lisäosa','Tillegg','Tilføjelse','Add-on']
 );
 /* ====== SPRÅK (i18n) ====== */
@@ -2231,6 +2666,32 @@ const W = x => tr(x);
 const WK = { en: 'Week', fi: 'Viikko', nb: 'Uke', da: 'Uge', de: 'Woche' };
 const UN = { minuter: 'minuter', timmar: 'timmar', dagar: 'dagar', veckor: 'veckor', månader: 'månader' };
 PATTERNS.push(
+  [/^(Dag|Vecka|Månad|3 mån|1 år) ([+-]?[\d  ]+ kr)(.*)$/, (p, v, rest) => { const n = { Dag: { en: 'Day', fi: 'Päivä', nb: 'Dag', da: 'Dag', de: 'Tag' }, Vecka: { en: 'Week', fi: 'Viikko', nb: 'Uke', da: 'Uge', de: 'Woche' }, Månad: { en: 'Month', fi: 'Kuukausi', nb: 'Måned', da: 'Måned', de: 'Monat' }, '3 mån': { en: '3 mo', fi: '3 kk', nb: '3 mnd', da: '3 mdr', de: '3 Mon.' }, '1 år': { en: '1 yr', fi: '1 v', nb: '1 år', da: '1 år', de: '1 J.' } }[p][LANG]; return n ? `${n} ${v}${rest}` : null; }],
+  [/^Ta bort fliken "(.*)"\? Dess kort flyttas till första fliken\.$/, n => ({ en: `Delete the tab "${n}"? Its cards move to the first tab.`, fi: `Poistetaanko välilehti "${n}"? Sen kortit siirretään ensimmäiseen välilehteen.`, nb: `Fjerne fanen "${n}"? Kortene flyttes til første fane.`, da: `Fjern fanen "${n}"? Dens kort flyttes til første fane.`, de: `Tab "${n}" löschen? Seine Karten wandern in den ersten Tab.` }[LANG] || null)],
+  [/^(\d+) annonser lästes\. Så här ser de två första ut \(kopiera och skicka om pris\/ort saknas\):$/, n => ({ en: `${n} ads were read. Here are the first two (copy and send if price/place is missing):`, fi: `${n} ilmoitusta luettiin. Tässä kaksi ensimmäistä (kopioi ja lähetä, jos hinta/paikka puuttuu):`, nb: `${n} annonser ble lest. Her er de to første (kopier og send hvis pris/sted mangler):`, da: `${n} annoncer blev læst. Her er de to første (kopiér og send hvis pris/sted mangler):`, de: `${n} Anzeigen gelesen. Hier die ersten beiden (kopieren und senden, falls Preis/Ort fehlt):` }[LANG] || null)],
+  [/^· Köp nu (.+)$/, p => ({ en: '· Buy now', fi: '· Osta heti', nb: '· Kjøp nå', da: '· Køb nu', de: '· Sofort kaufen' }[LANG] || null) ? ({ en: '· Buy now', fi: '· Osta heti', nb: '· Kjøp nå', da: '· Køb nu', de: '· Sofort kaufen' }[LANG]) + ' ' + p : null],
+  [/^(\d+) bud$/, n => ({ en: `${n} bids`, fi: `${n} tarjousta`, nb: `${n} bud`, da: `${n} bud`, de: `${n} Gebote` }[LANG] || null)],
+  [/^Slutar om (.+)$/, t => { const u = x => x.replace(/ d\b/, { en: ' d', fi: ' pv', nb: ' d', da: ' d', de: ' T' }[LANG] || ' d'); const E = { en: 'Ends in', fi: 'Päättyy', nb: 'Slutter om', da: 'Slutter om', de: 'Endet in' }[LANG]; return E ? `${E} ${u(t)}` : null; }],
+  [/^Blocket blockerade anropet \(HTTP (\d+)\) – försök igen senare eller sällan$/, n => ({ en: `Blocket blocked the request (HTTP ${n}) – try again later or less often`, fi: `Blocket esti pyynnön (HTTP ${n}) – yritä myöhemmin tai harvemmin`, nb: `Blocket blokkerte forespørselen (HTTP ${n}) – prøv igjen senere eller sjeldnere`, da: `Blocket blokerede anmodningen (HTTP ${n}) – prøv igen senere eller sjældnere`, de: `Blocket hat die Anfrage blockiert (HTTP ${n}) – später oder seltener erneut versuchen` }[LANG] || null)],
+  [/^(\d+) träffar – t\.ex\. (.*)$/, (n, t) => ({ en: `${n} matches – e.g. ${t}`, fi: `${n} osumaa – esim. ${t}`, nb: `${n} treff – f.eks. ${t}`, da: `${n} hits – f.eks. ${t}`, de: `${n} Treffer – z. B. ${t}` }[LANG] || null)],
+  [/^🤖 Skapa saknade recept \((\d+)\)$/, n => ({ en: `🤖 Create missing recipes (${n})`, fi: `🤖 Luo puuttuvat reseptit (${n})`, nb: `🤖 Lag manglende oppskrifter (${n})`, da: `🤖 Opret manglende opskrifter (${n})`, de: `🤖 Fehlende Rezepte erstellen (${n})` }[LANG] || null)],
+  [/^Skapar (\d+) recept…$/, n => ({ en: `Creating ${n} recipes…`, fi: `Luodaan ${n} reseptiä…`, nb: `Lager ${n} oppskrifter…`, da: `Opretter ${n} opskrifter…`, de: `${n} Rezepte werden erstellt…` }[LANG] || null)],
+  [/^Sparat i receptboken: (.+)$/, t => ({ en: `Saved to recipe book: ${t}`, fi: `Tallennettu reseptikirjaan: ${t}`, nb: `Lagret i oppskriftsboken: ${t}`, da: `Gemt i opskriftsbogen: ${t}`, de: `Im Rezeptbuch gespeichert: ${t}` }[LANG] || null)],
+  [/^Radera ALLA (\d+) recept\?$/, n => ({ en: `Delete ALL ${n} recipes?`, fi: `Poistetaanko KAIKKI ${n} reseptiä?`, nb: `Slette ALLE ${n} oppskrifter?`, da: `Slette ALLE ${n} opskrifter?`, de: `ALLE ${n} Rezepte löschen?` }[LANG] || null)],
+  [/^Radera (\d+) valda recept\?$/, n => ({ en: `Delete ${n} selected recipes?`, fi: `Poistetaanko ${n} valittua reseptiä?`, nb: `Slette ${n} valgte oppskrifter?`, da: `Slette ${n} valgte opskrifter?`, de: `${n} ausgewählte Rezepte löschen?` }[LANG] || null)],
+  [/^Radera allt på inköpslistan \((\d+) varor\)\?$/, n => ({ en: `Delete everything on the shopping list (${n} items)?`, fi: `Poistetaanko kaikki ostoslistalta (${n} tuotetta)?`, nb: `Slette alt på handlelisten (${n} varer)?`, da: `Slette alt på indkøbslisten (${n} varer)?`, de: `Alles auf der Einkaufsliste löschen (${n} Artikel)?` }[LANG] || null)],
+  [/^(\d+) valda$/, n => ({ en: `${n} selected`, fi: `${n} valittu`, nb: `${n} valgt`, da: `${n} valgt`, de: `${n} ausgewählt` }[LANG] || null)],
+  [/^🗑 Alla slumpade \((\d+)\)$/, n => ({ en: `🗑 All randomized (${n})`, fi: `🗑 Kaikki arvotut (${n})`, nb: `🗑 Alle trukne (${n})`, da: `🗑 Alle trukne (${n})`, de: `🗑 Alle ausgelosten (${n})` }[LANG] || null)],
+  [/^🗑 Ta bort alla slumpade \((\d+)\)$/, n => ({ en: `🗑 Delete all randomized (${n})`, fi: `🗑 Poista kaikki arvotut (${n})`, nb: `🗑 Fjern alle trukne (${n})`, da: `🗑 Fjern alle trukne (${n})`, de: `🗑 Alle ausgelosten löschen (${n})` }[LANG] || null)],
+  [/^🗑 Radera alla \((\d+)\)$/, n => ({ en: `🗑 Delete all (${n})`, fi: `🗑 Poista kaikki (${n})`, nb: `🗑 Slett alle (${n})`, da: `🗑 Slet alle (${n})`, de: `🗑 Alle löschen (${n})` }[LANG] || null)],
+  [/^🗑 Töm hela listan \((\d+)\)$/, n => ({ en: `🗑 Empty the whole list (${n})`, fi: `🗑 Tyhjennä koko lista (${n})`, nb: `🗑 Tøm hele listen (${n})`, da: `🗑 Tøm hele listen (${n})`, de: `🗑 Ganze Liste leeren (${n})` }[LANG] || null)],
+  [/^(\d+) middagar tas bort( \(alla som slumpats fram\))?\.$/, (n, a) => ({ en: `${n} dinners will be deleted${a ? ' (all randomized)' : ''}.`, fi: `${n} illallista poistetaan${a ? ' (kaikki arvotut)' : ''}.`, nb: `${n} middager fjernes${a ? ' (alle trukne)' : ''}.`, da: `${n} middage fjernes${a ? ' (alle trukne)' : ''}.`, de: `${n} Abendessen werden gelöscht${a ? ' (alle ausgelosten)' : ''}.` }[LANG] || null)],
+  [/^Ta även bort kopplade recept \((\d+) st\)$/, n => ({ en: `Also delete linked recipes (${n})`, fi: `Poista myös liitetyt reseptit (${n})`, nb: `Fjern også tilknyttede oppskrifter (${n})`, da: `Fjern også tilknyttede opskrifter (${n})`, de: `Auch verknüpfte Rezepte löschen (${n})` }[LANG] || null)],
+  [/^(\d+) dagar rensade(?:, (\d+) recept borttagna)?$/, (a, b) => ({ en: `${a} days cleared${b ? `, ${b} recipes removed` : ''}`, fi: `${a} päivää tyhjennetty${b ? `, ${b} reseptiä poistettu` : ''}`, nb: `${a} dager tømt${b ? `, ${b} oppskrifter fjernet` : ''}`, da: `${a} dage ryddet${b ? `, ${b} opskrifter fjernet` : ''}`, de: `${a} Tage geleert${b ? `, ${b} Rezepte entfernt` : ''}` }[LANG] || null)],
+  [/^(\d+) recept raderade$/, n => ({ en: `${n} recipes deleted`, fi: `${n} reseptiä poistettu`, nb: `${n} oppskrifter slettet`, da: `${n} opskrifter slettet`, de: `${n} Rezepte gelöscht` }[LANG] || null)],
+  [/^⏳ Skapar recept \((\d+) kvar\)…$/, n => ({ en: `⏳ Creating recipes (${n} left)…`, fi: `⏳ Luodaan reseptejä (${n} jäljellä)…`, nb: `⏳ Lager oppskrifter (${n} igjen)…`, da: `⏳ Opretter opskrifter (${n} tilbage)…`, de: `⏳ Rezepte werden erstellt (${n} übrig)…` }[LANG] || null)],
+  [/^(\d+) middagar inlagda – skapar (\d+) recept…$/, (a, b) => ({ en: `${a} dinners added – creating ${b} recipes…`, fi: `${a} illallista lisätty – luodaan ${b} reseptiä…`, nb: `${a} middager lagt inn – lager ${b} oppskrifter…`, da: `${a} middage lagt ind – opretter ${b} opskrifter…`, de: `${a} Abendessen eingetragen – ${b} Rezepte werden erstellt…` }[LANG] || null)],
+  [/^(\d+) middagar inlagda$/, a => ({ en: `${a} dinners added`, fi: `${a} illallista lisätty`, nb: `${a} middager lagt inn`, da: `${a} middage lagt ind`, de: `${a} Abendessen eingetragen` }[LANG] || null)],
   [/^([Vv])ecka (\d+)$/, (c, n) => (c === 'V' ? WK[LANG] : WK[LANG].toLowerCase()) + ' ' + n],
   [/^Var (\d+) (minuter|timmar|dagar|veckor|månader) efter utförd$/, (n, u) => ({ en: `Every ${n} ${W(u)} after completion`, fi: `Joka ${n}. ${W(u)} suorituksesta`, nb: `Hver ${n}. ${W(u)} etter utført`, da: `Hver ${n}. ${W(u)} efter udført`, de: `Alle ${n} ${W(u)} nach Erledigung` })[LANG]],
   [/^nästa (.+)$/, (x) => ({ en: 'next ', fi: 'seuraava ', nb: 'neste ', da: 'næste ', de: 'nächste: ' })[LANG] + W(x)],
@@ -2301,6 +2762,10 @@ const HELP = [
   ['Appen känner igen TV automatiskt och slår på TV-läge: styr med piltangenterna, OK väljer, Tillbaka går ett steg. Första gången anger du serverns adress (t.ex. http://192.168.1.10:8765). Den kan ändras via menyn i appen.','The app detects a TV automatically and switches on TV mode: use the arrow keys, OK selects, Back goes one step. The first time you enter the server address (e.g. http://192.168.1.10:8765). You can change it from the app menu.','Sovellus tunnistaa television automaattisesti ja ottaa TV-tilan käyttöön: ohjaa nuolinäppäimillä, OK valitsee, Takaisin palaa askeleen. Ensimmäisellä kerralla syötät palvelimen osoitteen (esim. http://192.168.1.10:8765). Sen voi vaihtaa sovelluksen valikosta.','Appen gjenkjenner TV automatisk og slår på TV-modus: styr med piltastene, OK velger, Tilbake går ett steg. Første gang skriver du inn serverens adresse (f.eks. http://192.168.1.10:8765). Den kan endres fra menyen i appen.','Appen genkender automatisk et tv og slår tv-tilstand til: styr med piletasterne, OK vælger, Tilbage går ét trin. Første gang indtaster du serverens adresse (f.eks. http://192.168.1.10:8765). Den kan ændres i appens menu.','Die App erkennt einen Fernseher automatisch und aktiviert den TV-Modus: Mit den Pfeiltasten steuern, OK wählt aus, Zurück geht einen Schritt zurück. Beim ersten Start gibst du die Serveradresse ein (z. B. http://192.168.1.10:8765). Sie lässt sich über das App-Menü ändern.']],
  ['🔒', ['Säkerhet, PIN och säkerhetskopia','Security, PIN and backup','Turvallisuus, PIN ja varmuuskopio','Sikkerhet, PIN og sikkerhetskopi','Sikkerhed, PIN og sikkerhedskopi','Sicherheit, PIN und Backup'],
   ['Via Home Assistant (ingress) skyddas tavlan av din HA-inloggning. Vid direktåtkomst på port 8765 kan du sätta en PIN. All data ligger i add-onens datamapp och ingår i HA:s vanliga säkerhetskopior. Under Inställningar kan du även exportera och importera.','Through Home Assistant (ingress) the board is protected by your HA login. For direct access on port 8765 you can set a PIN. All data lives in the add-on\'s data folder and is included in HA\'s normal backups. You can also export and import under Settings.','Home Assistantin (ingress) kautta taulua suojaa HA-kirjautumisesi. Suoraan portissa 8765 voit asettaa PIN-koodin. Kaikki tiedot ovat lisäosan datakansiossa ja kuuluvat HA:n tavallisiin varmuuskopioihin. Asetuksista voit myös viedä ja tuoda tietoja.','Via Home Assistant (ingress) beskyttes tavlen av HA-innloggingen din. Ved direkte tilgang på port 8765 kan du sette en PIN. All data ligger i tilleggets datamappe og inngår i HAs vanlige sikkerhetskopier. Under Innstillinger kan du også eksportere og importere.','Via Home Assistant (ingress) er tavlen beskyttet af dit HA-login. Ved direkte adgang på port 8765 kan du sætte en PIN. Alle data ligger i tilføjelsens datamappe og indgår i HAs almindelige sikkerhedskopier. Under Indstillinger kan du også eksportere og importere.','Über Home Assistant (Ingress) schützt dein HA-Login die Tafel. Beim Direktzugriff auf Port 8765 kannst du eine PIN setzen. Alle Daten liegen im Datenordner des Add-ons und sind in den normalen HA-Backups enthalten. Unter Einstellungen kannst du außerdem exportieren und importieren.']],
+ ,['📺', ['Nest-skärm (Cast)','Nest display (Cast)','Nest-näyttö (Cast)','Nest-skjerm (Cast)','Nest-skærm (Cast)','Nest-Display (Cast)'],
+  ['Under Inställningar > Visa på Google Nest-skärm skriver du tavlans IP-adress (t.ex. http://192.168.1.20:8765), kryssar i skärmen och trycker Visa nu. Tavlan visas i ett kompakt läge. Tema (ljust/mörkt) väljs i samma kort. Om skärmen går till fotoramen startas tavlan om automatiskt inom den aktiva tiden. ','Under Settings > Show on Google Nest display, enter the board IP address (e.g. http://192.168.1.20:8765), tick the display and press Show now. The board appears in a compact mode. Pick light/dark theme in the same card. If the display falls back to the photo frame, the board is restarted automatically during the active hours. ','Asetukset > Näytä Google Nest -näytöllä: kirjoita taulun IP-osoite, valitse näyttö ja paina Näytä nyt. Taulu näkyy kompaktina ja vaihtaa välilehteä itse. Jos näyttö siirtyy kuvakehykseen, taulu käynnistetään uudelleen aktiivisena aikana. Kosketus ei toimi Castin kautta.','Under Innstillinger > Vis på Google Nest-skjerm skriver du tavlens IP-adresse, krysser av skjermen og trykker Vis nå. Tavlen vises kompakt og bytter fane selv. Går skjermen til fotorammen, startes tavlen på nytt i aktiv tid. Berøring fungerer ikke via Cast.','Under Indstillinger > Vis på Google Nest-skærm skriver du tavlens IP-adresse, sætter flueben ved skærmen og trykker Vis nu. Tavlen vises kompakt og skifter fane selv. Går skærmen til fotorammen, genstartes tavlen i aktiv tid. Berøring virker ikke via Cast.','Unter Einstellungen > Auf Google-Nest-Display zeigen die IP-Adresse der Tafel eintragen, Display ankreuzen und Jetzt zeigen drücken. Die Tafel erscheint kompakt und wechselt selbst die Tabs. Fällt das Display auf den Bilderrahmen zurück, wird die Tafel in der aktiven Zeit neu gestartet. Touch funktioniert über Cast nicht.']],
+ ,['🗂️', ['Flikar på tavlan','Tabs on the board','Välilehdet taulussa','Faner på tavlen','Faner på tavlen','Tabs auf der Tafel'],
+  ['Gruppera korten i flikar: tryck ✥ Ordna kort och sedan ＋ Flik. Varje flik har sina egna kort. Med ⇄ på ett kort flyttar du det till en annan flik, och ✏️ byter namn, ändrar ordning eller tar bort fliken. Fliken du står på är den som Lägg till kort och dra-och-släpp gäller. Efter viloläge går tavlan tillbaka till första fliken. Flikarna delas av alla skärmar.','Group cards into tabs: press ✥ Arrange cards, then ＋ Tab. Each tab has its own cards. Use ⇄ on a card to move it to another tab, and ✏️ to rename, reorder or delete the tab. Add card and drag & drop apply to the tab you are on. After sleep mode the board returns to the first tab. Tabs are shared by all screens.','Ryhmittele kortit välilehtiin: paina ✥ Järjestä kortit ja sitten ＋ Välilehti. Jokaisella välilehdellä on omat korttinsa. ⇄ siirtää kortin toiseen välilehteen ja ✏️ nimeää, järjestää tai poistaa välilehden. Lepotilan jälkeen taulu palaa ensimmäiseen välilehteen.','Grupper kortene i faner: trykk ✥ Ordne kort og deretter ＋ Fane. Hver fane har sine egne kort. Med ⇄ flytter du et kort til en annen fane, og ✏️ endrer navn, rekkefølge eller fjerner fanen. Etter hvilemodus går tavlen tilbake til første fane.','Grupper kortene i faner: tryk ✥ Ordn kort og derefter ＋ Fane. Hver fane har sine egne kort. Med ⇄ flytter du et kort til en anden fane, og ✏️ omdøber, flytter eller fjerner fanen. Efter dvaletilstand går tavlen tilbage til første fane.','Gruppieren Sie Karten in Tabs: ✥ Karten anordnen, dann ＋ Tab. Jeder Tab hat eigene Karten. Mit ⇄ verschieben Sie eine Karte in einen anderen Tab, mit ✏️ benennen, ordnen oder löschen Sie den Tab. Nach dem Ruhemodus kehrt die Tafel zum ersten Tab zurück.']]
 ];
 const HELP_UI = {search:['Sök i hjälpen…','Search help…','Hae ohjeesta…','Søk i hjelpen…','Søg i hjælpen…','In der Hilfe suchen…'],none:['Inget hittades.','Nothing found.','Mitään ei löytynyt.','Ingenting funnet.','Intet fundet.','Nichts gefunden.'],title:['Hjälp','Help','Ohje','Hjelp','Hjælp','Hilfe'],intro:['Tryck på ett ämne för att läsa. Fullständig guide (PDF) finns i add-onens dokumentation.','Tap a topic to read it. A full guide (PDF) is included with the add-on documentation.','Napauta aihetta lukeaksesi. Täysi opas (PDF) on lisäosan dokumentaation mukana.','Trykk på et emne for å lese. En fullstendig guide (PDF) følger med tilleggets dokumentasjon.','Tryk på et emne for at læse. En fuld guide (PDF) følger med tilføjelsens dokumentation.','Tippe auf ein Thema, um es zu lesen. Eine vollständige Anleitung (PDF) liegt der Add-on-Dokumentation bei.']};
 const HLI = ['sv', 'en', 'fi', 'nb', 'da', 'de'].indexOf(LANG);
