@@ -21,13 +21,29 @@ public class WidgetActionReceiver extends BroadcastReceiver {
             FtWidget.refreshAll(ctx);
             return;
         }
+        if (FtWidget.ACT_NAV.equals(a)) {
+            int w = in.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0);
+            int off = in.getBooleanExtra("reset", false) ? 0 : Math.max(-7, Math.min(14, WidgetApi.offset(ctx, w) + in.getIntExtra("delta", 0)));
+            WidgetApi.setOffset(ctx, w, off);
+            AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+            mgr.updateAppWidget(w, new ChoresWidget().build(ctx, w));
+            mgr.notifyAppWidgetViewDataChanged(w, R.id.list);
+            return;
+        }
         if (!FtWidget.ACT_ITEM.equals(a)) {
             return;
         }
         final String act = in.getStringExtra("act");
         final String id = in.getStringExtra("id");
         final String slot = in.getStringExtra("slot") == null ? "" : in.getStringExtra("slot");
+        final String dateX = in.getStringExtra("date");
         final int wid = in.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0);
+        if ("dial".equals(act)) {
+            Intent d = new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + (in.getStringExtra("extra") == null ? "" : in.getStringExtra("extra"))));
+            d.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(d);
+            return;
+        }
         if (act == null || "open".equals(act) || id == null || id.isEmpty()) {
             Intent o = new Intent(ctx, MainActivity.class);
             o.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -45,7 +61,7 @@ public class WidgetActionReceiver extends BroadcastReceiver {
             public void run() {
                 boolean ok = false;
                 try {
-                    String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+                    String today = (dateX == null || dateX.isEmpty()) ? new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) : dateX;
                     JSONObject o = new JSONObject();
                     if ("done".equals(act)) {
                         o.put("by", me).put("slot", slot).put("date", today);

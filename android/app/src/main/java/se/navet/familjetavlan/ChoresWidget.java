@@ -2,7 +2,12 @@ package se.navet.familjetavlan;
 
 public class ChoresWidget extends FtWidget {
     String title() {
-        return "✅ Sysslor idag";
+        return "✅ Sysslor";
+    }
+
+    @Override
+    boolean canNav() {
+        return true;
     }
 
     String defaultKinds() {

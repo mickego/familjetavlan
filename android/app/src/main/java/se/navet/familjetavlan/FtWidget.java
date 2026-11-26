@@ -14,12 +14,17 @@ import android.widget.RemoteViews;
 public abstract class FtWidget extends AppWidgetProvider {
     static final String ACT_REFRESH = "se.navet.familjetavlan.WIDGET_REFRESH";
     static final String ACT_ITEM = "se.navet.familjetavlan.WIDGET_ITEM";
+    static final String ACT_NAV = "se.navet.familjetavlan.WIDGET_NAV";
 
     abstract String title();
 
     abstract String defaultKinds();
 
     boolean canCompose() {
+        return false;
+    }
+
+    boolean canNav() {
         return false;
     }
 
@@ -48,8 +53,17 @@ public abstract class FtWidget extends AppWidgetProvider {
 
     RemoteViews build(Context ctx, int id) {
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_list);
-        rv.setTextViewText(R.id.title, title());
-        rv.setOnClickPendingIntent(R.id.title, PushService.openApp(ctx));
+        int off = canNav() ? WidgetApi.offset(ctx, id) : 0;
+        rv.setTextViewText(R.id.title, canNav() ? title() + " · " + WidgetApi.dayLabel(off) : title());
+        if (canNav()) {
+            rv.setViewVisibility(R.id.btn_prev, android.view.View.VISIBLE);
+            rv.setViewVisibility(R.id.btn_next, android.view.View.VISIBLE);
+            rv.setOnClickPendingIntent(R.id.btn_prev, navIntent(ctx, id, -1, false));
+            rv.setOnClickPendingIntent(R.id.btn_next, navIntent(ctx, id, 1, false));
+            rv.setOnClickPendingIntent(R.id.title, off != 0 ? navIntent(ctx, id, 0, true) : PushService.openApp(ctx));
+        } else {
+            rv.setOnClickPendingIntent(R.id.title, PushService.openApp(ctx));
+        }
 
         Intent svc = new Intent(ctx, WidgetListService.class);
         svc.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
@@ -78,6 +92,16 @@ public abstract class FtWidget extends AppWidgetProvider {
             rv.setOnClickPendingIntent(R.id.btn_add, PendingIntent.getActivity(ctx, id, ci, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
         return rv;
+    }
+
+    static PendingIntent navIntent(Context ctx, int id, int delta, boolean reset) {
+        Intent n = new Intent(ctx, WidgetActionReceiver.class);
+        n.setAction(ACT_NAV);
+        n.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id);
+        n.putExtra("delta", delta);
+        n.putExtra("reset", reset);
+        n.setData(Uri.parse("ft://nav/" + id + "/" + delta + (reset ? "r" : "")));
+        return PendingIntent.getBroadcast(ctx, id * 10 + delta + 5, n, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** Hämtar om data för alla widgets (efter åtgärd, push eller knapptryck). */

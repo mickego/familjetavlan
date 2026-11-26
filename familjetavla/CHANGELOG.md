@@ -151,3 +151,11 @@
 
 ## 1.14.4
 - Android: texten vid kryssrutorna i appens inställningar var för ljus och syntes inte. Nu mörk text.
+
+## 1.14.5
+- Widgetens inställning visar nu varför personer inte kunde hämtas (fel adress, fel PIN eller att tillägget är för gammalt).
+
+## 1.15.0
+- **Widget Sysslor:** ‹ › för att bläddra mellan dagar (7 dagar bakåt, 14 framåt). Tryck på rubriken för att hoppa tillbaka till idag. Kommande dagar går att titta på; avbockning görs för idag och tidigare dagar.
+- **Widget Kort:** fler valbara kort: Kommande händelser, Mynt, Egna listor och Viktiga nummer (tryck för att ringa), utöver Sysslor, Meddelanden, Inköp och Middag. Kort som är rent visuella på tavlan (klocka & väder, veckoschema, Home Assistant-kort, nyhetsflöden m.fl.) går inte att visa i en Android-widget.
+- `/api/widget` tar `?date=` och returnerar även händelser, mynt, listor och nummer. Kräver ny APK och uppdaterat tillägg.

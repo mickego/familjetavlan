@@ -25,7 +25,7 @@ public class WidgetListService extends RemoteViewsService {
     }
 
     static class Row {
-        String mark = "", text = "", side = "", act = "open", id = "", slot = "";
+        String mark = "", text = "", side = "", act = "open", id = "", slot = "", extra = "", date = "";
         boolean header, done, late, muted;
     }
 
@@ -53,7 +53,8 @@ public class WidgetListService extends RemoteViewsService {
         public void onDataSetChanged() {
             List<Row> out = new ArrayList<>();
             try {
-                JSONObject d = WidgetApi.load(ctx);
+                int off = WidgetApi.offset(ctx, wid);
+                JSONObject d = WidgetApi.load(ctx, off == 0 ? "" : WidgetApi.dateStr(off));
                 if (d != null) {
                     build(d, out);
                 } else {
@@ -95,6 +96,8 @@ public class WidgetListService extends RemoteViewsService {
             String me = WidgetApi.person(ctx, wid);
             JSONArray people = d.optJSONArray("people");
             boolean multi = kinds.split(",").length > 1;
+            int off = WidgetApi.offset(ctx, wid);
+            String dstr = WidgetApi.dateStr(off);
             for (String k : kinds.split(",")) {
                 k = k.trim();
                 if (k.equals("chores")) {
@@ -111,6 +114,7 @@ public class WidgetListService extends RemoteViewsService {
                         }
                         Row r = new Row();
                         r.id = c.optString("id");
+                        r.date = dstr;
                         r.slot = c.optString("slot", "");
                         r.text = c.optString("title");
                         boolean dn = c.optBoolean("done");
@@ -137,6 +141,14 @@ public class WidgetListService extends RemoteViewsService {
                             todo.add(r);
                         }
                     }
+                    if (off > 0) {
+                        for (Row x : todo) {
+                            x.act = "open";
+                        }
+                        for (Row x : done) {
+                            x.act = "open";
+                        }
+                    }
                     if (multi) {
                         out.add(header("Sysslor idag · " + done.size() + "/" + (todo.size() + done.size())));
                     }
@@ -144,7 +156,7 @@ public class WidgetListService extends RemoteViewsService {
                     out.addAll(done);
                     if (todo.isEmpty() && done.isEmpty() && !multi) {
                         Row r = new Row();
-                        r.text = "Inga sysslor idag 🎉";
+                        r.text = off == 0 ? "Inga sysslor idag 🎉" : "Inga sysslor den dagen";
                         r.muted = true;
                         out.add(r);
                     }
@@ -198,6 +210,67 @@ public class WidgetListService extends RemoteViewsService {
                         Row r = new Row();
                         r.mark = "•";
                         r.text = a.optString(i);
+                        out.add(r);
+                    }
+                } else if (k.equals("events")) {
+                    JSONArray a = d.optJSONArray("events");
+                    out.add(header("Kommande händelser"));
+                    SimpleDateFormat in = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US);
+                    SimpleDateFormat in2 = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                    SimpleDateFormat outF = new SimpleDateFormat("EEE d/M HH:mm", new Locale("sv"));
+                    SimpleDateFormat outD = new SimpleDateFormat("EEE d/M", new Locale("sv"));
+                    for (int i = 0; a != null && i < a.length() && i < 8; i++) {
+                        JSONObject e = a.optJSONObject(i);
+                        Row r = new Row();
+                        r.mark = "📅";
+                        r.text = e.optString("title");
+                        try {
+                            r.side = e.optBoolean("allDay") ? outD.format(in2.parse(e.optString("start").substring(0, 10))) : outF.format(in.parse(e.optString("start")));
+                        } catch (Exception ignored) {
+                        }
+                        out.add(r);
+                    }
+                    if (a == null || a.length() == 0) {
+                        Row r = new Row();
+                        r.text = "Inget på kalendern närmaste veckan";
+                        r.muted = true;
+                        out.add(r);
+                    }
+                } else if (k.equals("coins")) {
+                    out.add(header("Mynt"));
+                    for (int i = 0; people != null && i < people.length(); i++) {
+                        JSONObject p = people.optJSONObject(i);
+                        Row r = new Row();
+                        r.mark = p.optString("emoji");
+                        r.text = p.optString("name");
+                        r.side = p.optInt("coins") + " 🪙";
+                        out.add(r);
+                    }
+                } else if (k.equals("lists")) {
+                    JSONArray a = d.optJSONArray("lists");
+                    for (int i = 0; a != null && i < a.length(); i++) {
+                        JSONObject l = a.optJSONObject(i);
+                        out.add(header("📝 " + l.optString("title")));
+                        JSONArray it = l.optJSONArray("items");
+                        for (int j = 0; it != null && j < it.length(); j++) {
+                            Row r = new Row();
+                            r.mark = "•";
+                            r.text = it.optString(j);
+                            out.add(r);
+                        }
+                    }
+                } else if (k.equals("numbers")) {
+                    JSONArray a = d.optJSONArray("numbers");
+                    out.add(header("Viktiga nummer"));
+                    for (int i = 0; a != null && i < a.length(); i++) {
+                        JSONObject n = a.optJSONObject(i);
+                        Row r = new Row();
+                        r.mark = "📞";
+                        r.text = n.optString("title");
+                        r.side = n.optString("phone");
+                        r.act = "dial";
+                        r.extra = n.optString("phone");
+                        r.id = "dial";
                         out.add(r);
                     }
                 } else if (k.equals("meals")) {
@@ -263,6 +336,8 @@ public class WidgetListService extends RemoteViewsService {
             fi.putExtra("act", r.header ? "open" : r.act);
             fi.putExtra("id", r.id);
             fi.putExtra("slot", r.slot);
+            fi.putExtra("date", r.date);
+            fi.putExtra("extra", r.extra);
             rv.setOnClickFillInIntent(R.id.row, fi);
             return rv;
         }

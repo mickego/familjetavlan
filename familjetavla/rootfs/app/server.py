@@ -2636,7 +2636,15 @@ async def tradera_set(req):
 
 # ---------- Android-widgets: en kompakt översikt ----------
 async def widget_data(req):
-    d = today()
+    t0 = today()
+    d = t0
+    try:
+        if req.query.get("date"):
+            d = date.fromisoformat(req.query["date"])
+            if abs((d - t0).days) > 60:
+                d = t0
+    except Exception:
+        d = t0
     cm = {c["id"]: c for c in S["chores"]}
     ch = []
     for e in chores_for_day(d):
@@ -2658,10 +2666,18 @@ async def widget_data(req):
         dn = (S["meals"].get(ds) or {}).get("dinner", "")
         if dn:
             meals.append({"date": ds, "dinner": dn})
+    evs = []
+    try:
+        for e in sorted(all_events(t0, t0 + timedelta(days=7)), key=lambda x: x.get("start", ""))[:12]:
+            evs.append({"title": e.get("title", ""), "start": e.get("start", ""), "allDay": bool(e.get("allDay"))})
+    except Exception:
+        log.exception("widget events")
+    lists = [{"title": l.get("title", ""), "items": [i.get("text", "") for i in (l.get("items") or []) if not i.get("done")][:8]} for l in S["lists"][:4]]
+    nums = [{"title": n.get("title", ""), "phone": n.get("phone", "")} for n in S["numbers"][:10]]
     return web.json_response({
-        "date": d.isoformat(), "ver": VER,
-        "people": [{"id": p["id"], "name": p.get("name", ""), "emoji": p.get("emoji", ""), "color": p.get("color", "")} for p in S["people"]],
-        "chores": ch, "messages": msgs, "shopping": shop, "meals": meals})
+        "date": d.isoformat(), "today": t0.isoformat(), "ver": VER,
+        "people": [{"id": p["id"], "name": p.get("name", ""), "emoji": p.get("emoji", ""), "color": p.get("color", ""), "coins": int(p.get("coins", 0))} for p in S["people"]],
+        "chores": ch, "messages": msgs, "shopping": shop, "meals": meals, "events": evs, "lists": lists, "numbers": nums})
 
 
 # ---------- Cast till Google Nest-skärm (DashCast via Home Assistant) ----------

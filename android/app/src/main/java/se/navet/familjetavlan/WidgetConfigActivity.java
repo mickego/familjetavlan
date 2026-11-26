@@ -27,7 +27,7 @@ public class WidgetConfigActivity extends Activity {
     private TextView hint;
     private final List<String> ids = new ArrayList<>();
     private final List<CheckBox> kindBoxes = new ArrayList<>();
-    private final String[][] KINDS = {{"chores", "Sysslor idag"}, {"messages", "Meddelanden"}, {"shopping", "Inköpslista"}, {"meals", "Middag (kommande dagar)"}};
+    private final String[][] KINDS = {{"chores", "Sysslor idag"}, {"messages", "Meddelanden"}, {"shopping", "Inköpslista"}, {"meals", "Middag (kommande dagar)"}, {"events", "Kommande händelser"}, {"coins", "Mynt"}, {"lists", "Egna listor"}, {"numbers", "Viktiga nummer"}};
     private boolean cards;
 
     private int dp(int v) {
@@ -109,7 +109,7 @@ public class WidgetConfigActivity extends Activity {
     private void fill(JSONObject d) {
         JSONArray a = d == null ? null : d.optJSONArray("people");
         if (a == null || a.length() == 0) {
-            hint.setText("Hittade inga personer. Öppna Familjetavlan-appen, fyll i adressen under Inställningar och lägg till personer, försök sedan igen.");
+            hint.setText("Hittade inga personer.\n" + WidgetApi.lastErr + "\nKontrollera adress och PIN i appens inställningar och att tillägget är uppdaterat, försök sedan igen.");
             return;
         }
         hint.setText("");
