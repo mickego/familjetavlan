@@ -26,12 +26,28 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Hämta signeringsnyckel från Secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::Secret KEYSTORE_BASE64 saknas (se README)"; exit 1; fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+
       - name: Bygg signerad APK
         working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: gradle --no-daemon assembleRelease -PverCode=${{ github.run_number }}
 
       - name: Döp om APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk Familjetavlan.apk
+        run: |
+          ls -la android/app/build/outputs/apk/release/
+          APK=$(find android/app/build/outputs/apk/release -name '*.apk' | head -1)
+          case "$APK" in *unsigned*) echo "::error::APK blev osignerad – kontrollera secrets (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_PASSWORD, KEY_ALIAS)"; exit 1;; esac
+          cp "$APK" Familjetavlan.apk
 
       # Publiceras under Releases (inte som artifact) så att lagringskvoten för Actions inte tar slut.
       - name: Publicera i Releases
