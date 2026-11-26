@@ -61,6 +61,7 @@ public class SettingsActivity extends Activity {
         repo = field(l, "GitHub-förråd för uppdateringar (användare/repo)", sp.getString("ghrepo", ""), false);
         token = field(l, "GitHub-token (behövs om förrådet är privat – endast läsrätt)", sp.getString("ghtoken", ""), true);
         autoupd = new CheckBox(this);
+        autoupd.setTextColor(Color.parseColor("#27221d"));
         autoupd.setText("Sök efter ny version automatiskt vid start");
         autoupd.setChecked(sp.getBoolean("autoupd", true));
         l.addView(autoupd);
@@ -75,10 +76,12 @@ public class SettingsActivity extends Activity {
         l.addView(upd);
 
         keep = new CheckBox(this);
+        keep.setTextColor(Color.parseColor("#27221d"));
         keep.setText("Håll skärmen tänd");
         keep.setChecked(sp.getBoolean("keep", true));
         l.addView(keep);
         full = new CheckBox(this);
+        full.setTextColor(Color.parseColor("#27221d"));
         full.setText("Helskärm (dölj statusfält och knappar)");
         full.setChecked(sp.getBoolean("full", false));
         l.addView(full);

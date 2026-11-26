@@ -148,3 +148,6 @@
 
 ## 1.14.3
 - Bygget: signeringens sökväg sätts nu via GITHUB_ENV, nyckeltypen PKCS12 anges, och APK-filen hittas oavsett namn. Bygget stoppar med tydligt fel om APK:n blir osignerad.
+
+## 1.14.4
+- Android: texten vid kryssrutorna i appens inställningar var för ljus och syntes inte. Nu mörk text.
