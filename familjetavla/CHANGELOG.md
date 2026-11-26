@@ -145,3 +145,6 @@
 ## 1.14.2
 - **Signeringsnyckeln flyttad ur repot till GitHub Secrets** (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`); repot kan hållas privat. Samma nyckel som förut.
 - **Android: uppdatering från privat förråd.** Nytt fält *GitHub-token* (läsrätt). Appen hämtar nu APK:n själv och installerar via Android-installeraren (fungerar även för privata förråd).
+
+## 1.14.3
+- Bygget: signeringens sökväg sätts nu via GITHUB_ENV, nyckeltypen PKCS12 anges, och APK-filen hittas oavsett namn. Bygget stoppar med tydligt fel om APK:n blir osignerad.
