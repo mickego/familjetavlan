@@ -2634,6 +2634,128 @@ async def tradera_set(req):
     return web.json_response({"on": bool(all(tradera_creds()))})
 
 
+# ---------- Kamerakort (Home Assistant-kamera, MJPEG, stillbild, RTSP via ffmpeg) ----------
+CAM_ACTIVE = {"n": 0}
+CAM_MAX = 6
+
+
+def cam_widget(wid):
+    for w in S["settings"].get("widgets", []) or []:
+        if w.get("id") == wid and w.get("type") == "camera":
+            return w
+    return None
+
+
+def cam_upstream(w):
+    """(url, headers) för MJPEG/stillbild; kameraadressen läses alltid från sparad konfiguration."""
+    k = w.get("kind", "ha")
+    if k == "ha":
+        ent = str(w.get("entity", ""))
+        if not re.match(r"^camera\.[A-Za-z0-9_]+$", ent):
+            raise ValueError("Välj en kamera")
+        return HA_API + "/camera_proxy_stream/" + ent, {"Authorization": f"Bearer {SUP_TOKEN}"}
+    url = str(w.get("url", "")).strip()
+    if not re.match(r"^https?://", url):
+        raise ValueError("Ange en adress som börjar med http:// eller https://")
+    return url, {}
+
+
+async def camera_entities(req):
+    st = await ha_call("GET", "/states") or []
+    return web.json_response({"cameras": [{"entity": e["entity_id"], "name": (e.get("attributes") or {}).get("friendly_name") or e["entity_id"]}
+                                          for e in st if e.get("entity_id", "").startswith("camera.")]})
+
+
+async def camera_stream(req):
+    w = cam_widget(req.match_info["wid"])
+    if not w:
+        return web.Response(status=404, text="okänt kamerakort")
+    if CAM_ACTIVE["n"] >= CAM_MAX:
+        return web.Response(status=429, text="För många öppna kamerabilder")
+    CAM_ACTIVE["n"] += 1
+    try:
+        if w.get("kind") == "rtsp":
+            return await camera_rtsp(req, w)
+        try:
+            url, hd = cam_upstream(w)
+        except ValueError as ex:
+            return web.Response(status=400, text=str(ex))
+        async with ClientSession(timeout=ClientTimeout(total=None, sock_connect=10, sock_read=30), headers=hd) as ses:
+            async with ses.get(url) as r:
+                if r.status != 200:
+                    return web.Response(status=502, text=f"Kameran svarade {r.status}")
+                resp = web.StreamResponse(headers={"Content-Type": r.headers.get("Content-Type", "image/jpeg"), "Cache-Control": "no-store"})
+                await resp.prepare(req)
+                async for chunk in r.content.iter_chunked(16384):
+                    await resp.write(chunk)
+                return resp
+    except (ConnectionResetError, asyncio.CancelledError):
+        raise
+    except Exception as ex:
+        log.warning("camera %s: %s", req.match_info["wid"], ex)
+        return web.Response(status=502, text=str(ex)[:120])
+    finally:
+        CAM_ACTIVE["n"] -= 1
+
+
+async def camera_snap(req):
+    """En enda bild (för kameror som bara ger stillbilder)."""
+    w = cam_widget(req.match_info["wid"])
+    if not w:
+        return web.Response(status=404)
+    try:
+        if w.get("kind") == "ha":
+            url = HA_API + "/camera_proxy/" + str(w.get("entity", ""))
+            hd = {"Authorization": f"Bearer {SUP_TOKEN}"}
+            if not re.match(r"^camera\.[A-Za-z0-9_]+$", str(w.get("entity", ""))):
+                return web.Response(status=400, text="Välj en kamera")
+        else:
+            url, hd = cam_upstream(w)
+        async with ClientSession(timeout=ClientTimeout(total=15), headers=hd) as ses:
+            async with ses.get(url) as r:
+                body = await r.read()
+                if r.status != 200:
+                    return web.Response(status=502, text=f"Kameran svarade {r.status}")
+                return web.Response(body=body, content_type=r.headers.get("Content-Type", "image/jpeg").split(";")[0],
+                                    headers={"Cache-Control": "no-store"})
+    except Exception as ex:
+        return web.Response(status=502, text=str(ex)[:120])
+
+
+async def camera_rtsp(req, w):
+    url = str(w.get("url", "")).strip()
+    if not re.match(r"^rtsps?://", url):
+        return web.Response(status=400, text="Adressen ska börja med rtsp://")
+    fps = max(1, min(15, int(w.get("fps") or 5)))
+    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-rtsp_transport", "tcp", "-i", url, "-an",
+           "-vf", f"fps={fps},scale=800:-2", "-q:v", "6", "-f", "mpjpeg", "pipe:1"]
+    try:
+        proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+    except FileNotFoundError:
+        return web.Response(status=501, text="ffmpeg saknas i tillägget")
+    try:
+        first = await asyncio.wait_for(proc.stdout.read(16384), timeout=20)
+        if not first:
+            return web.Response(status=502, text="Fick ingen bild från RTSP-adressen")
+        resp = web.StreamResponse(headers={"Content-Type": "multipart/x-mixed-replace;boundary=ffmpeg", "Cache-Control": "no-store"})
+        await resp.prepare(req)
+        await resp.write(first)
+        while True:
+            chunk = await proc.stdout.read(16384)
+            if not chunk:
+                break
+            await resp.write(chunk)
+        return resp
+    except asyncio.TimeoutError:
+        return web.Response(status=504, text="RTSP-kameran svarade inte")
+    finally:
+        try:
+            proc.kill()
+        except ProcessLookupError:
+            pass
+        await proc.wait()
+
+
 # ---------- Android-widgets: en kompakt översikt ----------
 async def widget_data(req):
     t0 = today()
@@ -3418,6 +3540,9 @@ def make_app():
     r.add_get("/api/market/{wid}", market_widget)
     r.add_get("/api/funds/{wid}", funds_widget)
     r.add_get("/api/widget", widget_data)
+    r.add_get("/api/camera_entities", camera_entities)
+    r.add_get("/api/camera/{wid}/stream", camera_stream)
+    r.add_get("/api/camera/{wid}/snap", camera_snap)
     r.add_get("/api/cast/players", cast_players)
     r.add_put("/api/cast", cast_set)
     r.add_post("/api/cast/start", cast_start)

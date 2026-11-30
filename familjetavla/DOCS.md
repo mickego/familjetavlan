@@ -168,3 +168,9 @@ Håll in på startskärmen → Widgets → Familjetavlan. Tre widgets: *Sysslor 
 Inställningar i appen → GitHub-förråd (`användare/repo`) → Spara → *Sök uppdatering nu*. Appen kontrollerar även själv vid start (högst var 6:e timme). Förrådet måste vara publikt och bygget publicera releaser med taggen `familjetavlan-v<nummer>` (görs av den medföljande Actions-filen). Första gången måste du tillåta installation från appen.
 
 För privat GitHub-förråd: skapa en fine-grained token med enbart läsrätt (Contents: Read-only) och skriv in den under *GitHub-token* i appens inställningar.
+
+## Kamerakort
+Lägg till kortet **Kamera** (＋ Nytt kort). Typer: Home Assistant-kamera, MJPEG-ström, stillbild (uppdateras var N sekund), RTSP (ffmpeg i tillägget omvandlar till rörlig bild), HLS och webbsida. Bilden hämtas via tillägget; adressen läses från sparade inställningar. Max 6 samtidiga bilder.
+
+## Nattläge och pixelskift
+Inställningar > Djupt viloläge, nattläge & pixelskift: nattläge efter N minuters viloläge och/eller mellan två klockslag; helt svart eller dämpad klocka. Pixelskift flyttar innehållet ett par pixlar varje minut och väljs separat för tavlan, viloläge och nattläge.

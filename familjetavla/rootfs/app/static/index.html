@@ -251,6 +251,22 @@ body.cast .tabbtn{padding:5px 14px;font-size:.9rem}
 #osk .k.sp{flex:6;max-width:520px;font-size:.9rem}
 #osk .k.on{background:var(--acc);color:#fff}
 #osk .k:active{filter:brightness(.85)}
+.camwrap{position:relative;background:#000;border-radius:12px;overflow:hidden}
+.camwrap.camerr::after{content:"Ingen bild – kontrollera kameran och adressen";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:.85rem;text-align:center;padding:10px;background:rgba(0,0,0,.6)}
+.camwrap img{cursor:pointer;display:block}
+#app{position:relative;left:var(--sx,0px);top:var(--sy,0px)}
+body{overflow-x:hidden}
+#sleep .si,#sleep .scs,#sleep .nclk{transform:translate(var(--sx,0px),var(--sy,0px))}
+#sleep.night{background:#000}
+#sleep.night .ph,#sleep.night .shade,#sleep.night .sd,#sleep.night .sw,#sleep.night .sn,#sleep.night #anl{display:none!important}
+#sleep.night.dim{filter:none}
+#sleep.night .si{display:none}
+#sleep.night.nstyle-clock .si{display:flex}
+#sleep.night.nstyle-clock .sc{font-size:min(12vw,8rem);color:#5b5f66;font-weight:200}
+#sleep.night.nstyle-clock .sc *{color:inherit}
+#sleep.night .scs{bottom:3vh;opacity:.32}
+#sleep.night.nstyle-clock .scs{bottom:30vh}
+#sleep.night .scs .card{background:transparent!important;border-color:rgba(255,255,255,.08)!important;backdrop-filter:none;-webkit-backdrop-filter:none;color:#8d949e}
 </style>
 </head>
 <body>
@@ -353,7 +369,7 @@ function applyTheme() {
   const sl = $('#sleep'); if (sl) sl.classList.toggle('dim', inDark());
 }
 let sleeping = false, lastAct = Date.now(), photoIdx = 0, photoT = null, phA = true;
-let sleepFS = false;
+let sleepFS = false, night = false, sleepSince = 0, nightTimed = false;
 function sleepFullscreen(on) {
   if (dev('ft_sleepfs') === '0') return;
   try {
@@ -362,17 +378,17 @@ function sleepFullscreen(on) {
     else if (sleepFS && document.fullscreenElement && document.exitFullscreen) { sleepFS = false; document.exitFullscreen().catch(() => {}); }
   } catch (e) {}
 }
-function sleepCardIds() { const l = (S().settings.sleepCards || []).filter(k => BUILTIN[k] || widgetById(k)); return l; }
+function sleepCardIds() { const l = ((night ? S().settings.nightCards : S().settings.sleepCards) || []).filter(k => BUILTIN[k] || widgetById(k)); return l; }
 function renderSleepCards() {
   const box = $('#scs'); if (!box) return;
   const ids = sleepCardIds();
   box.innerHTML = ids.map(k => { try { return (CARDS[k] ? CARDS[k]() : widgetCard(k)); } catch (e) { return ''; } }).join('');
   box.classList.toggle('has', ids.length > 0);
 }
-function wake() { setdev('ft_tab', ''); sleeping = false; lastAct = Date.now(); $('#sleep').classList.remove('on'); clearInterval(photoT); sleepFullscreen(false); }
+function wake() { setdev('ft_tab', ''); sleeping = false; night = false; sleepSince = 0; lastAct = Date.now(); $('#sleep').classList.remove('on'); clearInterval(photoT); sleepFullscreen(false); }
 function goSleep() {
   if (!ST || sleeping) return;
-  sleeping = true;
+  sleeping = true; sleepSince = Date.now(); night = false;
   const st = S().settings, photos = ST.photos || [];
   const face = dev('ft_face') || st.clockFace || 'digital';
   const el = $('#sleep');
@@ -386,6 +402,42 @@ function goSleep() {
   renderSleepCards();
   sleepFullscreen(true);
   updateClock();
+  applyShift();
+}
+function goNight(timed) {
+  if (!ST) return;
+  if (!sleeping) goSleep();
+  const el = $('#sleep'); night = true; nightTimed = !!timed;
+  el.classList.add('night'); renderSleepCards(); el.classList.toggle('nstyle-clock', (S().settings.nightStyle || 'black') === 'clock');
+  applyShift();
+}
+function leaveNight() { night = false; nightTimed = false; renderSleepCards(); const el = $('#sleep'); if (el) el.classList.remove('night', 'nstyle-clock'); applyShift(); }
+function inNightWindow() {
+  const st = S().settings, f = st.nightFrom, t = st.nightTo; if (!f || !t || f === t) return false;
+  const d = new Date(), n = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  return f < t ? (n >= f && n < t) : (n >= f || n < t);
+}
+function shiftOn() {
+  const st = S().settings;
+  return night ? !!st.shiftNight : sleeping ? !!st.shiftSleep : !!st.shiftBoard;
+}
+let shiftAt = 0;
+function applyShift(force) {
+  if (!ST) return;
+  const r = document.documentElement.style;
+  if (!shiftOn()) { r.setProperty('--sx', '0px'); r.setProperty('--sy', '0px'); return; }
+  if (!force && Date.now() - shiftAt < 55000) return;
+  shiftAt = Date.now();
+  const p = Math.max(1, Math.min(30, +S().settings.shiftPx || 6));
+  const rnd = () => Math.round((Math.random() * 2 - 1) * p);
+  r.setProperty('--sx', rnd() + 'px'); r.setProperty('--sy', rnd() + 'px');
+}
+function nightTick() {
+  const st = S().settings;
+  const win = inNightWindow();
+  if (win && !night && Date.now() - lastAct > 60000) goNight(true);
+  else if (!win && night && nightTimed) { leaveNight(); }
+  else if (sleeping && !night && +st.nightMin > 0 && sleepSince && Date.now() - sleepSince > st.nightMin * 60000) goNight(false);
 }
 function showPhoto() {
   const photos = ST.photos || []; if (!photos.length) return;
@@ -423,7 +475,8 @@ setInterval(() => {
   if (!ST) return;
   updateClock();
   const m = dev('ft_sleep') !== null && dev('ft_sleep') !== '' ? +dev('ft_sleep') : +S().settings.sleepMinutes || 0;
-  if (!IS_CAST && !sleeping && m > 0 && Date.now() - lastAct > m * 60000) goSleep();
+  if (!sleeping && m > 0 && Date.now() - lastAct > m * 60000) goSleep();
+  nightTick(); applyShift();
   if (Date.now() - lastTheme > 30000) { lastTheme = Date.now(); applyTheme(); }
   if (ymd(new Date()) !== lastDay) { lastDay = ymd(new Date()); load(); }
 }, 1000);
@@ -1192,6 +1245,17 @@ VIEWS.settings = () => {
    <div class="mdbar" style="justify-content:space-between"><button type="button" class="btn sec" data-act="fullscreen">⛶ Helskärm</button><button type="button" class="btn sec" data-act="sleepnow">😴 Vilolägesskärm nu</button>${window.FTApp ? '<button type="button" class="btn sec" data-act="appsettings">📱 Appinställningar</button>' : ''}<button class="btn">Spara</button></div></form></div>
   <div class="card"><h2>🌙 Viloläge & natt (alla skärmar)</h2><form data-submit="sleepset"><div class="two">${inp('Vilolägesskärm efter (min, 0 = av)', 'sleepMinutes', st.sleepMinutes, 'number', 'min="0"')}${inp('Sekunder per bild', 'photoSeconds', st.photoSeconds || 12, 'number', 'min="4"')}</div><div class="two">${inp('Mörkt läge från', 'darkFrom', st.darkFrom, 'time')}${inp('till', 'darkTo', st.darkTo, 'time')}</div>${sel('Klockstil', 'clockFace', [['digital', 'Digital'], ['minimal', 'Stor & enkel'], ['analog', 'Analog']], st.clockFace)}<div class="fl"><span>Kort som visas ovanpå bakgrunden i viloläge</span><div class="chips">${Object.entries(BUILTIN).map(([k, t]) => `<label class="chip ${(st.sleepCards || []).includes(k) ? 'on' : ''}"><input type="checkbox" name="sleepcards[]" value="${k}" ${(st.sleepCards || []).includes(k) ? 'checked' : ''}>${esc(t)}</label>`).join('')}${(st.widgets || []).map(w => `<label class="chip ${(st.sleepCards || []).includes(w.id) ? 'on' : ''}"><input type="checkbox" name="sleepcards[]" value="${w.id}" ${(st.sleepCards || []).includes(w.id) ? 'checked' : ''}>${esc(w.title || (WTYPES[w.type] || {}).label || w.type)}</label>`).join('')}</div><p class="muted sm" style="margin:6px 0 0">Inget valt = bara bild, klocka, väder och nästa händelse.</p></div><button class="btn">Spara</button></form>
    <hr class="hr"><h3>📷 Bilder (${ST.photos.length})</h3><div class="photos">${ST.photos.map(n => `<div><img src="photos/${encodeURIComponent(n)}" loading="lazy"><button data-act="photodel" data-n="${esc(n)}">✕</button></div>`).join('')}</div><div class="mdbar" style="justify-content:flex-start"><label class="btn sec" style="cursor:pointer">＋ Ladda upp bilder<input type="file" accept="image/*" multiple hidden data-change="photoup"></label></div></div>
+  <div class="card"><h2>🌑 Djupt viloläge, nattläge & pixelskift</h2><form data-submit="nightset">
+   <p class="muted sm">Nattläge gör skärmen svart (eller en dämpad klocka). Det kan startas en viss tid efter att vilolägesskärmen börjat, och/eller vid bestämda klockslag. Tryck på skärmen för att väcka.</p>
+   <div class="two">${inp('Djupare viloläge efter (min i viloläge, 0 = av)', 'nightMin', st.nightMin || 0, 'number', 'min="0"')}${sel('Nattläge visar', 'nightStyle', [['black', 'Helt svart'], ['clock', 'Dämpad klocka']], st.nightStyle || 'black')}</div>
+   <div class="two">${inp('Nattläge från (tomt = av)', 'nightFrom', st.nightFrom || '', 'time')}${inp('till', 'nightTo', st.nightTo || '', 'time')}</div>
+   <div class="fl"><span>Kort som visas mycket dämpade i nattläge</span><div class="chips">${[...Object.entries(BUILTIN), ...(st.widgets || []).map(w => [w.id, w.title || (WTYPES[w.type] || {}).label || w.type])].map(([k, t]) => `<label class="chip ${(st.nightCards || []).includes(k) ? 'on' : ''}"><input type="checkbox" name="nightcards[]" value="${k}" ${(st.nightCards || []).includes(k) ? 'checked' : ''}>${esc(t)}</label>`).join('')}</div></div>
+   <h3>Pixelskift (mot inbränning)</h3><p class="muted sm">Flyttar innehållet några pixlar ungefär varje minut. Välj för varje läge för sig.</p>
+   <label class="fl inl"><input type="checkbox" name="shiftBoard" ${st.shiftBoard ? 'checked' : ''}><span>Pixelskift på tavlan</span></label>
+   <label class="fl inl"><input type="checkbox" name="shiftSleep" ${st.shiftSleep ? 'checked' : ''}><span>Pixelskift i viloläge</span></label>
+   <label class="fl inl"><input type="checkbox" name="shiftNight" ${st.shiftNight ? 'checked' : ''}><span>Pixelskift i nattläge</span></label>
+   ${inp('Hur långt (pixlar)', 'shiftPx', st.shiftPx || 6, 'number', 'min="1" max="30"')}
+   <div class="mdbar"><button type="button" class="btn sec" data-act="nightnow">🌑 Nattläge nu</button><button class="btn">Spara</button></div></form></div>
   ${cardsManager()}
   ${remindersSettings()}
   ${geminiSettings()}
@@ -1210,6 +1274,8 @@ SUB.device = d => { setdev('ft_tv', d.tv); if (d.lang !== LANG) { setdev('ft_lan
 SUB.sleepset = async d => { await api('PUT', 'settings', { sleepMinutes: +d.sleepMinutes || 0, photoSeconds: +d.photoSeconds || 12, darkFrom: d.darkFrom, darkTo: d.darkTo, clockFace: d.clockFace, sleepCards: d.sleepcards || [] }); toast('Sparat'); };
 ACT.fullscreen = () => { const e = document.documentElement; (e.requestFullscreen || e.webkitRequestFullscreen || (() => toast('Helskärm stöds inte här'))).call(e); };
 ACT.sleepnow = () => goSleep();
+ACT.nightnow = () => goNight(false);
+SUB.nightset = async d => { await api('PUT', 'settings', { nightMin: +d.nightMin || 0, nightStyle: d.nightStyle, nightFrom: d.nightFrom || '', nightCards: d.nightcards || [], nightTo: d.nightTo || '', shiftBoard: !!d.shiftBoard, shiftSleep: !!d.shiftSleep, shiftNight: !!d.shiftNight, shiftPx: +d.shiftPx || 6 }); applyShift(true); toast('Sparat'); };
 ACT.allowbg = () => { try { FTApp.allowBackground(); } catch (e) {} };
 ACT.appsettings = () => { try { window.FTApp.openSettings(); } catch (e) {} };
 ACT.personedit = el => {
@@ -1565,6 +1631,51 @@ WTYPES.funds = {
     <p class="muted sm">Läser sensorerna från Home Assistant-integrationen <i>Avanza Fonder</i>. Fonderna och antal andelar anger du i integrationen.</p>`,
   read: d => ({ showfunds: !!d.showfunds, hidekr: !!d.hidekr }),
 };
+/* ---- Kamera ---- */
+const CAMK = { ha: 'Home Assistant-kamera', mjpeg: 'MJPEG-ström (http)', snap: 'Stillbild som uppdateras (http)', rtsp: 'RTSP-ström', hls: 'HLS-ström (.m3u8)', page: 'Webbsida / HTML-spelare' };
+function camInner(w, big) {
+  const k = w.kind || 'ha', st = big ? 'width:100%;max-height:80vh' : 'width:100%';
+  if (k === 'hls') return `<video src="${esc(w.url || '')}" autoplay muted playsinline controls style="${st};background:#000;border-radius:12px"></video><div class="muted sm">HLS visas bara om enheten klarar det (t.ex. Android och Safari).</div>`;
+  if (k === 'page') return `<iframe src="${esc(w.url || '')}" style="${st};aspect-ratio:16/9;border:0;border-radius:12px;background:#000" allow="autoplay" ${big ? '' : 'scrolling="no"'}></iframe>`;
+  if (k === 'ha' && !w.entity || (k !== 'ha' && !w.url)) return '<div class="empty">Ange kamera i kortets inställningar</div>';
+  const snap = k === 'snap' || (k === 'ha' && w.mode === 'snap');
+  const src = `api/camera/${w.id}/${snap ? 'snap' : 'stream'}?t=${Date.now()}`;
+  return `<div class="camwrap" style="aspect-ratio:16/9"><img ${snap ? `data-camsnap="${Math.max(1, +w.refresh || 3)}" data-camurl="api/camera/${w.id}/snap" data-camlast="${Date.now()}"` : ''} src="${src}" data-act="camfull" data-id="${w.id}" style="${st};height:100%;object-fit:contain" alt="" onerror="this.parentNode.classList.add('camerr')" onload="this.parentNode.classList.remove('camerr')"></div>`;
+}
+WTYPES.camera = {
+  icon: '📹', label: 'Kamera', ttl: 0,
+  defaults: () => ({ kind: 'ha', entity: '', url: '', refresh: 3, fps: 5, mode: 'stream' }),
+  render: w => wcard(w, camInner(w)),
+  form: w => `<label class="fl">Typ</label><select name="kind" id="camkind">${Object.entries(CAMK).map(([k, v]) => `<option value="${k}" ${(w.kind || 'ha') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <div id="camha"><label class="fl">Kamera i Home Assistant</label><select name="entity" id="camsel"><option value="${esc(w.entity || '')}">${esc(w.entity || 'Hämtar kameror…')}</option></select>
+    <label class="fl inl"><input type="checkbox" name="hasnap" ${w.mode === 'snap' ? 'checked' : ''}><span>Använd stillbilder i stället för ström (lättare för svaga enheter)</span></label></div>
+    <div id="camurl"><label class="fl">Adress</label><input name="url" value="${esc(w.url || '')}" placeholder="http://192.168.1.50/video.mjpg   eller   rtsp://användare:lösen@192.168.1.50:554/stream1" autocomplete="off"></div>
+    <div class="row2"><div><label class="fl">Uppdatera stillbild (sek)</label><input name="refresh" type="number" min="1" max="60" value="${+w.refresh || 3}"></div><div><label class="fl">RTSP bilder/sek</label><input name="fps" type="number" min="1" max="15" value="${+w.fps || 5}"></div></div>
+    <p class="muted sm">Bilden hämtas via tillägget, så kameran behöver bara nås därifrån och lösenord i adressen syns inte i webbläsaren. RTSP omvandlas till rörlig bild i lägre upplösning. Tryck på bilden för helskärm.</p>`,
+  mount() {
+    const kind = $('#camkind'), sel = $('#camsel'); if (!kind) return;
+    const upd = () => { const k = kind.value; $('#camha').style.display = k === 'ha' ? '' : 'none'; $('#camurl').style.display = k === 'ha' ? 'none' : ''; };
+    kind.onchange = upd; upd();
+    jget('camera_entities').then(r => { const cur = sel.value; sel.innerHTML = '<option value="">– välj –</option>' + r.cameras.map(c => `<option value="${esc(c.entity)}" ${c.entity === cur ? 'selected' : ''}>${esc(c.name)} (${esc(c.entity)})</option>`).join(''); }).catch(() => {});
+  },
+  read: d => ({ kind: d.kind || 'ha', entity: d.entity || '', url: (d.url || '').trim(), refresh: Math.max(1, Math.min(60, +d.refresh || 3)), fps: Math.max(1, Math.min(15, +d.fps || 5)), mode: d.hasnap ? 'snap' : 'stream' }),
+};
+ACT.camfull = el => {
+  const w = widgetById(el.dataset.id); if (!w) return;
+  modal(`<h2>${esc(w.title || 'Kamera')}</h2>${camInner(w, true)}<div class="mdbar"><button class="btn" data-act="closemodal">Stäng</button></div>`);
+};
+setInterval(() => {   // stillbilder: byt bild i bakgrunden så att den inte blinkar
+  document.querySelectorAll('img[data-camsnap]').forEach(im => {
+    const every = +im.dataset.camsnap * 1000, last = +im.dataset.camlast || 0;
+    if (Date.now() - last < every || im.dataset.camload) return;
+    im.dataset.camload = '1';
+    const n = new Image();
+    n.onload = () => { im.src = n.src; im.dataset.camlast = Date.now(); delete im.dataset.camload; im.parentNode.classList.remove('camerr'); };
+    n.onerror = () => { im.dataset.camlast = Date.now(); delete im.dataset.camload; im.parentNode.classList.add('camerr'); };
+    n.src = im.dataset.camurl + '?t=' + Date.now();
+  });
+}, 1000);
+
 ACT.rsstest = async el => {
   const urls = lines(el.closest('form').querySelector('[name=urls]').value);
   if (!urls.length) return toast('Lägg in minst en adress');
@@ -2596,6 +2707,28 @@ DICT_ROWS.push(
 ['⏹ Stoppa','⏹ Stop','⏹ Pysäytä','⏹ Stopp','⏹ Stop','⏹ Stoppen'],
 ['✓ Skickat till skärmen','✓ Sent to the display','✓ Lähetetty näytölle','✓ Sendt til skjermen','✓ Sendt til skærmen','✓ An das Display gesendet'],
 ['Tema på skärmen','Display theme','Näytön teema','Skjermens tema','Skærmens tema','Design der Anzeige'],
+['Kamera','Camera','Kamera','Kamera','Kamera','Kamera'],
+['Typ','Type','Tyyppi','Type','Type','Typ'],
+['Kamera i Home Assistant','Camera in Home Assistant','Kamera Home Assistantissa','Kamera i Home Assistant','Kamera i Home Assistant','Kamera in Home Assistant'],
+['Adress','Address','Osoite','Adresse','Adresse','Adresse'],
+['Uppdatera stillbild (sek)','Refresh still image (sec)','Päivitä still-kuva (s)','Oppdater stillbilde (sek)','Opdater stillbillede (sek)','Standbild aktualisieren (Sek.)'],
+['RTSP bilder/sek','RTSP frames/sec','RTSP kuvaa/s','RTSP bilder/sek','RTSP billeder/sek','RTSP Bilder/Sek.'],
+['Ange kamera i kortets inställningar','Set the camera in the card settings','Valitse kamera kortin asetuksista','Velg kamera i kortets innstillinger','Vælg kamera i kortets indstillinger','Kamera in den Karteneinstellungen wählen'],
+['Djupt viloläge, nattläge & pixelskift','Deep sleep, night mode & pixel shift','Syvä lepotila, yötila ja pikselisiirto','Dypt hvilemodus, nattmodus og pikselskift','Dyb hviletilstand, natmodus og pixelskift','Tiefer Ruhemodus, Nachtmodus & Pixelverschiebung'],
+['Nattläge gör skärmen svart (eller en dämpad klocka). Det kan startas en viss tid efter att vilolägesskärmen börjat, och/eller vid bestämda klockslag. Tryck på skärmen för att väcka.','Night mode makes the screen black (or a dimmed clock). It can start some time after the sleep screen began, and/or at set times. Touch the screen to wake it.','Yötila tekee näytöstä mustan (tai himmeän kellon). Se voi alkaa tietyn ajan lepotilan jälkeen ja/tai tiettyinä kellonaikoina. Herätä koskettamalla näyttöä.','Nattmodus gjør skjermen svart (eller en dempet klokke). Den kan starte en tid etter at hvileskjermen begynte, og/eller til faste tider. Trykk på skjermen for å vekke.','Natmodus gør skærmen sort (eller et dæmpet ur). Den kan starte et stykke tid efter at hviletilstanden begyndte og/eller på faste tidspunkter. Tryk på skærmen for at vække.','Der Nachtmodus macht den Bildschirm schwarz (oder zeigt eine gedimmte Uhr). Er kann einige Zeit nach Beginn des Ruhemodus und/oder zu festen Zeiten starten. Zum Aufwecken Bildschirm berühren.'],
+['Djupare viloläge efter (min i viloläge, 0 = av)','Deeper sleep after (min in sleep, 0 = off)','Syvempi lepotila (min lepotilassa, 0 = pois)','Dypere hvilemodus etter (min i hvile, 0 = av)','Dybere hviletilstand efter (min i hvile, 0 = fra)','Tieferer Ruhemodus nach (Min. im Ruhemodus, 0 = aus)'],
+['Nattläge visar','Night mode shows','Yötila näyttää','Nattmodus viser','Natmodus viser','Nachtmodus zeigt'],
+['Helt svart','Completely black','Täysin musta','Helt svart','Helt sort','Ganz schwarz'],
+['Dämpad klocka','Dimmed clock','Himmeä kello','Dempet klokke','Dæmpet ur','Gedimmte Uhr'],
+['Nattläge från (tomt = av)','Night mode from (empty = off)','Yötila alkaen (tyhjä = pois)','Nattmodus fra (tomt = av)','Natmodus fra (tom = fra)','Nachtmodus von (leer = aus)'],
+['Pixelskift (mot inbränning)','Pixel shift (against burn-in)','Pikselisiirto (kuvan palamista vastaan)','Pikselskift (mot innbrenning)','Pixelskift (mod indbrænding)','Pixelverschiebung (gegen Einbrennen)'],
+['Flyttar innehållet några pixlar ungefär varje minut. Välj för varje läge för sig.','Moves the content a few pixels about every minute. Choose for each mode separately.','Siirtää sisältöä muutaman pikselin noin minuutin välein. Valitse jokaiselle tilalle erikseen.','Flytter innholdet noen piksler omtrent hvert minutt. Velg for hver modus for seg.','Flytter indholdet nogle pixels cirka hvert minut. Vælg for hver tilstand for sig.','Verschiebt den Inhalt etwa jede Minute um ein paar Pixel. Für jeden Modus einzeln wählbar.'],
+['Pixelskift på tavlan','Pixel shift on the board','Pikselisiirto taululla','Pikselskift på tavlen','Pixelskift på tavlen','Pixelverschiebung auf der Tafel'],
+['Pixelskift i viloläge','Pixel shift in sleep mode','Pikselisiirto lepotilassa','Pikselskift i hvilemodus','Pixelskift i hviletilstand','Pixelverschiebung im Ruhemodus'],
+['Pixelskift i nattläge','Pixel shift in night mode','Pikselisiirto yötilassa','Pikselskift i nattmodus','Pixelskift i natmodus','Pixelverschiebung im Nachtmodus'],
+['Hur långt (pixlar)','How far (pixels)','Kuinka pitkälle (pikseliä)','Hvor langt (piksler)','Hvor langt (pixels)','Wie weit (Pixel)'],
+['🌑 Nattläge nu','🌑 Night mode now','🌑 Yötila nyt','🌑 Nattmodus nå','🌑 Natmodus nu','🌑 Nachtmodus jetzt'],
+['Kort som visas mycket dämpade i nattläge','Cards shown very dimmed in night mode','Yötilassa himmeinä näkyvät kortit','Kort som vises svært dempet i nattmodus','Kort der vises meget dæmpet i natmodus','Karten, die im Nachtmodus stark gedimmt angezeigt werden'],
 ['Tillägg','Add-on','Lisäosa','Tillegg','Tilføjelse','Add-on']
 );
 /* ====== SPRÅK (i18n) ====== */
@@ -2764,6 +2897,10 @@ const HELP = [
   ['Via Home Assistant (ingress) skyddas tavlan av din HA-inloggning. Vid direktåtkomst på port 8765 kan du sätta en PIN. All data ligger i add-onens datamapp och ingår i HA:s vanliga säkerhetskopior. Under Inställningar kan du även exportera och importera.','Through Home Assistant (ingress) the board is protected by your HA login. For direct access on port 8765 you can set a PIN. All data lives in the add-on\'s data folder and is included in HA\'s normal backups. You can also export and import under Settings.','Home Assistantin (ingress) kautta taulua suojaa HA-kirjautumisesi. Suoraan portissa 8765 voit asettaa PIN-koodin. Kaikki tiedot ovat lisäosan datakansiossa ja kuuluvat HA:n tavallisiin varmuuskopioihin. Asetuksista voit myös viedä ja tuoda tietoja.','Via Home Assistant (ingress) beskyttes tavlen av HA-innloggingen din. Ved direkte tilgang på port 8765 kan du sette en PIN. All data ligger i tilleggets datamappe og inngår i HAs vanlige sikkerhetskopier. Under Innstillinger kan du også eksportere og importere.','Via Home Assistant (ingress) er tavlen beskyttet af dit HA-login. Ved direkte adgang på port 8765 kan du sætte en PIN. Alle data ligger i tilføjelsens datamappe og indgår i HAs almindelige sikkerhedskopier. Under Indstillinger kan du også eksportere og importere.','Über Home Assistant (Ingress) schützt dein HA-Login die Tafel. Beim Direktzugriff auf Port 8765 kannst du eine PIN setzen. Alle Daten liegen im Datenordner des Add-ons und sind in den normalen HA-Backups enthalten. Unter Einstellungen kannst du außerdem exportieren und importieren.']],
  ,['📺', ['Nest-skärm (Cast)','Nest display (Cast)','Nest-näyttö (Cast)','Nest-skjerm (Cast)','Nest-skærm (Cast)','Nest-Display (Cast)'],
   ['Under Inställningar > Visa på Google Nest-skärm skriver du tavlans IP-adress (t.ex. http://192.168.1.20:8765), kryssar i skärmen och trycker Visa nu. Tavlan visas i ett kompakt läge. Tema (ljust/mörkt) väljs i samma kort. Om skärmen går till fotoramen startas tavlan om automatiskt inom den aktiva tiden. ','Under Settings > Show on Google Nest display, enter the board IP address (e.g. http://192.168.1.20:8765), tick the display and press Show now. The board appears in a compact mode. Pick light/dark theme in the same card. If the display falls back to the photo frame, the board is restarted automatically during the active hours. ','Asetukset > Näytä Google Nest -näytöllä: kirjoita taulun IP-osoite, valitse näyttö ja paina Näytä nyt. Taulu näkyy kompaktina ja vaihtaa välilehteä itse. Jos näyttö siirtyy kuvakehykseen, taulu käynnistetään uudelleen aktiivisena aikana. Kosketus ei toimi Castin kautta.','Under Innstillinger > Vis på Google Nest-skjerm skriver du tavlens IP-adresse, krysser av skjermen og trykker Vis nå. Tavlen vises kompakt og bytter fane selv. Går skjermen til fotorammen, startes tavlen på nytt i aktiv tid. Berøring fungerer ikke via Cast.','Under Indstillinger > Vis på Google Nest-skærm skriver du tavlens IP-adresse, sætter flueben ved skærmen og trykker Vis nu. Tavlen vises kompakt og skifter fane selv. Går skærmen til fotorammen, genstartes tavlen i aktiv tid. Berøring virker ikke via Cast.','Unter Einstellungen > Auf Google-Nest-Display zeigen die IP-Adresse der Tafel eintragen, Display ankreuzen und Jetzt zeigen drücken. Die Tafel erscheint kompakt und wechselt selbst die Tabs. Fällt das Display auf den Bilderrahmen zurück, wird die Tafel in der aktiven Zeit neu gestartet. Touch funktioniert über Cast nicht.']],
+ ,['📹', ['Kamerakort','Camera card','Kamerakortti','Kamerakort','Kamerakort','Kamerakarte'],
+  ['Lägg till kortet Kamera via ＋ Nytt kort. Välj Home Assistant-kamera, MJPEG/stillbild-adress, RTSP (rtsp://användare:lösen@ip:554/…), HLS eller webbsida. Tryck på bilden för helskärm.','Add the Camera card via ＋ New card. Pick a Home Assistant camera, an MJPEG/still URL, RTSP, HLS or a web page. Tap the image for full screen.','Lisää Kamera-kortti kohdasta ＋ Uusi kortti. Valitse HA-kamera, MJPEG/still-osoite, RTSP, HLS tai verkkosivu. Napauta kuvaa koko näytölle.','Legg til Kamera-kortet via ＋ Nytt kort. Velg HA-kamera, MJPEG/stillbilde-adresse, RTSP, HLS eller nettside. Trykk på bildet for fullskjerm.','Tilføj Kamera-kortet via ＋ Nyt kort. Vælg HA-kamera, MJPEG/stillbillede-adresse, RTSP, HLS eller webside. Tryk på billedet for fuldskærm.','Karte Kamera über ＋ Neue Karte hinzufügen. HA-Kamera, MJPEG/Standbild-Adresse, RTSP, HLS oder Webseite wählen. Bild antippen für Vollbild.']]
+ ,['🌑', ['Nattläge & pixelskift','Night mode & pixel shift','Yötila ja pikselisiirto','Nattmodus og pikselskift','Natmodus og pixelskift','Nachtmodus & Pixelverschiebung'],
+  ['Under Inställningar > Djupt viloläge kan skärmen bli svart (eller visa en dämpad klocka) en viss tid efter vilolägesskärmen och/eller vid bestämda klockslag. Pixelskift flyttar innehållet några pixlar varje minut mot inbränning, och väljs separat för tavlan, viloläge och nattläge.','In Settings > Deep sleep the screen can go black (or show a dimmed clock) some time after the sleep screen and/or at set times. Pixel shift moves content a few pixels every minute against burn-in, chosen separately for the board, sleep and night mode.','Asetuksissa > Syvä lepotila näyttö voi mustua (tai näyttää himmeän kellon) tietyn ajan lepotilan jälkeen ja/tai tiettyinä aikoina. Pikselisiirto siirtää sisältöä minuutin välein; valinta erikseen taululle, lepotilalle ja yötilalle.','I Innstillinger > Dypt hvilemodus kan skjermen bli svart (eller vise en dempet klokke) en tid etter hvileskjermen og/eller til faste tider. Pikselskift flytter innholdet hvert minutt, valgt separat for tavle, hvile og natt.','I Indstillinger > Dyb hviletilstand kan skærmen blive sort (eller vise et dæmpet ur) et stykke tid efter hviletilstanden og/eller på faste tidspunkter. Pixelskift flytter indholdet hvert minut, valgt separat for tavle, hvile og nat.','Unter Einstellungen > Tiefer Ruhemodus kann der Bildschirm schwarz werden (oder eine gedimmte Uhr zeigen), einige Zeit nach dem Ruhemodus und/oder zu festen Zeiten. Pixelverschiebung wirkt jede Minute, getrennt wählbar für Tafel, Ruhe- und Nachtmodus.']]
  ,['🗂️', ['Flikar på tavlan','Tabs on the board','Välilehdet taulussa','Faner på tavlen','Faner på tavlen','Tabs auf der Tafel'],
   ['Gruppera korten i flikar: tryck ✥ Ordna kort och sedan ＋ Flik. Varje flik har sina egna kort. Med ⇄ på ett kort flyttar du det till en annan flik, och ✏️ byter namn, ändrar ordning eller tar bort fliken. Fliken du står på är den som Lägg till kort och dra-och-släpp gäller. Efter viloläge går tavlan tillbaka till första fliken. Flikarna delas av alla skärmar.','Group cards into tabs: press ✥ Arrange cards, then ＋ Tab. Each tab has its own cards. Use ⇄ on a card to move it to another tab, and ✏️ to rename, reorder or delete the tab. Add card and drag & drop apply to the tab you are on. After sleep mode the board returns to the first tab. Tabs are shared by all screens.','Ryhmittele kortit välilehtiin: paina ✥ Järjestä kortit ja sitten ＋ Välilehti. Jokaisella välilehdellä on omat korttinsa. ⇄ siirtää kortin toiseen välilehteen ja ✏️ nimeää, järjestää tai poistaa välilehden. Lepotilan jälkeen taulu palaa ensimmäiseen välilehteen.','Grupper kortene i faner: trykk ✥ Ordne kort og deretter ＋ Fane. Hver fane har sine egne kort. Med ⇄ flytter du et kort til en annen fane, og ✏️ endrer navn, rekkefølge eller fjerner fanen. Etter hvilemodus går tavlen tilbake til første fane.','Grupper kortene i faner: tryk ✥ Ordn kort og derefter ＋ Fane. Hver fane har sine egne kort. Med ⇄ flytter du et kort til en anden fane, og ✏️ omdøber, flytter eller fjerner fanen. Efter dvaletilstand går tavlen tilbage til første fane.','Gruppieren Sie Karten in Tabs: ✥ Karten anordnen, dann ＋ Tab. Jeder Tab hat eigene Karten. Mit ⇄ verschieben Sie eine Karte in einen anderen Tab, mit ✏️ benennen, ordnen oder löschen Sie den Tab. Nach dem Ruhemodus kehrt die Tafel zum ersten Tab zurück.']]
 ];

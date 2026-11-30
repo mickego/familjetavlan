@@ -1,3 +1,16 @@
+## 1.17.1
+- Nattläge: välj vilka kort som visas mycket dämpade (egen lista, skild från vilolägets kort).
+
+## 1.17.0
+- **Nattläge**: skärmen blir svart (eller visar en dämpad klocka) en viss tid efter att vilolägesskärmen börjat och/eller vid bestämda klockslag. Tryck för att väcka.
+- **Pixelskift** mot inbränning, valbart separat för tavlan, viloläge och nattläge (några pixlar ungefär varje minut).
+- Nytt kort i Inställningar: Djupt viloläge, nattläge & pixelskift.
+
+## 1.16.0
+- Nytt kort **Kamera**: Home Assistant-kamera, MJPEG-ström, stillbild som uppdateras, RTSP (via ffmpeg i tillägget), HLS och webbsida. Tryck på bilden för helskärm.
+- Bilden går via tillägget, så lösenord i kameraadressen syns inte i webbläsaren. Högst 6 öppna kamerabilder samtidigt.
+- Tillägget innehåller nu ffmpeg (större image, bygg om tillägget).
+
 # Changelog
 
 ## 1.0.0
@@ -159,3 +172,6 @@
 - **Widget Sysslor:** ‹ › för att bläddra mellan dagar (7 dagar bakåt, 14 framåt). Tryck på rubriken för att hoppa tillbaka till idag. Kommande dagar går att titta på; avbockning görs för idag och tidigare dagar.
 - **Widget Kort:** fler valbara kort: Kommande händelser, Mynt, Egna listor och Viktiga nummer (tryck för att ringa), utöver Sysslor, Meddelanden, Inköp och Middag. Kort som är rent visuella på tavlan (klocka & väder, veckoschema, Home Assistant-kort, nyhetsflöden m.fl.) går inte att visa i en Android-widget.
 - `/api/widget` tar `?date=` och returnerar även händelser, mynt, listor och nummer. Kräver ny APK och uppdaterat tillägg.
+
+## 1.15.1
+- Cast: tavlans eget viloläge (fotoram/mörkt efter inaktivitet) fungerar nu även på Nest-skärmen. Det var avstängt i Cast-läget. Tid styrs av samma inställning som övriga skärmar; tryck på skärmen väcker.

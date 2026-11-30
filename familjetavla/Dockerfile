@@ -1,7 +1,7 @@
 ARG BUILD_FROM=ghcr.io/home-assistant/base:latest
 FROM ${BUILD_FROM}
 
-RUN apk add --no-cache python3 py3-aiohttp tzdata
+RUN apk add --no-cache python3 py3-aiohttp tzdata ffmpeg
 
 COPY rootfs/app /app
 COPY run.sh /run.sh
