@@ -267,6 +267,13 @@ body{overflow-x:hidden}
 #sleep.night .scs{bottom:3vh;opacity:.32}
 #sleep.night.nstyle-clock .scs{bottom:30vh}
 #sleep.night .scs .card{background:transparent!important;border-color:rgba(255,255,255,.08)!important;backdrop-filter:none;-webkit-backdrop-filter:none;color:#8d949e}
+.htmlhost{height:calc(100vh - 170px);min-height:200px}
+@media(max-width:700px){.htmlhost{height:calc(100vh - 250px)}}
+.htmlframe{border:0;background:#fff;border-radius:12px;z-index:5;display:none}
+body.casthtml .nav,body.casthtml .homebar,body.casthtml .tabbar{display:none!important}
+body.casthtml main{padding:0!important;margin:0!important;max-width:none!important}
+body.casthtml .htmlhost{height:100vh;min-height:0}
+body.casthtml .htmlframe{border-radius:0}
 </style>
 </head>
 <body>
@@ -310,6 +317,7 @@ const IS_TV = dev('ft_tv') === '1' || (dev('ft_tv') !== '0' && (/[?&]tv=1/.test(
 if (IS_TV) document.body.classList.add('tv');
 const IS_CAST = /\/cast\/?$/.test(location.pathname) || /[?&]cast=1/.test(location.search);
 if (IS_CAST) document.body.classList.add('cast');
+const CAST_TAB = IS_CAST ? ((location.search.match(/[?&]tab=([\w-]+)/) || [])[1] || '') : '';
 
 const S = () => ST.state;
 const people = () => S().people;
@@ -561,6 +569,7 @@ function render(force) {
   if (keep && !force) { const n = document.querySelector(keep); if (n) n.focus(); }
   updateClock();
   const post = VIEWS[view + '_post']; if (post) post();
+  syncHtmlTab();
 }
 document.addEventListener('focusout', () => { setTimeout(() => { if (pendingRender && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) render(); }, 150); });
 
@@ -592,10 +601,37 @@ function pickMe() {
 ACT.setme = el => { me = el.dataset.id; setdev('ft_me', me); closeModal(); render(true); };
 ACT.ack = async el => { await api('POST', `messages/${el.dataset.id}/ack`, { by: el.dataset.by }); };
 SUB.login = async d => { await api('POST', 'login', { pin: d.pin }); load(); connectSSE(); };
+
+/* ====== HTML-flikar: en egen HTML-sida som enda innehåll på en flik ======
+   Sidan ligger i en iframe som lever utanför #app, så den laddas inte om när tavlan ritas om. */
+const HFR = {};
+function syncHtmlTab() {
+  const at = view === 'home' && !sleeping ? activeTab() : null, host = $('#htmlhost'), on = !!(at && typeof at.html === 'string' && host);
+  document.body.classList.toggle('casthtml', !!(IS_CAST && CAST_TAB && on));
+  Object.entries(HFR).forEach(([id, o]) => { if (!on || at.id !== id) o.el.style.display = 'none'; });
+  Object.keys(HFR).forEach(id => { if (!(tabsData() || []).some(t => t.id === id && typeof t.html === 'string')) { HFR[id].el.remove(); delete HFR[id]; } });
+  if (!on) return;
+  const sig = (at.htmlStore ? '1' : '0') + at.html;
+  let o = HFR[at.id];
+  if (o && o.sig !== sig) { o.el.remove(); o = null; }
+  if (!o) {
+    const f = document.createElement('iframe'); f.className = 'htmlframe';
+    f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-modals allow-downloads' + (at.htmlStore ? ' allow-same-origin' : ''));
+    f.setAttribute('allow', 'autoplay; fullscreen; clipboard-write');
+    f.srcdoc = at.html; document.body.appendChild(f); o = HFR[at.id] = { el: f, sig };
+  }
+  placeHtml(o.el, host);
+}
+function placeHtml(el, host) {
+  const r = host.getBoundingClientRect();
+  Object.assign(el.style, { display: 'block', position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+}
+function replaceHtml() { const at = activeTab(), host = $('#htmlhost'); if (at && host && HFR[at.id]) placeHtml(HFR[at.id].el, host); }
+window.addEventListener('resize', replaceHtml); window.addEventListener('scroll', replaceHtml, { passive: true });
 /* ====== TAVLA (hem) ====== */
 /* ---- Flikar på hemskärmen: varje flik har sin egen kortlista ---- */
 function tabsData() { const t = S().settings.tabs; return Array.isArray(t) && t.length ? t : null; }   // flikar är alltid gemensamma för alla skärmar
-function activeTab() { const t = tabsData(); if (!t) return null; return t.find(x => x.id === dev('ft_tab')) || t[0]; }
+function activeTab() { const t = tabsData(); if (!t) return null; if (CAST_TAB) { const c = t.find(x => x.id === CAST_TAB); if (c) return c; } return t.find(x => x.id === dev('ft_tab')) || t[0]; }
 function legacyOrder() {
   try { const l = JSON.parse(dev('ft_cards') || 'null'); if (Array.isArray(l)) return l; } catch (e) {}
   return S().settings.cards || [];
@@ -675,9 +711,10 @@ const CARDS = {
     return `<div class="card"><h2><span class="ttl">💌 Lappar</span><button class="ib" data-act="nav" data-v="msgs">›</button></h2>${l.map(m => `<div class="row">${m.emoji ? `<span class="em">${esc(m.emoji)}</span>` : ''}<div class="t">${esc(m.text)}${person(m.from) ? `<div class="muted sm">– ${esc(person(m.from).name)}</div>` : ''}</div></div>`).join('')}</div>`;
   },
 };
-function haRows(ids) {
+function haRows(ids, names) {
+  const nm = { ...(S().settings.haNames || {}), ...(names || {}) };
   return HAS.filter(e => !ids || ids.includes(e.id)).map(e => { const dom = e.id.split('.')[0], tog = ['switch', 'light', 'input_boolean', 'scene', 'script', 'lock', 'cover', 'fan', 'automation', 'button', 'input_button'].includes(dom), on = ['on', 'unlocked', 'open'].includes(e.state);
-    return `<div class="row ${tog ? 'tap' : ''}" ${tog ? `data-act="hatoggle" data-id="${esc(e.id)}"` : ''}><span class="em">${on ? '🟢' : tog ? '⚪' : '📟'}</span><div class="t">${esc(e.name)}</div><b>${esc(e.state)}${e.unit ? ' ' + esc(e.unit) : ''}</b></div>`; }).join('') || '<div class="empty">Väljer entiteter under Mer</div>';
+    return `<div class="row ${tog ? 'tap' : ''}" ${tog ? `data-act="hatoggle" data-id="${esc(e.id)}"` : ''}><span class="em">${on ? '🟢' : tog ? '⚪' : '📟'}</span><div class="t">${esc(nm[e.id] || e.name)}</div><b>${esc(e.state)}${e.unit ? ' ' + esc(e.unit) : ''}</b></div>`; }).join('') || '<div class="empty">Väljer entiteter under Mer</div>';
 }
 VIEWS.home = () => {
   if (!people().length) return `<div class="card" style="max-width:560px;margin:40px auto;text-align:center"><div style="font-size:3.5rem">🏠</div><h2>Välkommen till Familjetavlan!</h2><p class="muted">Börja med att lägga till de som bor här – sedan kan du skapa sysslor, inköpslistor och kalendrar.</p><p><button class="btn" data-act="nav" data-v="settings">Lägg till familjemedlemmar</button></p></div>`;
@@ -685,18 +722,30 @@ VIEWS.home = () => {
   const fold = foldedSet();
   const mark = (k, h) => h.replace(/<div class="card/g, `<div data-ck="${k}" class="card${fold.has(k) ? ' folded' : ''}`).replace(/<h2>/g, `<h2 data-act="cardfold" data-k="${k}">${homeEdit && tabs && tabs.length > 1 ? `<button type="button" class="ib mvtab" data-act="cardtab" data-k="${k}" title="Flytta till annan flik">⇄</button>` : ''}`).replace(/<h2 data-wid/g, '<h2 data-wid');
   const tabbar = tabs && (tabs.length > 1 || homeEdit) ? `<div class="tabbar">${tabs.map(t => `<button class="tabbtn ${t.id === at.id ? 'on' : ''}" data-act="tabgo" data-id="${t.id}" data-nt>${esc(t.name)}</button>`).join('')}${homeEdit ? `<button class="tabbtn" data-act="tabedit" title="Ändra fliken">✏️</button><button class="tabbtn" data-act="tabnew">＋ Flik</button>` : ''}</div>` : '';
+  if (at && typeof at.html === 'string') return (CAST_TAB ? '' : tabbar + `<div class="homebar"><button class="btn sec sm" data-act="homeedit">${homeEdit ? '✔ Klar' : '✥ Ordna kort'}</button></div>`) + '<div id="htmlhost" class="htmlhost"></div>';
   return `${tabbar}<div class="homebar">${homeEdit && !tabs ? '<button class="btn sec sm" data-act="tabnew">＋ Flik</button> ' : ''}<button class="btn sec sm" data-act="homeedit">${homeEdit ? '✔ Klar' : '✥ Ordna kort'}</button></div><div class="grid home ${homeEdit ? 'editing' : ''}">${order.map(k => mark(k, CARDS[k] ? CARDS[k]() : widgetCard(k))).join('')}</div>`;
 };
 ACT.tabgo = el => { setdev('ft_tab', el.dataset.id); render(true); };
-ACT.tabnew = () => modal(`<h2>＋ Ny flik</h2><form data-submit="tabnew">${inp('Namn', 'name', '', 'text', 'required placeholder="t.ex. Mat, Bevakning, Hem"')}<div class="mdbar"><button type="button" class="btn sec" data-act="closemodal">Avbryt</button><button class="btn">Skapa</button></div></form>`);
+function htmlTabFields(html, store, hidden) {
+  return `<div id="tabhtmlbox" style="${hidden ? 'display:none' : ''}"><label class="fl"><span>HTML-kod (hela sidan)</span><textarea name="html" id="tabhtml" style="min-height:180px;font-family:monospace;font-size:.8rem" placeholder="&lt;!doctype html&gt;…">${esc(html || '')}</textarea></label>
+  <input type="file" accept=".html,.htm,text/html" onchange="const f=this.files[0];if(f){const r=new FileReader();r.onload=()=>{document.getElementById('tabhtml').value=r.result};r.readAsText(f)}" style="margin:4px 0">
+  <label class="fl inl"><input type="checkbox" name="store" ${store ? 'checked' : ''}><span>Sidan behöver spara data (localStorage) – ger sidan full åtkomst, använd bara egen kod</span></label>
+  <p class="muted sm">Sidan körs isolerat i en ram. Den fungerar även när fliken kastas till Nest/Chromecast.</p></div>`;
+}
+ACT.tabnew = () => modal(`<h2>＋ Ny flik</h2><form data-submit="tabnew">${inp('Namn', 'name', '', 'text', 'required placeholder="t.ex. Mat, Bevakning, Hem"')}<label class="fl"><span>Innehåll</span><select name="kind" onchange="document.getElementById('tabhtmlbox').style.display=this.value==='html'?'':'none'"><option value="cards">Vanlig flik med kort</option><option value="html">Egen HTML-sida (enda innehåll)</option></select></label>${htmlTabFields('', false, true)}<div class="mdbar"><button type="button" class="btn sec" data-act="closemodal">Avbryt</button><button class="btn">Skapa</button></div></form>`);
 SUB.tabnew = async d => {
   closeModal(); const id = newTabId(); let t = tabsData();
   if (!t) { t = [{ id: 'tab_main', name: 'Tavlan', cards: legacyOrder() }]; setdev('ft_cards', ''); }
-  t = [...t, { id, name: d.name.trim(), cards: [] }]; setdev('ft_tab', id); await commitTabs(t); render(true);
+  t = [...t, d.kind === 'html' ? { id, name: d.name.trim(), cards: [], html: d.html || '', htmlStore: !!d.store } : { id, name: d.name.trim(), cards: [] }]; setdev('ft_tab', id); await commitTabs(t); render(true);
 };
 ACT.tabedit = () => { const t = tabsData(), at = activeTab(); if (!at) return;
-  modal(`<h2>✏️ Ändra fliken</h2><form data-submit="tabedit"><input type="hidden" name="id" value="${at.id}">${inp('Namn', 'name', at.name, 'text', 'required')}<div class="mdbar" style="flex-wrap:wrap"><button type="button" class="btn sec" data-act="tabmove" data-d="-1" ${t[0].id === at.id ? 'disabled' : ''}>◀ Flytta</button><button type="button" class="btn sec" data-act="tabmove" data-d="1" ${t[t.length - 1].id === at.id ? 'disabled' : ''}>Flytta ▶</button>${t.length > 1 ? '<button type="button" class="btn danger" data-act="tabdel">Ta bort fliken</button>' : ''}<button class="btn">Spara</button></div></form>`); };
-SUB.tabedit = async d => { closeModal(); await commitTabs(tabsData().map(x => x.id === d.id ? { ...x, name: d.name.trim() } : x)); };
+  modal(`<h2>✏️ Ändra fliken</h2><form data-submit="tabedit"><input type="hidden" name="id" value="${at.id}">${inp('Namn', 'name', at.name, 'text', 'required')}${typeof at.html === 'string' ? htmlTabFields(at.html, at.htmlStore, false) : ''}<div class="mdbar" style="flex-wrap:wrap"><button type="button" class="btn sec" data-act="tabcast" data-id="${at.id}">📺 Kasta fliken</button><button type="button" class="btn sec" data-act="tabmove" data-d="-1" ${t[0].id === at.id ? 'disabled' : ''}>◀ Flytta</button><button type="button" class="btn sec" data-act="tabmove" data-d="1" ${t[t.length - 1].id === at.id ? 'disabled' : ''}>Flytta ▶</button>${t.length > 1 ? '<button type="button" class="btn danger" data-act="tabdel">Ta bort fliken</button>' : ''}<button class="btn">Spara</button></div></form>`); };
+SUB.tabedit = async d => { closeModal(); await commitTabs(tabsData().map(x => x.id === d.id ? (typeof x.html === 'string' ? { ...x, name: d.name.trim(), html: d.html || '', htmlStore: !!d.store } : { ...x, name: d.name.trim() }) : x)); };
+ACT.tabcast = async el => {
+  const c = (S().settings || {}).cast || {};
+  if (!c.base || !(c.targets || []).length) { closeModal(); toast('Ställ först in adress och skärm under Inställningar > Visa på Google Nest-skärm'); return; }
+  try { toast('Kastar…'); await api('PUT', 'cast', { tab: el.dataset.id }); const r = await api('POST', 'cast/start', {}); const bad = Object.entries(r.results).filter(([k, v]) => v); closeModal(); toast(bad.length ? 'Misslyckades: ' + bad[0][1].slice(0, 120) : '✓ Fliken skickad till skärmen'); } catch (e) { toast(e.message || 'Misslyckades'); }
+};
 ACT.tabmove = async el => { const t = [...tabsData()], at = activeTab(), i = t.findIndex(x => x.id === at.id), j = i + +el.dataset.d; if (j < 0 || j >= t.length) return; [t[i], t[j]] = [t[j], t[i]]; closeModal(); await commitTabs(t); };
 ACT.tabdel = async () => {
   const t = tabsData(), at = activeTab(); if (t.length < 2 || !confirm(`Ta bort fliken "${at.name}"? Dess kort flyttas till första fliken.`)) return;
@@ -1217,10 +1266,10 @@ ACT.haedit = async () => {
   modal(`<h2>Välj entiteter</h2><p class="muted">Hämtar…</p>`, true);
   const all = await api('GET', 'ha/entities'), cur = S().settings.haEntities;
   window._haAll = all;
-  modal(`<h2>Visa på tavlan</h2><input type="search" id="hasearch" placeholder="Sök…" data-change="hasearch" oninput="haFilter(this.value)" style="margin-bottom:10px"><form data-submit="haset"><div id="halist" style="max-height:55vh;overflow:auto">${all.map(e => `<label class="row" data-n="${esc((e.name + ' ' + e.id).toLowerCase())}"><input type="checkbox" name="e[]" value="${esc(e.id)}" ${cur.includes(e.id) ? 'checked' : ''}><span class="t">${esc(e.name)}<div class="muted sm">${esc(e.id)}</div></span><span class="muted sm">${esc(e.state)}</span></label>`).join('')}</div><div class="mdbar"><button class="btn">Spara</button></div></form>`, true);
+  modal(`<h2>Visa på tavlan</h2><input type="search" id="hasearch" placeholder="Sök…" data-change="hasearch" oninput="haFilter(this.value)" style="margin-bottom:10px"><form data-submit="haset"><div id="halist" style="max-height:55vh;overflow:auto">${all.map(e => `<label class="row" data-n="${esc((e.name + ' ' + e.id).toLowerCase())}"><input type="checkbox" name="e[]" value="${esc(e.id)}" ${cur.includes(e.id) ? 'checked' : ''}><span class="t">${esc(e.name)}<div class="muted sm">${esc(e.id)}</div></span><input class="hn" name="hn_${esc(e.id)}" value="${esc((S().settings.haNames || {})[e.id] || '')}" placeholder="Eget namn" style="width:9rem;margin:0 8px" onclick="event.preventDefault();event.stopPropagation()"><span class="muted sm">${esc(e.state)}</span></label>`).join('')}</div><div class="mdbar"><button class="btn">Spara</button></div></form>`, true);
 };
 window.haFilter = v => { v = v.toLowerCase(); document.querySelectorAll('#halist label').forEach(l => l.classList.toggle('hide', !!v && !l.dataset.n.includes(v))); };
-SUB.haset = async d => { closeModal(); await api('PUT', 'settings', { haEntities: d.e || [] }); setTimeout(loadHA, 300); };
+SUB.haset = async d => { closeModal(); const hn = {}; Object.keys(d).forEach(k => { if (k.startsWith('hn_') && String(d[k]).trim()) hn[k.slice(3)] = String(d[k]).trim(); }); await api('PUT', 'settings', { haEntities: d.e || [], haNames: hn }); setTimeout(loadHA, 300); };
 
 /* ====== INSTÄLLNINGAR ====== */
 VIEWS.settings = () => {
@@ -1336,6 +1385,7 @@ function castSettings() {
   return `<div class="card"><h2>📺 Visa på Google Nest-skärm</h2><p class="muted sm">Visar tavlan i kompakt läge på en Nest Hub/Chromecast via Home Assistant (DashCast). Kräver att integrationen Google Cast finns i Home Assistant. Adressen måste vara en IP-adress.</p>
   <form data-submit="cast">${inp('Tavlans adress', 'base', base, 'text', 'placeholder="http://192.168.1.20:8765" autocomplete="off"')}
   <div id="castplayers" class="muted sm">Hämtar skärmar…</div>
+  ${sel('Vad ska visas', 'tab', [['', 'Hela tavlan']].concat((tabsData() || []).map(t => [t.id, 'Fliken ' + t.name])), c.tab || '')}
   ${sel('Tema på skärmen', 'theme', [['auto', 'Automatiskt (mörkt på natten)'], ['light', 'Alltid ljust'], ['dark', 'Alltid mörkt']], c.theme || 'auto')}
   <div class="row2">${inp('Aktiv från', 'from', c.from || '06:00', 'time')}${inp('Aktiv till', 'to', c.to || '23:00', 'time')}</div>
   <div class="mdbar" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn sec" type="submit">Spara</button><button type="button" class="btn" data-act="caststart">▶ Visa nu</button><button type="button" class="btn sec" data-act="caststop">⏹ Stoppa</button></div>
@@ -1351,7 +1401,7 @@ async function castLoadPlayers() {
 function castBody(f) {
   const q = new FormData(f), o = { targets: [] };
   for (const [k, v] of q.entries()) { if (k.startsWith('t_')) o.targets.push(k.slice(2)); else o[k] = v; }
-  return { theme: o.theme || 'auto', base: o.base || '', from: o.from || '06:00', to: o.to || '23:00', targets: o.targets };
+  return { tab: o.tab || '', theme: o.theme || 'auto', base: o.base || '', from: o.from || '06:00', to: o.to || '23:00', targets: o.targets };
 }
 SUB.cast = async (d, f) => { await api('PUT', 'cast', castBody(f)); toast('Sparat'); };
 ACT.caststart = async el => {
@@ -1522,11 +1572,11 @@ const WTYPES = {
   ha: {
     icon: '🏠', label: 'Home Assistant-kort', ttl: 0,
     defaults: () => ({ entities: [] }),
-    render: w => wcard(w, (w.entities || []).length ? haRows(w.entities) : '<div class="empty">Välj entiteter i kortets inställningar</div>'),
-    form: w => `<label class="fl"><span>Entiteter – ett entity_id per rad</span><textarea name="entities" id="haents" style="min-height:110px">${esc((w.entities || []).join('\n'))}</textarea></label>
+    render: w => wcard(w, (w.entities || []).length ? haRows(w.entities, w.names) : '<div class="empty">Välj entiteter i kortets inställningar</div>'),
+    form: w => `<label class="fl"><span>Entiteter – en per rad. Eget namn: skriv <b>entity_id | Eget namn</b></span><textarea name="entities" id="haents" style="min-height:110px" placeholder="sensor.temp_ute | Ute">${esc((w.entities || []).map(i => (w.names && w.names[i]) ? i + ' | ' + w.names[i] : i).join('\n'))}</textarea></label>
       <div class="bar" style="margin:0"><input class="grow" list="haall" id="hapick" placeholder="Sök och välj entitet…"><datalist id="haall"></datalist><button type="button" class="btn sec sm" data-act="haadd">＋ Lägg till</button></div>`,
     mount: () => jget('ha/entities').then(l => { const d = $('#haall'); if (d) d.innerHTML = l.map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join(''); }).catch(() => {}),
-    read: d => ({ entities: lines(d.entities) }),
+    read: d => { const ents = [], names = {}; lines(d.entities).forEach(l => { const [id, ...r] = l.split('|'), i = id.trim(), n = r.join('|').trim(); if (!i) return; ents.push(i); if (n) names[i] = n; }); return { entities: ents, names }; },
   },
   dayinfo: {
     icon: '📆', label: 'Dagen idag', ttl: 3 * 3600000,
@@ -1631,6 +1681,48 @@ WTYPES.funds = {
     <p class="muted sm">Läser sensorerna från Home Assistant-integrationen <i>Avanza Fonder</i>. Fonderna och antal andelar anger du i integrationen.</p>`,
   read: d => ({ showfunds: !!d.showfunds, hidekr: !!d.hidekr }),
 };
+/* ---- Diagram (värdehistorik från en HA-entitet) ---- */
+function chartSvg(d, w) {
+  const pts = (d.points || []).slice(); if (pts.length < 2) return '<div class="empty">Inte tillräckligt med data för perioden</div>';
+  const t0 = d.from || pts[0][0], t1 = Date.now();
+  let lo = Math.min(...pts.map(p => p[1])), hi = Math.max(...pts.map(p => p[1]));
+  const mn = w.ymin !== '' && w.ymin != null && !isNaN(+w.ymin) ? +w.ymin : null, mx = w.ymax !== '' && w.ymax != null && !isNaN(+w.ymax) ? +w.ymax : null;
+  if (mn !== null) lo = mn; else { const pad = (hi - lo) * 0.08 || Math.abs(hi) * 0.02 || 1; lo -= pad; }
+  if (mx !== null) hi = mx; else { const pad = (hi - lo) * 0.08 || 1; hi += pad; }
+  if (hi <= lo) hi = lo + 1;
+  const W = 600, H = 220, L = 46, R = 10, T = 10, B = 24, pw = W - L - R, ph = H - T - B;
+  const X = t => L + (t - t0) / (t1 - t0) * pw, Y = v => T + (1 - (Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * ph;
+  const nice = v => Math.abs(hi - lo) >= 10 ? Math.round(v) : Math.round(v * 100) / 100;
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".13"/><text x="${L - 5}" y="${y + 4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".65">${nice(v)}</text>`; }
+  const hrs = (t1 - t0) / 3600000, fmtT = t => { const dt = new Date(t); return hrs > 36 ? `${dt.getDate()}/${dt.getMonth() + 1}` : `${pad(dt.getHours())}:${pad(dt.getMinutes())}`; };
+  for (let i = 0; i <= 4; i++) { const t = t0 + (t1 - t0) * i / 4; g += `<text x="${L + pw * i / 4}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === 4 ? 'end' : 'middle'}" font-size="11" fill="currentColor" opacity=".65">${fmtT(t)}</text>`; }
+  const path = pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ') + ` L${X(t1).toFixed(1)} ${Y(pts[pts.length - 1][1]).toFixed(1)}`;
+  const area = path + ` L${X(t1).toFixed(1)} ${T + ph} L${X(pts[0][0]).toFixed(1)} ${T + ph} Z`;
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;color:var(--fg)">${g}<path d="${area}" fill="var(--acc)" opacity=".13"/><path d="${path}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+WTYPES.chart = {
+  icon: '📉', label: 'Diagram (HA-värde)', ttl: 120000,
+  defaults: () => ({ entity: '', hours: 24, ymin: '', ymax: '' }),
+  fetch: w => w.entity ? jget('ha/history?entity=' + encodeURIComponent(w.entity) + '&hours=' + (+w.hours || 24)) : Promise.resolve({ error: 'Välj en entitet i kortets inställningar' }),
+  render(w) {
+    const e = wdata(w); let h;
+    if (!e || !e.data) h = wloading(e);
+    else if (e.data.error) h = `<div class="empty">${esc(e.data.error)}</div>`;
+    else {
+      const d = e.data, v = d.points.length ? d.points[d.points.length - 1][1] : null, vs = d.points.map(p => p[1]);
+      h = `<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px"><b style="font-size:1.6rem">${esc(d.now ?? (v ?? '–'))} ${esc(d.unit || '')}</b><span class="muted sm">${esc(d.name || w.entity)}</span>${vs.length ? `<span class="muted sm">min ${Math.round(Math.min(...vs) * 100) / 100} · max ${Math.round(Math.max(...vs) * 100) / 100}</span>` : ''}</div>${chartSvg(d, w)}`;
+    }
+    return wcard(w, h);
+  },
+  form: w => `<label class="fl">Entitet (t.ex. sensor.temperatur_ute)</label><input name="entity" list="chartall" value="${esc(w.entity || '')}" placeholder="sensor.…" autocomplete="off"><datalist id="chartall"></datalist>
+    <label class="fl">Visa de senaste (timmar)</label><input name="hours" type="number" min="1" max="720" value="${+w.hours || 24}">
+    <div class="row2"><div><label class="fl">Y-axel min (tomt = auto)</label><input name="ymin" type="number" step="any" value="${w.ymin ?? ''}" placeholder="t.ex. 99"></div><div><label class="fl">Y-axel max (tomt = auto)</label><input name="ymax" type="number" step="any" value="${w.ymax ?? ''}" placeholder="t.ex. 106"></div></div>
+    <p class="muted sm">24 = ett dygn, 168 = en vecka, 720 = 30 dagar. Med eget min/max blir små förändringar tydligare. Värden utanför klipps vid kanten. Kräver att entiteten har numeriska värden och sparas i HA:s historik.</p>`,
+  mount: () => jget('ha/entities').then(l => { const d = $('#chartall'); if (d) d.innerHTML = l.filter(e => /^(sensor|input_number|number|climate|weather)\./.test(e.id)).map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join(''); }).catch(() => {}),
+  read: d => ({ entity: (d.entity || '').trim(), hours: Math.max(1, Math.min(720, +d.hours || 24)), ymin: d.ymin === '' ? '' : +d.ymin, ymax: d.ymax === '' ? '' : +d.ymax }),
+};
+
 /* ---- Kamera ---- */
 const CAMK = { ha: 'Home Assistant-kamera', mjpeg: 'MJPEG-ström (http)', snap: 'Stillbild som uppdateras (http)', rtsp: 'RTSP-ström', hls: 'HLS-ström (.m3u8)', page: 'Webbsida / HTML-spelare' };
 function camInner(w, big) {
@@ -1764,8 +1856,9 @@ ACT.cardmove = el => { const l = validOrder(), i = +el.dataset.i, j = i + +el.da
 ACT.cardrm = el => setCards(validOrder().filter(k => k !== el.dataset.k));
 ACT.cardsdefault = async () => { if (tabsData()) return toast('Flikarna delas redan av alla skärmar'); await api('PUT', 'settings', { cards: validOrder() }); toast('Sparat som standard för alla skärmar'); };
 function cardsManager() {
-  const order = validOrder();
-  return `<div class="card wide"><h2>🧩 ${tabsData() ? 'Kort i fliken ' + esc(activeTab().name) + ' (delas av alla skärmar)' : 'Kort på tavlan (den här skärmen)'}</h2><p class="muted sm">Sortera och välj vilka kort som visas på startsidan. Varje skärm kan ha egen layout – spara som standard för alla nya skärmar.</p>${order.map((k, i) => { const w = widgetById(k); return `<div class="row"><span class="t">${w ? `${WTYPES[w.type].icon} ${esc(w.title)}` : esc(BUILTIN[k])}</span>${w ? `<button class="ib" data-act="widgetedit" data-id="${k}" title="Inställningar">✏️</button>` : ''}<button class="ib" data-act="cardmove" data-i="${i}" data-d="-1">▲</button><button class="ib" data-act="cardmove" data-i="${i}" data-d="1">▼</button><button class="ib" data-act="cardrm" data-k="${k}" title="Dölj">✕</button></div>`; }).join('')}<div class="mdbar"><button class="btn sec" data-act="cardreset">Återställ</button><button class="btn sec" data-act="cardsdefault">Spara som standard för alla</button><button class="btn" data-act="cardnewmenu">＋ Lägg till kort</button></div></div>`;
+  const order = validOrder(), tl = tabsData(), at0 = activeTab();
+  const picker = tl ? `<div class="tabbar" style="margin-bottom:10px">${tl.map(t => `<button class="tabbtn ${t.id === at0.id ? 'on' : ''}" data-act="tabgo" data-id="${t.id}" data-nt>${esc(t.name)}</button>`).join('')}</div>` : '';
+  return `<div class="card wide"><h2>🧩 ${tabsData() ? 'Kort i fliken ' + esc(activeTab().name) + ' (delas av alla skärmar)' : 'Kort på tavlan (den här skärmen)'}</h2>${picker}<p class="muted sm">Sortera och välj vilka kort som visas på startsidan. Varje skärm kan ha egen layout – spara som standard för alla nya skärmar.</p>${order.map((k, i) => { const w = widgetById(k); return `<div class="row"><span class="t">${w ? `${WTYPES[w.type].icon} ${esc(w.title)}` : esc(BUILTIN[k])}</span>${w ? `<button class="ib" data-act="widgetedit" data-id="${k}" title="Inställningar">✏️</button>` : ''}<button class="ib" data-act="cardmove" data-i="${i}" data-d="-1">▲</button><button class="ib" data-act="cardmove" data-i="${i}" data-d="1">▼</button><button class="ib" data-act="cardrm" data-k="${k}" title="Dölj">✕</button></div>`; }).join('')}<div class="mdbar"><button class="btn sec" data-act="cardreset">Återställ</button><button class="btn sec" data-act="cardsdefault">Spara som standard för alla</button><button class="btn" data-act="cardnewmenu">＋ Lägg till kort</button></div></div>`;
 }
 
 /* ---- inbyggt Gantt-kort + HA-hjälp ---- */
@@ -2729,6 +2822,24 @@ DICT_ROWS.push(
 ['Hur långt (pixlar)','How far (pixels)','Kuinka pitkälle (pikseliä)','Hvor langt (piksler)','Hvor langt (pixels)','Wie weit (Pixel)'],
 ['🌑 Nattläge nu','🌑 Night mode now','🌑 Yötila nyt','🌑 Nattmodus nå','🌑 Natmodus nu','🌑 Nachtmodus jetzt'],
 ['Kort som visas mycket dämpade i nattläge','Cards shown very dimmed in night mode','Yötilassa himmeinä näkyvät kortit','Kort som vises svært dempet i nattmodus','Kort der vises meget dæmpet i natmodus','Karten, die im Nachtmodus stark gedimmt angezeigt werden'],
+['Diagram (HA-värde)','Chart (HA value)','Kaavio (HA-arvo)','Diagram (HA-verdi)','Diagram (HA-værdi)','Diagramm (HA-Wert)'],
+['Entitet (t.ex. sensor.temperatur_ute)','Entity (e.g. sensor.temperature_outside)','Entiteetti (esim. sensor.lampotila_ulko)','Entitet (f.eks. sensor.temperatur_ute)','Entitet (f.eks. sensor.temperatur_ude)','Entität (z. B. sensor.temperatur_aussen)'],
+['Visa de senaste (timmar)','Show the last (hours)','Näytä viimeiset (tuntia)','Vis de siste (timer)','Vis de seneste (timer)','Die letzten (Stunden) anzeigen'],
+['Y-axel min (tomt = auto)','Y axis min (empty = auto)','Y-akselin min (tyhjä = auto)','Y-akse min (tomt = auto)','Y-akse min (tom = auto)','Y-Achse min (leer = auto)'],
+['Y-axel max (tomt = auto)','Y axis max (empty = auto)','Y-akselin max (tyhjä = auto)','Y-akse maks (tomt = auto)','Y-akse maks (tom = auto)','Y-Achse max (leer = auto)'],
+['Inte tillräckligt med data för perioden','Not enough data for the period','Ei riittävästi dataa jaksolle','Ikke nok data for perioden','Ikke nok data for perioden','Nicht genug Daten für den Zeitraum'],
+['Välj en entitet i kortets inställningar','Pick an entity in the card settings','Valitse entiteetti kortin asetuksista','Velg en entitet i kortets innstillinger','Vælg en entitet i kortets indstillinger','Entität in den Karteneinstellungen wählen'],
+['Eget namn','Custom name','Oma nimi','Eget navn','Eget navn','Eigener Name'],
+['Entiteter – en per rad. Eget namn: skriv <b>entity_id | Eget namn</b>','Entities – one per line. Custom name: write <b>entity_id | Custom name</b>','Entiteetit – yksi per rivi. Oma nimi: kirjoita <b>entity_id | Oma nimi</b>','Entiteter – én per linje. Eget navn: skriv <b>entity_id | Eget navn</b>','Entiteter – én per linje. Eget navn: skriv <b>entity_id | Eget navn</b>','Entitäten – eine pro Zeile. Eigener Name: <b>entity_id | Eigener Name</b>'],
+['Innehåll','Content','Sisältö','Innhold','Indhold','Inhalt'],
+['Vanlig flik med kort','Regular tab with cards','Tavallinen välilehti korteilla','Vanlig fane med kort','Almindelig fane med kort','Normaler Tab mit Karten'],
+['Egen HTML-sida (enda innehåll)','Own HTML page (only content)','Oma HTML-sivu (ainoa sisältö)','Egen HTML-side (eneste innhold)','Egen HTML-side (eneste indhold)','Eigene HTML-Seite (einziger Inhalt)'],
+['HTML-kod (hela sidan)','HTML code (whole page)','HTML-koodi (koko sivu)','HTML-kode (hele siden)','HTML-kode (hele siden)','HTML-Code (ganze Seite)'],
+['Sidan behöver spara data (localStorage) – ger sidan full åtkomst, använd bara egen kod','The page needs to store data (localStorage) – gives the page full access, use only your own code','Sivu tarvitsee tallennusta (localStorage) – antaa sivulle täyden pääsyn, käytä vain omaa koodia','Siden trenger å lagre data (localStorage) – gir siden full tilgang, bruk bare egen kode','Siden skal gemme data (localStorage) – giver siden fuld adgang, brug kun egen kode','Die Seite muss Daten speichern (localStorage) – gibt der Seite vollen Zugriff, nur eigenen Code verwenden'],
+['Sidan körs isolerat i en ram. Den fungerar även när fliken kastas till Nest/Chromecast.','The page runs isolated in a frame. It also works when the tab is cast to Nest/Chromecast.','Sivu toimii eristettynä kehyksessä. Toimii myös kun välilehti kastataan Nestiin/Chromecastiin.','Siden kjører isolert i en ramme. Den fungerer også når fanen castes til Nest/Chromecast.','Siden kører isoleret i en ramme. Den virker også når fanen castes til Nest/Chromecast.','Die Seite läuft isoliert in einem Rahmen. Sie funktioniert auch beim Cast auf Nest/Chromecast.'],
+['📺 Kasta fliken','📺 Cast this tab','📺 Kasta välilehti','📺 Cast fanen','📺 Cast fanen','📺 Tab casten'],
+['Vad ska visas','What to show','Mitä näytetään','Hva skal vises','Hvad skal vises','Was anzeigen'],
+['Hela tavlan','The whole board','Koko taulu','Hele tavlen','Hele tavlen','Ganze Tafel'],
 ['Tillägg','Add-on','Lisäosa','Tillegg','Tilføjelse','Add-on']
 );
 /* ====== SPRÅK (i18n) ====== */
@@ -2901,6 +3012,10 @@ const HELP = [
   ['Lägg till kortet Kamera via ＋ Nytt kort. Välj Home Assistant-kamera, MJPEG/stillbild-adress, RTSP (rtsp://användare:lösen@ip:554/…), HLS eller webbsida. Tryck på bilden för helskärm.','Add the Camera card via ＋ New card. Pick a Home Assistant camera, an MJPEG/still URL, RTSP, HLS or a web page. Tap the image for full screen.','Lisää Kamera-kortti kohdasta ＋ Uusi kortti. Valitse HA-kamera, MJPEG/still-osoite, RTSP, HLS tai verkkosivu. Napauta kuvaa koko näytölle.','Legg til Kamera-kortet via ＋ Nytt kort. Velg HA-kamera, MJPEG/stillbilde-adresse, RTSP, HLS eller nettside. Trykk på bildet for fullskjerm.','Tilføj Kamera-kortet via ＋ Nyt kort. Vælg HA-kamera, MJPEG/stillbillede-adresse, RTSP, HLS eller webside. Tryk på billedet for fuldskærm.','Karte Kamera über ＋ Neue Karte hinzufügen. HA-Kamera, MJPEG/Standbild-Adresse, RTSP, HLS oder Webseite wählen. Bild antippen für Vollbild.']]
  ,['🌑', ['Nattläge & pixelskift','Night mode & pixel shift','Yötila ja pikselisiirto','Nattmodus og pikselskift','Natmodus og pixelskift','Nachtmodus & Pixelverschiebung'],
   ['Under Inställningar > Djupt viloläge kan skärmen bli svart (eller visa en dämpad klocka) en viss tid efter vilolägesskärmen och/eller vid bestämda klockslag. Pixelskift flyttar innehållet några pixlar varje minut mot inbränning, och väljs separat för tavlan, viloläge och nattläge.','In Settings > Deep sleep the screen can go black (or show a dimmed clock) some time after the sleep screen and/or at set times. Pixel shift moves content a few pixels every minute against burn-in, chosen separately for the board, sleep and night mode.','Asetuksissa > Syvä lepotila näyttö voi mustua (tai näyttää himmeän kellon) tietyn ajan lepotilan jälkeen ja/tai tiettyinä aikoina. Pikselisiirto siirtää sisältöä minuutin välein; valinta erikseen taululle, lepotilalle ja yötilalle.','I Innstillinger > Dypt hvilemodus kan skjermen bli svart (eller vise en dempet klokke) en tid etter hvileskjermen og/eller til faste tider. Pikselskift flytter innholdet hvert minutt, valgt separat for tavle, hvile og natt.','I Indstillinger > Dyb hviletilstand kan skærmen blive sort (eller vise et dæmpet ur) et stykke tid efter hviletilstanden og/eller på faste tidspunkter. Pixelskift flytter indholdet hvert minut, valgt separat for tavle, hvile og nat.','Unter Einstellungen > Tiefer Ruhemodus kann der Bildschirm schwarz werden (oder eine gedimmte Uhr zeigen), einige Zeit nach dem Ruhemodus und/oder zu festen Zeiten. Pixelverschiebung wirkt jede Minute, getrennt wählbar für Tafel, Ruhe- und Nachtmodus.']]
+ ,['📉', ['Diagramkort (HA-värde)','Chart card (HA value)','Kaaviokortti (HA-arvo)','Diagramkort (HA-verdi)','Diagramkort (HA-værdi)','Diagrammkarte (HA-Wert)'],
+  ['Lägg till Diagram via ＋ Nytt kort. Ange en HA-entitet med numeriskt värde, hur många timmar som ska visas och valfritt min/max för Y-axeln (t.ex. 99–106 för ett värde som varierar mellan 100 och 105).','Add Chart via ＋ New card. Enter an HA entity with a numeric value, how many hours to show and optional Y axis min/max (e.g. 99–106 for a value between 100 and 105).','Lisää Kaavio kohdasta ＋ Uusi kortti. Anna numeerinen HA-entiteetti, näytettävät tunnit ja valinnainen Y-akselin min/max.','Legg til Diagram via ＋ Nytt kort. Oppgi en HA-entitet med tallverdi, antall timer og valgfri min/maks for Y-aksen.','Tilføj Diagram via ＋ Nyt kort. Angiv en HA-entitet med talværdi, antal timer og valgfri min/maks for Y-aksen.','Diagramm über ＋ Neue Karte hinzufügen. HA-Entität mit Zahlenwert, Stunden und optional Y-Achse min/max angeben.']]
+ ,['🧩', ['HTML-flik & kasta flik','HTML tab & cast a tab','HTML-välilehti ja kasto','HTML-fane og cast fane','HTML-fane og cast fane','HTML-Tab & Tab casten'],
+  ['Skapa en ny flik och välj "Egen HTML-sida": klistra in koden eller välj en .html-fil. Sidan blir flikens enda innehåll och behåller sitt tillstånd. Under ✏️ på fliken finns "Kasta fliken", eller välj "Vad ska visas" under Inställningar > Visa på Google Nest-skärm.','Create a new tab and choose "Own HTML page": paste the code or pick an .html file. The page becomes the only content of the tab and keeps its state. Under ✏️ on the tab there is "Cast this tab", or pick "What to show" under Settings > Show on Google Nest display.','Luo uusi välilehti ja valitse "Oma HTML-sivu": liitä koodi tai valitse .html-tiedosto. Kasto löytyy ✏️-valikosta tai Asetuksista.','Lag en ny fane og velg "Egen HTML-side": lim inn koden eller velg en .html-fil. "Cast fanen" finnes under ✏️ på fanen, eller i Innstillinger.','Opret en ny fane og vælg "Egen HTML-side": indsæt koden eller vælg en .html-fil. "Cast fanen" findes under ✏️ på fanen eller i Indstillinger.','Neuen Tab anlegen und "Eigene HTML-Seite" wählen: Code einfügen oder .html-Datei wählen. "Tab casten" unter ✏️ am Tab oder in den Einstellungen.']]
  ,['🗂️', ['Flikar på tavlan','Tabs on the board','Välilehdet taulussa','Faner på tavlen','Faner på tavlen','Tabs auf der Tafel'],
   ['Gruppera korten i flikar: tryck ✥ Ordna kort och sedan ＋ Flik. Varje flik har sina egna kort. Med ⇄ på ett kort flyttar du det till en annan flik, och ✏️ byter namn, ändrar ordning eller tar bort fliken. Fliken du står på är den som Lägg till kort och dra-och-släpp gäller. Efter viloläge går tavlan tillbaka till första fliken. Flikarna delas av alla skärmar.','Group cards into tabs: press ✥ Arrange cards, then ＋ Tab. Each tab has its own cards. Use ⇄ on a card to move it to another tab, and ✏️ to rename, reorder or delete the tab. Add card and drag & drop apply to the tab you are on. After sleep mode the board returns to the first tab. Tabs are shared by all screens.','Ryhmittele kortit välilehtiin: paina ✥ Järjestä kortit ja sitten ＋ Välilehti. Jokaisella välilehdellä on omat korttinsa. ⇄ siirtää kortin toiseen välilehteen ja ✏️ nimeää, järjestää tai poistaa välilehden. Lepotilan jälkeen taulu palaa ensimmäiseen välilehteen.','Grupper kortene i faner: trykk ✥ Ordne kort og deretter ＋ Fane. Hver fane har sine egne kort. Med ⇄ flytter du et kort til en annen fane, og ✏️ endrer navn, rekkefølge eller fjerner fanen. Etter hvilemodus går tavlen tilbake til første fane.','Grupper kortene i faner: tryk ✥ Ordn kort og derefter ＋ Fane. Hver fane har sine egne kort. Med ⇄ flytter du et kort til en anden fane, og ✏️ omdøber, flytter eller fjerner fanen. Efter dvaletilstand går tavlen tilbage til første fane.','Gruppieren Sie Karten in Tabs: ✥ Karten anordnen, dann ＋ Tab. Jeder Tab hat eigene Karten. Mit ⇄ verschieben Sie eine Karte in einen anderen Tab, mit ✏️ benennen, ordnen oder löschen Sie den Tab. Nach dem Ruhemodus kehrt die Tafel zum ersten Tab zurück.']]
 ];

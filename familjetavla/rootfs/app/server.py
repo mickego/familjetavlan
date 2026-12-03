@@ -1318,7 +1318,8 @@ async def auth_mw(req, handler):
     if cand and pin_ok(cand):
         resp = await handler(req)
         if q and req.method == "GET" and not req.path.startswith("/api/") and not req.path.startswith("/photos/"):
-            resp = web.HTTPFound(req.path)
+            tq = req.query.get("tab", "")
+            resp = web.HTTPFound(req.path + ("?tab=" + tq if re.match(r"^[\w-]{1,40}$", tq) else ""))
         try:
             resp.set_cookie("ft_auth", token_for(PIN), max_age=86400 * 365, httponly=True, samesite="Lax")
         except Exception:
@@ -2756,6 +2757,43 @@ async def camera_rtsp(req, w):
         await proc.wait()
 
 
+# ---------- Diagramkort: historik för en Home Assistant-entitet ----------
+async def ha_history(req):
+    ent = req.query.get("entity", "")
+    if not re.match(r"^[a-z_]+\.[A-Za-z0-9_]+$", ent):
+        return web.json_response({"error": "Välj en entitet"})
+    try:
+        hours = max(1, min(720, int(float(req.query.get("hours", "24")))))
+    except ValueError:
+        hours = 24
+    try:
+        t0 = datetime.now(timezone.utc) - timedelta(hours=hours)
+        res = await ha_call("GET", "/history/period/" + t0.strftime("%Y-%m-%dT%H:%M:%S+00:00") + "?filter_entity_id=" + ent + "&minimal_response&no_attributes", timeout=30)
+        st = await ha_call("GET", "/states/" + ent)
+    except Exception as ex:
+        return web.json_response({"error": str(ex)[:160]})
+    rows = (res or [[]])[0] if isinstance(res, list) and res else []
+    pts = []
+    for r in rows:
+        try:
+            v = float(r.get("state"))
+        except (TypeError, ValueError):
+            continue
+        ts = r.get("last_changed") or r.get("last_updated")
+        if not ts:
+            continue
+        try:
+            pts.append([int(datetime.fromisoformat(ts.replace("Z", "+00:00")).timestamp() * 1000), v])
+        except ValueError:
+            continue
+    if len(pts) > 400:   # glesa ut jämnt
+        step = len(pts) / 400.0
+        pts = [pts[int(i * step)] for i in range(400)] + [pts[-1]]
+    a = (st or {}).get("attributes", {}) if isinstance(st, dict) else {}
+    return web.json_response({"points": pts, "unit": a.get("unit_of_measurement", ""), "name": a.get("friendly_name", ent),
+                              "now": (st or {}).get("state") if isinstance(st, dict) else None, "from": int(t0.timestamp() * 1000)})
+
+
 # ---------- Android-widgets: en kompakt översikt ----------
 async def widget_data(req):
     t0 = today()
@@ -2814,14 +2852,18 @@ def cast_cfg():
         ev = 5
     return {"on": bool(c.get("on")), "targets": [str(x) for x in (c.get("targets") or [])][:8],
             "base": str(c.get("base") or "").strip().rstrip("/"), "every": ev,
-            "from": str(c.get("from") or "06:00"), "to": str(c.get("to") or "23:00")}
+            "from": str(c.get("from") or "06:00"), "to": str(c.get("to") or "23:00"),
+            "tab": str(c.get("tab") or "")}
 
 
 def cast_url(c):
     u = c["base"] + "/cast"
+    q = []
+    if re.match(r"^[\w-]{1,40}$", str(c.get("tab") or "")):
+        q.append("tab=" + c["tab"])
     if PIN:
-        u += "?pin=" + PIN
-    return u
+        q.append("pin=" + PIN)
+    return u + ("?" + "&".join(q) if q else "")
 
 
 async def cast_start_one(eid, url):
@@ -2880,6 +2922,8 @@ async def cast_set(req):
             c[k] = b[k]
     if b.get("theme") in ("auto", "light", "dark"):
         c["theme"] = b["theme"]
+    if "tab" in b:
+        c["tab"] = b["tab"] if re.match(r"^[\w-]{1,40}$", str(b["tab"] or "")) else ""
     if "targets" in b:
         c["targets"] = [str(x) for x in (b["targets"] or []) if str(x).startswith("media_player.")][:8]
     S["settings"]["cast"] = c
@@ -3541,6 +3585,7 @@ def make_app():
     r.add_get("/api/funds/{wid}", funds_widget)
     r.add_get("/api/widget", widget_data)
     r.add_get("/api/camera_entities", camera_entities)
+    r.add_get("/api/ha/history", ha_history)
     r.add_get("/api/camera/{wid}/stream", camera_stream)
     r.add_get("/api/camera/{wid}/snap", camera_snap)
     r.add_get("/api/cast/players", cast_players)

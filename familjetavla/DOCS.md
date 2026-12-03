@@ -174,3 +174,9 @@ Lägg till kortet **Kamera** (＋ Nytt kort). Typer: Home Assistant-kamera, MJPE
 
 ## Nattläge och pixelskift
 Inställningar > Djupt viloläge, nattläge & pixelskift: nattläge efter N minuters viloläge och/eller mellan två klockslag; helt svart eller dämpad klocka. Pixelskift flyttar innehållet ett par pixlar varje minut och väljs separat för tavlan, viloläge och nattläge.
+
+## Diagramkort
+Kortet Diagram visar historiken för en numerisk HA-entitet. Välj antal timmar och valfritt min/max för Y-axeln.
+
+## HTML-flik och kasta flik
+Ny flik > Egen HTML-sida. Kasta fliken via ✏️ på fliken eller Inställningar > Visa på Google Nest-skärm > Vad ska visas.

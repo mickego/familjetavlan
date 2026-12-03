@@ -1,3 +1,16 @@
+## 1.19.0
+- **HTML-flik**: ny flik kan vara en egen HTML-sida (klistra in kod eller välj .html-fil) som enda innehåll. Sidan körs isolerat i en ram och behåller sitt tillstånd när tavlan ritas om.
+- **Kasta fliken**: knapp i flikens ✏️-meny, eller val "Vad ska visas" i Nest-inställningarna. Fungerar för både HTML-flikar och vanliga flikar (adressen är /cast?tab=ID).
+
+## 1.18.1
+- Egna namn på Home Assistant-entiteter: i HA-kortet skriv `entity_id | Eget namn`, i valet för Hemmet finns ett namnfält per rad.
+
+## 1.18.0
+- Nytt kort **Diagram (HA-värde)**: linjediagram för en HA-entitet med valbar tidsperiod (1–720 timmar) och eget min/max på Y-axeln.
+
+## 1.17.2
+- Inställningar > Kort: byt flik direkt i listan, så syns och ändras korten (✏️) i alla flikar, inte bara den som senast var aktiv.
+
 ## 1.17.1
 - Nattläge: välj vilka kort som visas mycket dämpade (egen lista, skild från vilolägets kort).
 
