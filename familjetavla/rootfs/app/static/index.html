@@ -274,6 +274,74 @@ body.casthtml .nav,body.casthtml .homebar,body.casthtml .tabbar{display:none!imp
 body.casthtml main{padding:0!important;margin:0!important;max-width:none!important}
 body.casthtml .htmlhost{height:100vh;min-height:0}
 body.casthtml .htmlframe{border-radius:0}
+.mpchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.mpmain{display:flex;gap:12px;align-items:center;margin:6px 0}
+.mpart{width:84px;height:84px;border-radius:12px;background:rgba(127,127,127,.18);display:flex;align-items:center;justify-content:center;font-size:2rem;overflow:hidden;flex:none}
+.mpart img{width:100%;height:100%;object-fit:cover}
+.mpinfo{min-width:0}.mpt{font-weight:700;font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpctl{display:flex;gap:8px;justify-content:center;align-items:center;margin:8px 0;flex-wrap:wrap}
+.mpb{border:0;border-radius:50%;width:44px;height:44px;font-size:1.15rem;background:rgba(127,127,127,.18);color:inherit;cursor:pointer}
+.mpb.big{width:56px;height:56px;font-size:1.5rem;background:var(--acc);color:#fff}
+.mpb.act{outline:2px solid var(--acc)}.mpb.off{opacity:.55}
+.mpvol{display:flex;gap:8px;align-items:center}.mpvol input{flex:1;accent-color:var(--acc)}
+.mprow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.mpsel{flex:1;min-width:140px;padding:8px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit}
+.mpb.sm{width:30px;height:30px;font-size:.9rem}
+.mpth{--mpacc:var(--acc);border-radius:14px}
+.mpth.t-std{}
+.mpth:not(.t-std){padding:12px;color:var(--t);background:var(--bg2);--t:#eee;--bg2:#111;--m:#9a9a9a}
+.mpth.m-light:not(.t-std){--t:#1d1d1d;--bg2:#f1efe9;--m:#6b6b6b}
+.mpth:not(.t-std) .muted{color:var(--m)}
+.mpth:not(.t-std) .mpb{background:rgba(127,127,127,.22);color:inherit}
+.mpth:not(.t-std) .mpb.big{background:var(--mpacc);color:#fff}
+.mpth:not(.t-std) .mpvol input{accent-color:var(--mpacc)}
+.mpth:not(.t-std) .chip:not(.on){background:rgba(127,127,127,.22);color:inherit;border-color:transparent}
+.mpth:not(.t-std) .btn.sec{background:rgba(127,127,127,.22);color:inherit}
+.mpth:not(.t-std) .mpsel{color:inherit}.mpth:not(.t-std) .mpsel option{color:#000}
+/* Streamer */
+.t-stream{background:linear-gradient(160deg,#1a1d22,#050607 60%)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 1px 0 rgba(255,255,255,.15)}
+.t-stream.m-light{background:linear-gradient(160deg,#fff,#dcd9d1 70%)!important}
+.mpbig{display:flex;justify-content:center;margin:4px 0 8px}.mpbig .mpart{width:min(62vw,230px);height:min(62vw,230px);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.mpinfo.c{text-align:center}.mpinfo.c .mpt{white-space:normal}
+.mpspec{display:flex;gap:3px;align-items:flex-end;height:44px;margin:8px 0}
+.mpspec i{flex:1;height:8%;background:var(--mpacc);border-radius:2px;transform-origin:bottom}
+.mpspec.run i{animation:mpsp var(--d) ease-in-out infinite alternate}
+.mpspec.led i{background:repeating-linear-gradient(0deg,var(--mpacc) 0 4px,transparent 4px 6px);border-radius:0}
+.mpspec.mirror{align-items:center}.mpspec.mirror i{box-shadow:0 0 0 0}
+@keyframes mpsp{from{height:10%}to{height:var(--h)}}
+.mpbar{height:4px;background:rgba(127,127,127,.3);border-radius:2px;overflow:hidden}.mpbar i{display:block;height:100%;background:var(--mpacc)}
+/* VU Console */
+.t-vu{background:linear-gradient(180deg,#d6d8db,#a9acb1 45%,#c9cbce)!important;--t:#1d1d1d;--m:#444;border:1px solid #888}
+.t-vu.m-dark{background:linear-gradient(180deg,#4a4d52,#2b2d31 50%,#3d4045)!important;--t:#eee;--m:#aaa;border-color:#111}
+.vubrand{display:flex;justify-content:space-between;align-items:baseline;font-family:Georgia,serif;letter-spacing:.12em;margin-bottom:6px}.vubrand b{font-size:1.1rem}.vubrand span{font-size:.75rem;opacity:.75}
+.vumeters{display:flex;gap:10px}.vum{flex:1;aspect-ratio:2/1.15;border-radius:8px;background:radial-gradient(ellipse at 50% 120%,#fff6d0,#e8d58b 70%);position:relative;overflow:hidden;box-shadow:inset 0 2px 8px rgba(0,0,0,.45);border:2px solid #222}
+.vum span{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:.8rem;color:#5a4a1a;font-weight:700}
+.vun{position:absolute;left:50%;bottom:-6%;width:2px;height:88%;background:#a01a12;transform-origin:bottom center;transform:rotate(var(--a));transition:transform .8s}
+.vun.run{animation:vuw 1.1s ease-in-out infinite alternate}
+@keyframes vuw{from{transform:rotate(calc(var(--a) - 9deg))}to{transform:rotate(calc(var(--a) + 7deg))}}
+.vudisp{display:flex;gap:10px;align-items:center;margin:10px 0;padding:8px;border-radius:8px;background:#0c1a12;color:#6dff9c;box-shadow:inset 0 2px 8px #000}
+.vudisp .muted,.vudisp .mpt,.vus{color:#6dff9c!important;font-family:ui-monospace,monospace}.vudisp .mpart{width:56px;height:56px}
+/* Helm */
+.t-helm{background:#14151a!important}.t-helm.m-light{background:#e9e6df!important}
+.helm{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px}
+.hblk{background:var(--c);color:#fff;border-radius:8px;padding:6px 8px;min-width:0}.hblk small{display:block;font-size:.6rem;letter-spacing:.14em;opacity:.85}.hblk b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem}
+.helmmain{display:flex;gap:12px;align-items:center;margin:10px 0}
+.hseg-row{display:flex;gap:3px;margin:6px 0}.hseg{flex:1;height:18px;border:0;border-radius:3px;background:rgba(127,127,127,.3);cursor:pointer;padding:0}.hseg.on{background:var(--mpacc)}
+.t-helm .mpb{border-radius:999px;width:auto;min-width:44px;padding:0 14px}
+/* Reel Deck */
+.t-reel{background:linear-gradient(180deg,#5b4a38,#3a2f23)!important;--t:#f1e6d3;--m:#cdbda3;border:2px solid #241b12}
+.t-reel.m-light{background:linear-gradient(180deg,#d9c9a8,#b9a47d)!important;--t:#2a1f12;--m:#5a4a30}
+.deck{background:rgba(0,0,0,.25);border-radius:10px;padding:10px;position:relative}
+.reels{display:flex;justify-content:space-around;align-items:center;position:relative}.reel{width:38%;max-width:120px}
+.reel.run{animation:rspin 2.6s linear infinite}.reel.rev.run{animation-duration:3.4s}
+@keyframes rspin{to{transform:rotate(360deg)}}
+.tape{position:absolute;left:18%;right:18%;bottom:6%;height:3px;background:#3b2a1a}
+.tapelbl{margin:8px auto 4px;max-width:90%;background:#eadfba;color:#2b2b2b;transform:rotate(-1.2deg);padding:4px 10px;border-radius:2px;font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.4);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.tapelbl small{display:block;font-size:.7rem;opacity:.7}
+.counter{display:flex;gap:2px;justify-content:center;margin-top:6px}.counter span{background:#111;color:#f3f3f3;font-family:ui-monospace,monospace;padding:2px 6px;border-radius:2px}
+@media(prefers-reduced-motion:reduce){.mpspec.run i,.vun.run,.reel.run{animation:none}}
+.mblist{max-height:55vh;overflow:auto}.mbrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(127,127,127,.2)}
+.mbi{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none;background:rgba(127,127,127,.18);display:flex;align-items:center;justify-content:center}
+.mbt{flex:1;min-width:0;cursor:pointer;overflow:hidden;text-overflow:ellipsis}.mgrow{display:flex;align-items:center;gap:8px}
 </style>
 </head>
 <body>
@@ -605,28 +673,65 @@ SUB.login = async d => { await api('POST', 'login', { pin: d.pin }); load(); con
 /* ====== HTML-flikar: en egen HTML-sida som enda innehåll på en flik ======
    Sidan ligger i en iframe som lever utanför #app, så den laddas inte om när tavlan ritas om. */
 const HFR = {};
+const HS_DENY = /^(ft_|hass|HASS|dockedSidebar|selected|haPanel|ha-|ha_|hacs|lovelace|vaadin|_)/;
+function htmlShim(data, tid, migrate) {
+  return `<script>(function(){var D=${JSON.stringify(data).replace(/</g, '\\u003c')},T=${JSON.stringify(tid)},M=${migrate ? 'true' : 'false'},RL=null,DENY=${HS_DENY.toString()};
+try{RL=window.localStorage}catch(e){}
+var set={},del=[],tm=null,imp=false;
+function fl(){tm=null;var m={ft:'hs',tid:T,set:set,del:del};set={};del=[];parent.postMessage(m,'*')}
+function q(k,v){if(v===null){del.push(k);delete set[k]}else{set[k]=v}if(!tm)tm=setTimeout(fl,800)}
+function im(){if(imp||!M||!RL)return;imp=true;try{for(var i=0;i<RL.length;i++){var k=RL.key(i);if(!(k in D)&&!DENY.test(k)){D[k]=RL.getItem(k);q(k,D[k])}}}catch(e){}}
+var A={getItem:function(k){k=String(k);if(k in D)return D[k];if(M&&RL&&!DENY.test(k)){var v=RL.getItem(k);if(v!==null){D[k]=v;q(k,v);return v}}return null},
+setItem:function(k,v){k=String(k);v=String(v);D[k]=v;q(k,v)},removeItem:function(k){k=String(k);delete D[k];q(k,null)},
+clear:function(){Object.keys(D).forEach(function(k){q(k,null)});D={}},key:function(i){im();var a=Object.keys(D);return i<a.length?a[i]:null},get length(){im();return Object.keys(D).length}};
+var P=new Proxy(A,{get:function(t,k){if(k in t)return typeof t[k]==='function'?t[k].bind(t):t[k];if(typeof k==='symbol')return undefined;return t.getItem(k)===null?undefined:t.getItem(k)},
+set:function(t,k,v){t.setItem(k,v);return true},deleteProperty:function(t,k){t.removeItem(k);return true},has:function(t,k){return k in t||t.getItem(k)!==null},ownKeys:function(t){im();return Object.keys(D)},getOwnPropertyDescriptor:function(t,k){return k in D?{value:D[k],enumerable:true,configurable:true,writable:true}:undefined}});
+try{Object.defineProperty(window,'localStorage',{value:P,configurable:true})}catch(e){}
+window.addEventListener('pagehide',function(){if(tm){clearTimeout(tm);fl()}});
+})();<\/script>`;
+}
+function withShim(html, shim) {
+  let m = html.match(/<head[^>]*>/i); if (m) return html.replace(m[0], m[0] + shim);
+  m = html.match(/<html[^>]*>/i); if (m) return html.replace(m[0], m[0] + shim);
+  m = html.match(/<!doctype[^>]*>/i); if (m) return html.replace(m[0], m[0] + shim);
+  return shim + html;
+}
+window.addEventListener('message', e => {
+  const d = e.data; if (!d || d.ft !== 'hs') return;
+  const o = HFR[d.tid]; if (!o || !o.el || o.el.contentWindow !== e.source) return;
+  api('PUT', 'htmlstore/' + encodeURIComponent(d.tid), { set: d.set || {}, del: d.del || [] }).catch(() => {});
+});
 function syncHtmlTab() {
   const at = view === 'home' && !sleeping ? activeTab() : null, host = $('#htmlhost'), on = !!(at && typeof at.html === 'string' && host);
   document.body.classList.toggle('casthtml', !!(IS_CAST && CAST_TAB && on));
-  Object.entries(HFR).forEach(([id, o]) => { if (!on || at.id !== id) o.el.style.display = 'none'; });
-  Object.keys(HFR).forEach(id => { if (!(tabsData() || []).some(t => t.id === id && typeof t.html === 'string')) { HFR[id].el.remove(); delete HFR[id]; } });
+  Object.entries(HFR).forEach(([id, o]) => { if (o.el && (!on || at.id !== id)) o.el.style.display = 'none'; });
+  Object.keys(HFR).forEach(id => { if (!(tabsData() || []).some(t => t.id === id && typeof t.html === 'string')) { if (HFR[id].el) HFR[id].el.remove(); delete HFR[id]; } });
   if (!on) return;
-  const sig = (at.htmlStore ? '1' : '0') + at.html;
+  const sig = [at.htmlStore ? 1 : 0, at.htmlSync ? 1 : 0, at.htmlMigrate ? 1 : 0, at.html].join('|');
   let o = HFR[at.id];
-  if (o && o.sig !== sig) { o.el.remove(); o = null; }
+  if (o && o.sig !== sig) { if (o.el) o.el.remove(); o = null; delete HFR[at.id]; }
   if (!o) {
-    const f = document.createElement('iframe'); f.className = 'htmlframe';
-    f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-modals allow-downloads' + (at.htmlStore ? ' allow-same-origin' : ''));
-    f.setAttribute('allow', 'autoplay; fullscreen; clipboard-write');
-    f.srcdoc = at.html; document.body.appendChild(f); o = HFR[at.id] = { el: f, sig };
+    const tid = at.id, sync = !!at.htmlSync;
+    o = HFR[tid] = { el: null, sig };
+    const make = data => {
+      if (HFR[tid] !== o) return;
+      const f = document.createElement('iframe'); f.className = 'htmlframe';
+      f.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-modals allow-downloads' + ((sync ? at.htmlMigrate : at.htmlStore) ? ' allow-same-origin' : ''));
+      f.setAttribute('allow', 'autoplay; fullscreen; clipboard-write');
+      f.srcdoc = sync ? withShim(at.html, htmlShim(data || {}, tid, !!at.htmlMigrate)) : at.html;
+      document.body.appendChild(f); o.el = f;
+      const h = $('#htmlhost'); if (h && activeTab() && activeTab().id === tid) placeHtml(f, h);
+    };
+    if (sync) api('GET', 'htmlstore/' + encodeURIComponent(tid)).then(make).catch(() => make({})); else make();
+    return;
   }
-  placeHtml(o.el, host);
+  if (o.el) placeHtml(o.el, host);
 }
 function placeHtml(el, host) {
   const r = host.getBoundingClientRect();
   Object.assign(el.style, { display: 'block', position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
 }
-function replaceHtml() { const at = activeTab(), host = $('#htmlhost'); if (at && host && HFR[at.id]) placeHtml(HFR[at.id].el, host); }
+function replaceHtml() { const at = activeTab(), host = $('#htmlhost'); if (at && host && HFR[at.id] && HFR[at.id].el) placeHtml(HFR[at.id].el, host); }
 window.addEventListener('resize', replaceHtml); window.addEventListener('scroll', replaceHtml, { passive: true });
 /* ====== TAVLA (hem) ====== */
 /* ---- Flikar på hemskärmen: varje flik har sin egen kortlista ---- */
@@ -726,21 +831,23 @@ VIEWS.home = () => {
   return `${tabbar}<div class="homebar">${homeEdit && !tabs ? '<button class="btn sec sm" data-act="tabnew">＋ Flik</button> ' : ''}<button class="btn sec sm" data-act="homeedit">${homeEdit ? '✔ Klar' : '✥ Ordna kort'}</button></div><div class="grid home ${homeEdit ? 'editing' : ''}">${order.map(k => mark(k, CARDS[k] ? CARDS[k]() : widgetCard(k))).join('')}</div>`;
 };
 ACT.tabgo = el => { setdev('ft_tab', el.dataset.id); render(true); };
-function htmlTabFields(html, store, hidden) {
+function htmlTabFields(html, store, hidden, sync, migrate) {
   return `<div id="tabhtmlbox" style="${hidden ? 'display:none' : ''}"><label class="fl"><span>HTML-kod (hela sidan)</span><textarea name="html" id="tabhtml" style="min-height:180px;font-family:monospace;font-size:.8rem" placeholder="&lt;!doctype html&gt;…">${esc(html || '')}</textarea></label>
   <input type="file" accept=".html,.htm,text/html" onchange="const f=this.files[0];if(f){const r=new FileReader();r.onload=()=>{document.getElementById('tabhtml').value=r.result};r.readAsText(f)}" style="margin:4px 0">
   <label class="fl inl"><input type="checkbox" name="store" ${store ? 'checked' : ''}><span>Sidan behöver spara data (localStorage) – ger sidan full åtkomst, använd bara egen kod</span></label>
+  <label class="fl inl"><input type="checkbox" name="sync" ${sync ? 'checked' : ''}><span>Dela sidans sparade data mellan alla enheter (så att t.ex. Nest får samma inställningar som du ställt in i HA)</span></label>
+  <label class="fl inl"><input type="checkbox" name="migrate" ${migrate ? 'checked' : ''}><span>Hämta även sidans befintliga data från den här webbläsaren (kryssa i en gång, på den enhet där sidan redan är inställd)</span></label>
   <p class="muted sm">Sidan körs isolerat i en ram. Den fungerar även när fliken kastas till Nest/Chromecast.</p></div>`;
 }
 ACT.tabnew = () => modal(`<h2>＋ Ny flik</h2><form data-submit="tabnew">${inp('Namn', 'name', '', 'text', 'required placeholder="t.ex. Mat, Bevakning, Hem"')}<label class="fl"><span>Innehåll</span><select name="kind" onchange="document.getElementById('tabhtmlbox').style.display=this.value==='html'?'':'none'"><option value="cards">Vanlig flik med kort</option><option value="html">Egen HTML-sida (enda innehåll)</option></select></label>${htmlTabFields('', false, true)}<div class="mdbar"><button type="button" class="btn sec" data-act="closemodal">Avbryt</button><button class="btn">Skapa</button></div></form>`);
 SUB.tabnew = async d => {
   closeModal(); const id = newTabId(); let t = tabsData();
   if (!t) { t = [{ id: 'tab_main', name: 'Tavlan', cards: legacyOrder() }]; setdev('ft_cards', ''); }
-  t = [...t, d.kind === 'html' ? { id, name: d.name.trim(), cards: [], html: d.html || '', htmlStore: !!d.store } : { id, name: d.name.trim(), cards: [] }]; setdev('ft_tab', id); await commitTabs(t); render(true);
+  t = [...t, d.kind === 'html' ? { id, name: d.name.trim(), cards: [], html: d.html || '', htmlStore: !!d.store, htmlSync: !!d.sync, htmlMigrate: !!d.migrate } : { id, name: d.name.trim(), cards: [] }]; setdev('ft_tab', id); await commitTabs(t); render(true);
 };
 ACT.tabedit = () => { const t = tabsData(), at = activeTab(); if (!at) return;
-  modal(`<h2>✏️ Ändra fliken</h2><form data-submit="tabedit"><input type="hidden" name="id" value="${at.id}">${inp('Namn', 'name', at.name, 'text', 'required')}${typeof at.html === 'string' ? htmlTabFields(at.html, at.htmlStore, false) : ''}<div class="mdbar" style="flex-wrap:wrap"><button type="button" class="btn sec" data-act="tabcast" data-id="${at.id}">📺 Kasta fliken</button><button type="button" class="btn sec" data-act="tabmove" data-d="-1" ${t[0].id === at.id ? 'disabled' : ''}>◀ Flytta</button><button type="button" class="btn sec" data-act="tabmove" data-d="1" ${t[t.length - 1].id === at.id ? 'disabled' : ''}>Flytta ▶</button>${t.length > 1 ? '<button type="button" class="btn danger" data-act="tabdel">Ta bort fliken</button>' : ''}<button class="btn">Spara</button></div></form>`); };
-SUB.tabedit = async d => { closeModal(); await commitTabs(tabsData().map(x => x.id === d.id ? (typeof x.html === 'string' ? { ...x, name: d.name.trim(), html: d.html || '', htmlStore: !!d.store } : { ...x, name: d.name.trim() }) : x)); };
+  modal(`<h2>✏️ Ändra fliken</h2><form data-submit="tabedit"><input type="hidden" name="id" value="${at.id}">${inp('Namn', 'name', at.name, 'text', 'required')}${typeof at.html === 'string' ? htmlTabFields(at.html, at.htmlStore, false, at.htmlSync, at.htmlMigrate) : ''}<div class="mdbar" style="flex-wrap:wrap"><button type="button" class="btn sec" data-act="tabcast" data-id="${at.id}">📺 Kasta fliken</button><button type="button" class="btn sec" data-act="tabmove" data-d="-1" ${t[0].id === at.id ? 'disabled' : ''}>◀ Flytta</button><button type="button" class="btn sec" data-act="tabmove" data-d="1" ${t[t.length - 1].id === at.id ? 'disabled' : ''}>Flytta ▶</button>${t.length > 1 ? '<button type="button" class="btn danger" data-act="tabdel">Ta bort fliken</button>' : ''}<button class="btn">Spara</button></div></form>`); };
+SUB.tabedit = async d => { closeModal(); await commitTabs(tabsData().map(x => x.id === d.id ? (typeof x.html === 'string' ? { ...x, name: d.name.trim(), html: d.html || '', htmlStore: !!d.store, htmlSync: !!d.sync, htmlMigrate: !!d.migrate } : { ...x, name: d.name.trim() }) : x)); };
 ACT.tabcast = async el => {
   const c = (S().settings || {}).cast || {};
   if (!c.base || !(c.targets || []).length) { closeModal(); toast('Ställ först in adress och skärm under Inställningar > Visa på Google Nest-skärm'); return; }
@@ -1310,7 +1417,7 @@ VIEWS.settings = () => {
   ${geminiSettings()}
   ${traderaSettings()}
   ${castSettings()}
-  <div class="card"><h2>💾 Säkerhetskopia</h2><p class="muted sm">Allt lagras i tilläggets /data. Ladda ner en kopia ibland.</p><div class="mdbar" style="justify-content:flex-start"><a class="btn sec" href="api/backup" style="text-decoration:none">⬇ Ladda ner</a><label class="btn sec" style="cursor:pointer">⬆ Återställ<input type="file" accept=".json" hidden data-change="restore"></label></div>${ST.pin ? '<p class="muted sm">🔒 PIN-skydd är aktivt för direktåtkomst (appen/webbläsaren).</p>' : '<p class="muted sm">🔓 Ingen PIN satt – ange en i tilläggets inställningar om tavlan ska nås utanför hemmet.</p>'}</div></div>`;
+  <div class="card"><h2>💾 Säkerhetskopia</h2><p class="muted sm">Allt lagras i tilläggets /data. Ladda ner en kopia ibland.</p><div class="mdbar" style="justify-content:flex-start"><a class="btn sec" href="api/backup" style="text-decoration:none">⬇ Ladda ner</a><label class="btn sec" style="cursor:pointer">⬆ Återställ<input type="file" accept=".json" hidden data-change="restore"></label></div><form data-submit="restoreurl" style="margin-top:10px"><label class="fl"><span>Eller återställ från adress (t.ex. en .json-fil i HA:s www-mapp: http://IP:8123/local/backup.json) – bra på Nest-skärmar</span><input name="url" placeholder="http://…/familjetavlan-backup.json" autocomplete="off"></label><div class="mdbar" style="justify-content:flex-start"><button class="btn sec">⬇ Hämta och återställ</button></div></form>${ST.pin ? '<p class="muted sm">🔒 PIN-skydd är aktivt för direktåtkomst (appen/webbläsaren).</p>' : '<p class="muted sm">🔓 Ingen PIN satt – ange en i tilläggets inställningar om tavlan ska nås utanför hemmet.</p>'}</div></div>`;
 };
 function setCards(l) { const t = tabsData(); if (t) { const at = activeTab(); api('PUT', 'settings', { tabs: t.map(x => x.id === at.id ? { ...x, cards: l } : x) }); } else { setdev('ft_cards', JSON.stringify(l)); render(true); } }
 ACT.cardmove = el => { const l = [...cardOrder()], i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; setCards(l); };
@@ -1365,6 +1472,7 @@ CHG.photoup = async inp_ => {
   inp_.value = '';
 };
 ACT.photodel = async el => { await api('DELETE', 'photos/' + encodeURIComponent(el.dataset.n)); };
+SUB.restoreurl = async d => { if (!d.url || !confirm('Ersätt ALL nuvarande data med säkerhetskopian?')) return; try { await api('POST', 'restore_url', { url: d.url }); toast('Återställt'); } catch (e) { toast(e.message || 'Misslyckades'); } };
 CHG.restore = async i => { const f = i.files[0]; if (!f || !confirm('Ersätt ALL nuvarande data med säkerhetskopian?')) return; await api('POST', 'restore', JSON.parse(await f.text())); toast('Återställt'); };
 
 /* ====== Start ====== */
@@ -1681,6 +1789,197 @@ WTYPES.funds = {
     <p class="muted sm">Läser sensorerna från Home Assistant-integrationen <i>Avanza Fonder</i>. Fonderna och antal andelar anger du i integrationen.</p>`,
   read: d => ({ showfunds: !!d.showfunds, hidekr: !!d.hidekr }),
 };
+/* ---- Musik (styr media_player i HA: Spotify, Sonos m.fl.) ---- */
+const mpSel = w => { const ids = w.players || [], d = dev('ft_mp_' + w.id), e = WD[w.id]; return d && (ids.includes(d) || (e && e.data && e.data.players.some(x => x.id === d))) ? d : ids[0] || ''; };
+const mpFmt = t => { t = Math.max(0, Math.round(+t || 0)); return Math.floor(t / 60) + ':' + pad(t % 60); };
+function musicInner(w) {
+  const e = wdata(w);
+  if (!(w.players || []).length) return '<div class="empty">Välj spelare i kortets inställningar</div>';
+  if (!e || !e.data) return wloading(e);
+  const full = e.data.players || [], sel = mpSel(w), list = full.filter(x => !x.extra || x.state === 'playing' || x.state === 'paused' || x.id === sel), p = full.find(x => x.id === sel) || list[0];
+  if (!p) return '<div class="empty">Hittar inga av de valda spelarna i Home Assistant</div>';
+  const on = p.state !== 'off' && p.state !== 'unavailable' && p.state !== 'standby', playing = p.state === 'playing';
+  const b = (c, i, t, extra) => `<button type="button" class="mpb ${extra || ''}" data-act="mcmd" data-w="${w.id}" data-c="${c}" title="${t}">${i}</button>`;
+  const chips = list.length > 1 ? `<div class="mpchips">${list.map(x => `<button type="button" class="chip ${x.id === p.id ? 'on' : ''}" data-act="mpick" data-w="${w.id}" data-id="${x.id}" data-nt>${x.state === 'playing' ? '▶ ' : ''}${esc(x.name)}</button>`).join('')}</div>` : '';
+  const grp = (p.group || []).length > 1 ? `<span class="muted sm">🔗 ${p.group.length} i grupp</span>` : '';
+  const hid = new Set(w.hide || []), here = dev('ft_mp_here'), psrc = (p.sources || []).filter(x => !hid.has(x) || x === p.source || x === here);
+  const src = psrc.length ? `<select class="mpsel" data-change="msrc" data-w="${w.id}"><option value="">Källa / spela på…</option>${psrc.map(x => `<option value="${esc(x)}" ${x === p.source ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : '';
+  const prog = p.dur && p.pos != null ? `<div class="muted sm">${mpFmt(p.pos)} / ${mpFmt(p.dur)}</div>` : '';
+  const art = `<div class="mpart">${p.art ? `<img src="api/music/art?entity=${p.id}&k=${p.art}" alt="" onerror="this.style.display='none'">` : '🎵'}</div>`;
+  const ttl = esc(p.title || (on ? (playing ? 'Spelar' : p.state === 'paused' ? 'Pausad' : 'Redo') : 'Av')), sub = esc(p.artist || p.channel || '') + (p.album ? ' · ' + esc(p.album) : '');
+  const ctl = `<div class="mpctl">${b('power', '⏻', on ? 'Stäng av' : 'Slå på', on ? '' : 'off')}${b('prev', '⏮', 'Föregående')}${b('playpause', playing ? '⏸' : '▶', playing ? 'Pausa' : 'Spela', 'big')}${b('next', '⏭', 'Nästa')}${b('shuffle', '🔀', 'Blanda', p.shuffle ? 'act' : '')}${b('mute', p.muted ? '🔇' : '🔊', 'Ljud av/på', p.muted ? 'act' : '')}</div>`;
+  const vp = p.vol == null ? 0 : Math.round(p.vol * 100);
+  const vol = `<div class="mpvol"><span>🔈</span><input type="range" min="0" max="100" value="${vp}" data-change="mvol" data-w="${w.id}" ${p.vol == null ? 'disabled' : ''}><span class="muted sm">${p.vol == null ? '' : vp}</span></div>`;
+  const row = `<div class="mprow">${src}<button type="button" class="btn sec sm" data-act="mbrowse" data-w="${w.id}">📚 Välj lista</button>${list.length > 1 ? `<button type="button" class="btn sec sm" data-act="mgroup" data-w="${w.id}">🔗 Gruppera</button>` : ''}${(p.sources || []).length ? (dev('ft_mp_here') && p.sources.includes(dev('ft_mp_here')) ? `<button type="button" class="btn sm" data-act="mhere" data-w="${w.id}" data-s="${esc(dev('ft_mp_here'))}">📱 Spela här</button><button type="button" class="btn sec sm" data-act="mhereset" data-w="${w.id}" title="Byt vilken enhet detta är">✎</button>` : `<button type="button" class="btn sec sm" data-act="mhereset" data-w="${w.id}">📱 Ange denna enhet</button>`) : ''}</div>`;
+  const th = mpTheme(w), md = mpMode(w), acc = /^#[0-9a-f]{3,8}$/i.test(w.accent || '') ? ` style="--mpacc:${w.accent}"` : '';
+  const pct = p.dur && p.pos != null ? Math.min(1, Math.max(0, p.pos / p.dur)) : 0;
+  const bars = n => `<div class="mpspec ${w.spectrum || 'bars'} ${playing ? 'run' : ''}">${Array.from({ length: n }, (_, i) => `<i style="--d:${((i * 37) % 11) / 10 + .35}s;--h:${30 + (i * 53) % 65}%"></i>`).join('')}</div>`;
+  let body;
+  if (th === 'stream') {
+    body = `${chips}<div class="mpbig">${art}</div><div class="mpinfo c"><div class="mpt">${ttl}</div><div class="muted">${sub}</div></div>${bars(28)}${prog ? `<div class="mpbar"><i style="width:${pct * 100}%"></i></div>${prog}` : ''}${ctl}${vol}${row}`;
+  } else if (th === 'vu') {
+    const needle = v => `<div class="vum"><div class="vun ${playing ? 'run' : ''}" style="--a:${-48 + v * 96}deg"></div><span>VU</span></div>`, lv = (p.vol == null ? .6 : p.vol) * (playing ? 1 : .15);
+    body = `${chips}<div class="vubrand"><b>${esc(w.brand || 'NAVET')}</b><span>${esc(w.model || 'MODEL 7')}</span></div><div class="vumeters">${needle(lv)}${needle(Math.max(0, lv - .06))}</div>
+     <div class="vudisp">${art}<div class="mpinfo"><div class="mpt">${ttl}</div><div class="vus">${sub}</div>${prog}${grp}</div></div>${ctl}${vol}${row}`;
+  } else if (th === 'helm') {
+    const seg = Array.from({ length: 20 }, (_, i) => `<button type="button" class="hseg ${i < Math.round(vp / 5) ? 'on' : ''}" data-act="mvolseg" data-w="${w.id}" data-v="${(i + 1) * 5}" ${p.vol == null ? 'disabled' : ''}></button>`).join('');
+    body = `${chips}<div class="helm"><div class="hblk" style="--c:#2bb6a8"><small>UTGÅNG</small><b>${esc(p.name)}</b></div><div class="hblk" style="--c:#f08a24"><small>VOLYM</small><b>${p.vol == null ? '–' : vp + '%'}</b></div><div class="hblk" style="--c:#8a63d2"><small>KÄLLA</small><b>${esc(p.source || p.kind || '–')}</b></div><div class="hblk" style="--c:#d94f6b"><small>LÄGE</small><b>${playing ? 'SPELAR' : on ? (p.state === 'paused' ? 'PAUS' : 'REDO') : 'AV'}${(p.group || []).length > 1 ? ' · ' + p.group.length : ''}</b></div></div>
+     <div class="helmmain">${art}<div class="mpinfo"><div class="mpt">${ttl}</div><div class="muted">${sub}</div>${prog}</div></div><div class="hseg-row">${seg}</div>${ctl}${row}`;
+  } else if (th === 'reel') {
+    const rl = (r, rev) => `<svg class="reel ${playing ? 'run' : ''} ${rev ? 'rev' : ''}" viewBox="-50 -50 100 100"><circle r="${r}" fill="#2b2b2b"/><circle r="${r - 4}" fill="none" stroke="#444" stroke-width="1"/><g fill="#d9d9d9"><circle r="16"/></g><g stroke="#2b2b2b" stroke-width="5">${[0, 60, 120].map(a => `<line x1="0" y1="-16" x2="0" y2="16" transform="rotate(${a})"/>`).join('')}</g><circle r="4" fill="#2b2b2b"/></svg>`;
+    const cnt = String(Math.round(p.pos || 0)).padStart(4, '0');
+    body = `${chips}<div class="deck"><div class="reels">${rl(44 - pct * 20)}<div class="tape"></div>${rl(24 + pct * 20, true)}</div><div class="tapelbl">${ttl}<small>${sub}</small></div><div class="counter">${cnt.split('').map(c => `<span>${c}</span>`).join('')}</div></div>${ctl}${vol}${row}`;
+  } else {
+    body = `${chips}<div class="mpmain">${art}<div class="mpinfo"><div class="mpt">${ttl}</div><div class="muted">${sub}</div>${prog}${grp}</div></div>${ctl}${vol}${row}`;
+  }
+  return `<div class="mpth t-${th} m-${md}"${acc}>${body}</div>`;
+}
+const MPTH = [['std', 'Standard'], ['stream', 'Streamer'], ['vu', 'VU Console'], ['helm', 'Helm'], ['reel', 'Reel Deck']];
+const mpTheme = w => { const t = dev('ft_mp_th_' + w.id) || w.theme || 'std'; return MPTH.some(x => x[0] === t) ? t : 'std'; };
+const mpMode = w => { const m = dev('ft_mp_md_' + w.id) || w.mode || 'auto'; return m === 'auto' ? (document.body.classList.contains('dark') ? 'dark' : 'light') : m; };
+ACT.mtheme = el => { const w = widgetById(el.dataset.w); if (!w) return; const t = mpTheme(w), m = dev('ft_mp_md_' + w.id) || w.mode || 'auto';
+  modal(`<h2>🎨 Tema</h2><div class="mblist">${MPTH.map(x => `<div class="mbrow"><div class="mbt" data-act="mthemeset" data-w="${w.id}" data-t="${x[0]}">${x[0] === t ? '✓ ' : ''}${x[1]}</div></div>`).join('')}</div>
+   <div class="mprow" style="margin-top:10px">${[['auto', 'Auto'], ['dark', 'Mörkt'], ['light', 'Ljust']].map(x => `<button type="button" class="chip ${x[0] === m ? 'on' : ''}" data-act="mmodeset" data-w="${w.id}" data-m="${x[0]}" data-nt>${x[1]}</button>`).join('')}</div>
+   <p class="muted sm">Valet gäller bara den här enheten. Kortets grundtema ställer du in under kortets inställningar.</p><div class="mdbar"><button class="btn sec" data-act="mthemeset" data-w="${w.id}" data-t="">Använd kortets tema</button><button class="btn" data-act="closemodal">Klar</button></div>`); };
+ACT.mthemeset = el => { setdev('ft_mp_th_' + el.dataset.w, el.dataset.t); closeModal(); mpRefresh(el.dataset.w); };
+ACT.mmodeset = el => { setdev('ft_mp_md_' + el.dataset.w, el.dataset.m); closeModal(); mpRefresh(el.dataset.w); };
+ACT.mvolseg = el => { const w = widgetById(el.dataset.w); if (w) mpApi(w, { entity: mpSel(w), cmd: 'vol', v: +el.dataset.v }, true); };
+WTYPES.music = {
+  icon: '🎵', label: 'Musik (Spotify/Sonos)', ttl: 5000,
+  defaults: () => ({ players: [], theme: 'std', mode: 'auto', theme_switch: true }),
+  fetch: w => (w.players || []).length ? jget('music/state?ids=' + w.players.join(',')) : Promise.resolve({ players: [] }),
+  render: w => wcard(w, musicInner(w), (w.theme_switch === false ? '' : `<button type="button" class="mpb sm" data-act="mtheme" data-w="${w.id}" title="Tema">🎨</button>`), 'musiccard'),
+  form: w => `<label class="fl">Tema</label><select name="theme" class="mpsel">${MPTH.map(x => `<option value="${x[0]}" ${(w.theme || 'std') === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>
+    <label class="fl">Läge</label><select name="mode" class="mpsel">${[['auto', 'Auto (följer tavlan)'], ['dark', 'Mörkt'], ['light', 'Ljust']].map(x => `<option value="${x[0]}" ${(w.mode || 'auto') === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>
+    <label class="fl">Accentfärg (valfri, t.ex. #ff8800)</label><input name="accent" value="${esc(w.accent || '')}" placeholder="#ff8800">
+    <label class="fl">Spektrum (Streamer)</label><select name="spectrum" class="mpsel">${[['bars', 'Staplar'], ['led', 'LED'], ['mirror', 'Spegel']].map(x => `<option value="${x[0]}" ${(w.spectrum || 'bars') === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>
+    <label class="fl">Märke / modell (VU Console)</label><div class="mprow"><input name="brand" value="${esc(w.brand || '')}" placeholder="NAVET"><input name="model" value="${esc(w.model || '')}" placeholder="MODEL 7"></div>
+    <label class="fl inl"><input type="checkbox" name="theme_switch" ${w.theme_switch === false ? '' : 'checked'}><span>Visa temaknappen 🎨 på kortet</span></label>
+    <label class="fl">Spelare i Home Assistant (Sonos, Spotify, Cast)</label><div id="mpl" class="muted sm">Hämtar…</div>
+    <label class="fl inl"><input type="checkbox" id="mpall"><span>Visa alla mediaspelare (även TV, Music Assistant m.fl.)</span></label>
+    <div id="mpsrcbox" style="display:none"><label class="fl">Dölj dessa Spotify-enheter i "Källa / spela på" (nya enheter, t.ex. telefonen, visas alltid)</label><div id="mpsrc"></div></div>
+    <p class="muted sm">Spotify: välj HA:s Spotify-spelare – "Källa / spela på" listar då Spotify Connect-enheter. Inloggningen ligger i Home Assistant.</p>`,
+  mount: w => {
+    const cur = new Set((w || {}).players || []), srcs = new Set((w || {}).hide || []);
+    const load = all => jget('music/players' + (all ? '?all=1' : '')).then(r => {
+      const keep = new Set([...document.querySelectorAll('#mpl input:checked')].map(i => i.name.slice(3))); cur.forEach(x => { if (!document.querySelector('#mpl input')) keep.add(x); });
+      let list = r.players; cur.forEach(id => { if (!list.some(x => x.id === id) && keep.has(id)) list = [...list, { id, name: id, kind: '', sources: [] }]; });
+      $('#mpl').innerHTML = list.map(x => `<label class="fl inl"><input type="checkbox" name="pl_${x.id}" ${keep.has(x.id) ? 'checked' : ''}><span>${esc(x.name)} <span class="muted sm">${x.kind ? x.kind + ' · ' : ''}${x.id}${x.sonos ? ' · grupp-stöd' : ''}</span></span></label>`).join('') || 'Inga spelare hittades';
+      const sp = list.find(x => x.kind === 'Spotify' && (x.sources || []).length); $('#mpsrcbox').style.display = sp ? '' : 'none';
+      if (sp) $('#mpsrc').innerHTML = sp.sources.map(x => `<label class="fl inl"><input type="checkbox" name="sr_${esc(x)}" ${srcs.has(x) ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('');
+    }).catch(() => { $('#mpl').textContent = 'Kunde inte hämta spelare från Home Assistant'; });
+    load(false); $('#mpall').onchange = e => load(e.target.checked);
+  },
+  read: d => ({ theme: d.theme || 'std', mode: d.mode || 'auto', accent: (d.accent || '').trim(), spectrum: d.spectrum || 'bars', brand: (d.brand || '').trim(), model: (d.model || '').trim(), theme_switch: !!d.theme_switch, players: Object.keys(d).filter(k => k.startsWith('pl_') && d[k]).map(k => k.slice(3)), hide: Object.keys(d).filter(k => k.startsWith('sr_') && d[k]).map(k => k.slice(3)), srcs: [] }),
+};
+async function mpApi(w, body, quick) {
+  try { await api('POST', 'music/cmd', body); } catch (e) { toast((e.message || 'Misslyckades').slice(0, 140)); }
+  setTimeout(() => mpRefresh(w.id), quick ? 300 : 900);
+}
+ACT.mpick = el => { setdev('ft_mp_' + el.dataset.w, el.dataset.id); mpRefresh(el.dataset.w); };
+ACT.mcmd = el => {
+  const w = widgetById(el.dataset.w); if (!w) return; const id = mpSel(w), e = WD[w.id], p = e && e.data && e.data.players.find(x => x.id === id), c = el.dataset.c;
+  if (c === 'power') return mpApi(w, { entity: id, cmd: p && p.state !== 'off' && p.state !== 'unavailable' && p.state !== 'standby' ? 'off' : 'on' });
+  if (c === 'shuffle') return mpApi(w, { entity: id, cmd: 'shuffle', v: !(p && p.shuffle) });
+  if (c === 'mute') return mpApi(w, { entity: id, cmd: 'mute', v: !(p && p.muted) });
+  mpApi(w, { entity: id, cmd: c }, true);
+};
+CHG.mvol = i => { const w = widgetById(i.dataset.w); if (w) mpApi(w, { entity: mpSel(w), cmd: 'vol', v: +i.value }, true); };
+CHG.msrc = i => { const w = widgetById(i.dataset.w); if (w && i.value) mpApi(w, { entity: mpSel(w), cmd: 'source', v: i.value }); };
+async function mpRefresh(wid) {
+  const w = widgetById(wid); if (!w || !(w.players || []).length) return;
+  try { const d = await jget('music/state?ids=' + w.players.join(',')); WD[wid] = { ts: Date.now(), data: d }; } catch (e) { return; }
+  const box = document.querySelector(`.card[data-wid="${wid}"]`); if (!box || document.activeElement && box.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) return;
+  const tmp = document.createElement('div'); tmp.innerHTML = WTYPES.music.render(w); if (tmp.firstElementChild) box.innerHTML = tmp.firstElementChild.innerHTML;
+}
+setInterval(() => { if (view !== 'home' || sleeping || document.hidden) return; document.querySelectorAll('.musiccard[data-wid]').forEach(c => mpRefresh(c.dataset.wid)); }, 4000);
+ACT.mhere = el => { const w = widgetById(el.dataset.w); if (w) mpApi(w, { entity: mpSel(w), cmd: 'source', v: el.dataset.s }); };
+ACT.mhereset = el => { const w = widgetById(el.dataset.w), e = WD[w.id], p = e && e.data && e.data.players.find(x => x.id === mpSel(w)); if (!p) return;
+  modal(`<h2>📱 Vilken är den här enheten?</h2><p class="muted sm">Välj enheten i listan som är den här telefonen/surfplattan/datorn (öppna Spotify-appen på den först så att den syns). Valet sparas bara på den här enheten.</p><div class="mblist">${(p.sources || []).map(x => `<div class="mbrow"><div class="mbt" data-act="mhereset2" data-s="${esc(x)}">${esc(x)}</div></div>`).join('')}</div><div class="mdbar"><button class="btn sec" data-act="mhereclear">Ta bort</button><button class="btn sec" data-act="closemodal">Avbryt</button></div>`); };
+ACT.mhereset2 = el => { setdev('ft_mp_here', el.dataset.s); closeModal(); render(true); };
+ACT.mhereclear = () => { setdev('ft_mp_here', ''); closeModal(); render(true); };
+/* lista-bläddrare */
+let MB = null;
+ACT.mbrowse = async el => { const w = widgetById(el.dataset.w); if (!w) return; MG = null; MB = { w: w.id, ent: el.dataset.ent || mpSel(w), stack: [], back: !!el.dataset.ent }; await mbLoad(null); };
+async function mbLoad(item) {
+  const m = MB; if (!m) return;
+  modal(`<h2>📚 Välj lista</h2><div class="empty">Hämtar…</div><div class="mdbar"><button class="btn sec" data-act="closemodal">Stäng</button></div>`, true);
+  let r; try { r = await jget(`music/browse?entity=${m.ent}` + (item ? `&id=${encodeURIComponent(item.id)}&type=${encodeURIComponent(item.type)}` : '')); } catch (e) { r = { error: e.message }; }
+  if (r.error) { modal(`<h2>📚 Välj lista</h2><div class="empty">${esc(r.error)}<br><span class="muted sm">Spelaren kanske inte stöder bläddring. Prova Spotify- eller Sonos-spelaren, eller välj en favorit under "Källa".</span></div><div class="mdbar"><button class="btn sec" data-act="closemodal">Stäng</button></div>`, true); return; }
+  m.cur = r; m.item = item;
+  const pl = (((WD[m.w] || {}).data || {}).players || []).find(x => x.id === m.ent) || {}, srcs = pl.sources || [], here = dev('ft_mp_here');
+  const devSel = srcs.length && pl.kind === 'Spotify' ? `<label class="fl" style="margin:0 0 8px"><span>Spela på</span><select id="mbdev" class="mpsel"><option value="">${esc(pl.source ? 'Nuvarande: ' + pl.source : 'Välj enhet…')}</option>${srcs.map(x => `<option value="${esc(x)}" ${!pl.source && x === here ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>` : '';
+  const img = t => !t ? '<span class="mbi">🎵</span>' : `<img class="mbi" src="${t.startsWith('/') ? 'api/music/art?u=' + encodeURIComponent(t) : esc(t)}" alt="" onerror="this.style.visibility='hidden'">`;
+  modal(`<h2>📚 ${esc(r.title || 'Välj lista')} <span class="muted sm">${esc(pl.name || '')}</span></h2>${devSel}<div class="mblist">${r.items.map((it, i) => `<div class="mbrow">${img(it.thumb)}<div class="mbt" ${it.open ? `data-act="mbopen" data-i="${i}"` : ''}>${esc(it.title)}${it.open ? ' ›' : ''}</div>${it.play ? `<button type="button" class="mpb" data-act="mbplay" data-i="${i}" title="Spela">▶</button>` : ''}</div>`).join('') || '<div class="empty">Tomt</div>'}</div>
+   <div class="mdbar">${m.stack.length ? '<button class="btn sec" data-act="mbback">◀ Tillbaka</button>' : ''}${r.self && r.self.play && item ? '<button class="btn" data-act="mbplayself">▶ Spela hela</button>' : ''}<button class="btn sec" data-act="closemodal">Stäng</button></div>`, true);
+}
+ACT.mbopen = async el => { const it = MB.cur.items[+el.dataset.i]; MB.stack.push(MB.item || null); await mbLoad(it); };
+ACT.mbback = async () => { const prev = MB.stack.pop(); await mbLoad(prev || null); };
+async function mbPlay(it) {
+  const w = widgetById(MB.w), dv = $('#mbdev'), want = dv ? dv.value : '', ent = MB.ent, pl = (((WD[MB.w] || {}).data || {}).players || []).find(x => x.id === ent) || {};
+  closeModal(); toast('Startar…');
+  if (pl.kind === 'Spotify' && (want || !pl.source) && want !== pl.source) {
+    if (!want) { toast('Välj först vilken enhet musiken ska spela på'); return; }
+    try { await api('POST', 'music/cmd', { entity: ent, cmd: 'source', v: want }); } catch (e) { toast((e.message || 'Misslyckades').slice(0, 140)); return; }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  if (!MB.back && ent) setdev('ft_mp_' + MB.w, ent);
+  await mpApi(w, { entity: ent, cmd: 'play_media', id: it.id, type: it.type });
+}
+ACT.mbplay = el => mbPlay(MB.cur.items[+el.dataset.i]);
+ACT.mbplayself = () => mbPlay(MB.cur.self);
+/* gruppering: Sonos-högtalare för sig och i grupper */
+let MG = null;
+const GRP = 524288;   // MediaPlayerEntityFeature.GROUPING
+const mpGroupable = p => (p.group || []).length > 0 || (p.feat & GRP);
+function mgModel(w) {
+  const e = WD[w.id], all = (e && e.data && e.data.players) || [], by = Object.fromEntries(all.map(p => [p.id, p]));
+  const gr = [], seen = new Set(), other = [];
+  all.filter(mpGroupable).forEach(p => {
+    if (seen.has(p.id)) return;
+    const ids = (p.group && p.group.length ? p.group : [p.id]).filter(x => by[x]);
+    const lead = ids[0] || p.id; ids.forEach(x => seen.add(x));
+    gr.push({ lead: by[lead] || p, members: ids.map(x => by[x]).filter(Boolean) });
+  });
+  all.filter(p => !mpGroupable(p) && !p.extra).forEach(p => other.push(p));
+  return { gr, other, all };
+}
+function mgRender() {
+  const w = widgetById(MG && MG.w); if (!w) return;
+  const { gr, other, all } = mgModel(w), b = (id, c, i, t, ex) => `<button type="button" class="mpb ${ex || ''}" data-act="mgcmd" data-id="${id}" data-c="${c}" title="${t}">${i}</button>`;
+  const vol = p => `<input type="range" min="0" max="100" value="${Math.round((p.vol || 0) * 100)}" data-change="mvolx" data-id="${p.id}" data-w="${w.id}" ${p.vol == null ? 'disabled' : ''} style="flex:1;min-width:90px;accent-color:var(--acc)">`;
+  const html = `<h2>🔗 Högtalare & grupper</h2>
+  <div class="mdbar" style="justify-content:flex-start;margin:0 0 8px"><button type="button" class="btn sec sm" data-act="mgall">🔗 Gruppera alla</button><button type="button" class="btn sec sm" data-act="mgsplit">✂ Dela upp alla</button></div>
+  <div class="mblist">${gr.map(g => {
+    const lead = g.lead, multi = g.members.length > 1, playing = lead.state === 'playing';
+    const cand = gr.filter(o => o.lead.id !== lead.id).flatMap(o => o.members).filter(x => (x.kind || '') === (lead.kind || ''));
+    return `<div class="card mg ${multi ? 'grp' : ''}" style="margin:0 0 10px;padding:10px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="flex:1;min-width:120px">${multi ? '🔗 ' : ''}${g.members.map(m => esc(m.name)).join(' + ')}</b>
+      <span class="muted sm">${lead.state === 'playing' ? '▶ ' + esc(lead.title || 'Spelar') : esc(lead.state === 'paused' ? 'Pausad' : lead.state === 'off' ? 'Av' : lead.state === 'unavailable' ? 'Ej tillgänglig' : 'Redo')}</span>
+      ${b(lead.id, 'prev', '⏮', 'Föregående')}${b(lead.id, 'playpause', playing ? '⏸' : '▶', playing ? 'Pausa' : 'Spela', 'big')}${b(lead.id, 'next', '⏭', 'Nästa')}<button type="button" class="btn sec sm" data-act="mbrowse" data-w="${w.id}" data-ent="${lead.id}">📚 Lista</button><button type="button" class="btn sec sm" data-act="mgshow" data-w="${w.id}" data-id="${lead.id}">▶ Visa i kortet</button></div>
+      ${g.members.map(m => `<div class="mgrow" style="padding:4px 0"><span style="min-width:110px">${esc(m.name)}${m.id === lead.id && multi ? ' <span class="muted sm">(ledare)</span>' : ''}</span>${vol(m)}${b(m.id, 'mute', m.muted ? '🔇' : '🔊', 'Ljud av/på', m.muted ? 'act' : '')}${multi ? `<button type="button" class="btn sec sm" data-act="mgcmd" data-id="${m.id}" data-c="unjoin">Ta ut</button>` : ''}</div>`).join('')}
+      ${cand.length ? `<select class="mpsel" data-change="mgadd" data-lead="${lead.id}" data-w="${w.id}" style="margin-top:6px"><option value="">＋ Lägg till högtalare i gruppen…</option>${cand.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>` : ''}</div>`;
+  }).join('') || '<div class="empty">Inga högtalare med grupp-stöd bland dina valda spelare</div>'}
+  ${other.length ? `<h3 style="margin:10px 0 4px">Övriga enheter</h3><p class="muted sm">TV, Cast och Spotify kan inte läggas i en Sonos-grupp via Home Assistant (det saknas stöd i deras integrationer). De styrs var för sig här. För synkad uppspelning över olika sorters enheter kan Music Assistant användas.</p>${other.map(p => `<div class="mgrow" style="padding:4px 0"><span style="min-width:110px">${esc(p.name)}${p.kind ? ` <span class="muted sm">${p.kind}</span>` : ''}</span>${vol(p)}${b(p.id, 'playpause', p.state === 'playing' ? '⏸' : '▶', 'Spela/pausa')}<button type="button" class="btn sec sm" data-act="mbrowse" data-w="${w.id}" data-ent="${p.id}">📚</button><button type="button" class="btn sec sm" data-act="mgshow" data-w="${w.id}" data-id="${p.id}">▶ Kort</button>${b(p.id, 'power', '⏻', 'Av/på', p.state === 'off' ? 'off' : '')}</div>`).join('')}` : ''}</div>
+  <div class="mdbar"><button class="btn sec" data-act="mgclose">Stäng</button></div>`;
+  const m = $('#modal'); if (m && m.querySelector('.mblist') && MG.open) {
+    const sc = m.querySelector('.mblist').scrollTop; modal(html, true); const nl = $('#modal .mblist'); if (nl) nl.scrollTop = sc;
+  } else { modal(html, true); MG.open = true; }
+}
+ACT.mgroup = async el => { const w = widgetById(el.dataset.w); if (!w) return; MG = { w: w.id, open: false }; await mpRefresh(w.id); mgRender(); };
+ACT.mgshow = el => { setdev('ft_mp_' + el.dataset.w, el.dataset.id); MG = null; closeModal(); mpRefresh(el.dataset.w); };
+ACT.mgclose = () => { MG = null; closeModal(); };
+async function mgDo(body, wait) { const w = widgetById(MG && MG.w); try { await api('POST', 'music/cmd', body); } catch (e) { toast((e.message || 'Misslyckades').slice(0, 140)); } if (w) setTimeout(async () => { await mpRefresh(w.id); if (MG) mgRender(); }, wait || 900); }
+CHG.mvolx = i => { const w = widgetById(i.dataset.w); if (w) api('POST', 'music/cmd', { entity: i.dataset.id, cmd: 'vol', v: +i.value }).catch(e => toast((e.message || 'Misslyckades').slice(0, 140))); };
+ACT.mgcmd = el => { const c = el.dataset.c, id = el.dataset.id, p = ((WD[MG.w] || {}).data || { players: [] }).players.find(x => x.id === id) || {};
+  if (c === 'power') return mgDo({ entity: id, cmd: p.state === 'off' ? 'on' : 'off' });
+  if (c === 'mute') return mgDo({ entity: id, cmd: 'mute', v: !p.muted }, 400);
+  mgDo({ entity: id, cmd: c }, c === 'unjoin' ? 1500 : 500); };
+CHG.mgadd = i => { if (i.value) mgDo({ entity: i.dataset.lead, cmd: 'join', members: [i.value] }, 1800); };
+ACT.mgall = () => { const { gr } = mgModel(widgetById(MG.w)); if (!gr.length) return; const play = gr.find(g => g.lead.state === 'playing') || gr[0], kind = play.lead.kind || '';
+  const members = gr.flatMap(g => g.members).filter(x => x.id !== play.lead.id && (x.kind || '') === kind).map(x => x.id); if (members.length) mgDo({ entity: play.lead.id, cmd: 'join', members }, 2000); };
+ACT.mgsplit = async () => { const { gr } = mgModel(widgetById(MG.w)); for (const g of gr) if (g.members.length > 1) for (const m of g.members) { try { await api('POST', 'music/cmd', { entity: m.id, cmd: 'unjoin' }); } catch (e) {} } setTimeout(async () => { await mpRefresh(MG.w); if (MG) mgRender(); }, 1500); };
+setInterval(() => { if (MG && MG.open && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName) && document.activeElement.closest('#modal'))) mpRefresh(MG.w).then(() => { if (MG) mgRender(); }); }, 4000);
+
 /* ---- Diagram (värdehistorik från en HA-entitet) ---- */
 function chartSvg(d, w) {
   const pts = (d.points || []).slice(); if (pts.length < 2) return '<div class="empty">Inte tillräckligt med data för perioden</div>';
@@ -2138,6 +2437,9 @@ ACT.homeedit = () => { homeEdit = !homeEdit; render(true); };
     put(shift && !num ? k.toUpperCase() : k);
     if (shift) { shift = false; draw(); }
   }
+  // Tid- och datumfält har egen väljare som saknas på Nest: gör dem till textfält så att skärmtangentbordet funkar
+  const fixTypes = () => document.querySelectorAll('input[type=time],input[type=date],input[type=datetime-local]').forEach(i => { const t = i.type; i.dataset.ot = t; i.type = 'text'; i.placeholder = t === 'time' ? 'HH:MM' : t === 'date' ? 'ÅÅÅÅ-MM-DD' : 'ÅÅÅÅ-MM-DDTHH:MM'; i.setAttribute('autocomplete', 'off'); });
+  new MutationObserver(fixTypes).observe(document.body, { childList: true, subtree: true }); fixTypes();
   document.addEventListener('focusin', e => { if (okEl(e.target)) show(e.target); });
   document.addEventListener('pointerdown', e => { if (kb && kb.style.display === 'block' && !e.target.closest('#osk') && !okEl(e.target)) { hide(); if (document.activeElement && okEl(document.activeElement)) document.activeElement.blur(); } }, true);
 })();
@@ -2840,6 +3142,34 @@ DICT_ROWS.push(
 ['📺 Kasta fliken','📺 Cast this tab','📺 Kasta välilehti','📺 Cast fanen','📺 Cast fanen','📺 Tab casten'],
 ['Vad ska visas','What to show','Mitä näytetään','Hva skal vises','Hvad skal vises','Was anzeigen'],
 ['Hela tavlan','The whole board','Koko taulu','Hele tavlen','Hele tavlen','Ganze Tafel'],
+['Eller återställ från adress (t.ex. en .json-fil i HA:s www-mapp: http://IP:8123/local/backup.json) – bra på Nest-skärmar','Or restore from an address (e.g. a .json file in HA\'s www folder: http://IP:8123/local/backup.json) – good on Nest displays','Tai palauta osoitteesta (esim. .json-tiedosto HA:n www-kansiossa: http://IP:8123/local/backup.json) – hyvä Nest-näytöillä','Eller gjenopprett fra adresse (f.eks. en .json-fil i HAs www-mappe: http://IP:8123/local/backup.json) – bra på Nest-skjermer','Eller gendan fra adresse (f.eks. en .json-fil i HAs www-mappe: http://IP:8123/local/backup.json) – godt på Nest-skærme','Oder von Adresse wiederherstellen (z. B. .json-Datei im www-Ordner von HA: http://IP:8123/local/backup.json) – gut für Nest-Displays'],
+['⬇ Hämta och återställ','⬇ Fetch and restore','⬇ Hae ja palauta','⬇ Hent og gjenopprett','⬇ Hent og gendan','⬇ Abrufen und wiederherstellen'],
+['Dela sidans sparade data mellan alla enheter (så att t.ex. Nest får samma inställningar som du ställt in i HA)','Share the page\'s saved data between all devices (so e.g. Nest gets the same settings you set up in HA)','Jaa sivun tallennetut tiedot kaikkien laitteiden kesken (esim. Nest saa samat asetukset kuin HA:ssa)','Del sidens lagrede data mellom alle enheter (slik at f.eks. Nest får samme innstillinger som i HA)','Del sidens gemte data mellem alle enheder (så f.eks. Nest får samme indstillinger som i HA)','Gespeicherte Daten der Seite auf allen Geräten teilen (z. B. damit Nest dieselben Einstellungen wie in HA erhält)'],
+['Hämta även sidans befintliga data från den här webbläsaren (kryssa i en gång, på den enhet där sidan redan är inställd)','Also fetch the page\'s existing data from this browser (tick once, on the device where the page is already set up)','Hae myös sivun nykyiset tiedot tästä selaimesta (rastita kerran laitteella, jossa sivu on jo asetettu)','Hent også sidens eksisterende data fra denne nettleseren (kryss av én gang, på enheten der siden allerede er satt opp)','Hent også sidens eksisterende data fra denne browser (sæt kryds én gang, på enheden hvor siden allerede er sat op)','Auch vorhandene Daten der Seite aus diesem Browser holen (einmal ankreuzen, auf dem Gerät, wo die Seite schon eingerichtet ist)'],
+['Musik (Spotify/Sonos)','Music (Spotify/Sonos)','Musiikki (Spotify/Sonos)','Musikk (Spotify/Sonos)','Musik (Spotify/Sonos)','Musik (Spotify/Sonos)'],
+['Välj spelare i kortets inställningar','Pick players in the card settings','Valitse soittimet kortin asetuksista','Velg spillere i kortets innstillinger','Vælg afspillere i kortets indstillinger','Player in den Karteneinstellungen wählen'],
+['Källa / spela på…','Source / play on…','Lähde / toista laitteella…','Kilde / spill på…','Kilde / afspil på…','Quelle / Wiedergabe auf…'],
+['📚 Välj lista','📚 Choose list','📚 Valitse lista','📚 Velg liste','📚 Vælg liste','📚 Liste wählen'],
+['🔗 Gruppera','🔗 Group','🔗 Ryhmitä','🔗 Grupper','🔗 Gruppér','🔗 Gruppieren'],
+['Tillbaka','Back','Takaisin','Tilbake','Tilbage','Zurück'],
+['▶ Spela hela','▶ Play all','▶ Toista kaikki','▶ Spill alle','▶ Afspil alle','▶ Alles abspielen'],
+['Spelare i Home Assistant (Spotify, Sonos, Cast m.fl.)','Players in Home Assistant (Spotify, Sonos, Cast etc.)','Soittimet Home Assistantissa (Spotify, Sonos, Cast jne.)','Spillere i Home Assistant (Spotify, Sonos, Cast osv.)','Afspillere i Home Assistant (Spotify, Sonos, Cast osv.)','Player in Home Assistant (Spotify, Sonos, Cast usw.)'],
+['Högtalare & grupper','Speakers & groups','Kaiuttimet ja ryhmät','Høyttalere og grupper','Højttalere og grupper','Lautsprecher & Gruppen'],
+['🔗 Gruppera alla','🔗 Group all','🔗 Ryhmitä kaikki','🔗 Grupper alle','🔗 Gruppér alle','🔗 Alle gruppieren'],
+['✂ Dela upp alla','✂ Split all','✂ Pura kaikki','✂ Del opp alle','✂ Del alle op','✂ Alle trennen'],
+['Ta ut','Remove','Poista','Ta ut','Tag ud','Entfernen'],
+['＋ Lägg till högtalare i gruppen…','＋ Add speaker to the group…','＋ Lisää kaiutin ryhmään…','＋ Legg til høyttaler i gruppen…','＋ Tilføj højttaler til gruppen…','＋ Lautsprecher zur Gruppe hinzufügen…'],
+['Övriga enheter','Other devices','Muut laitteet','Andre enheter','Andre enheder','Weitere Geräte'],
+['📱 Spela här','📱 Play here','📱 Toista täällä','📱 Spill her','📱 Afspil her','📱 Hier abspielen'],
+['📱 Ange denna enhet','📱 Set this device','📱 Aseta tämä laite','📱 Angi denne enheten','📱 Angiv denne enhed','📱 Dieses Gerät festlegen'],
+['📱 Vilken är den här enheten?','📱 Which one is this device?','📱 Mikä laite tämä on?','📱 Hvilken er denne enheten?','📱 Hvilken er denne enhed?','📱 Welches ist dieses Gerät?'],
+['Välj enheten i listan som är den här telefonen/surfplattan/datorn (öppna Spotify-appen på den först så att den syns). Valet sparas bara på den här enheten.','Pick the device in the list that is this phone/tablet/computer (open the Spotify app on it first so it shows up). The choice is saved only on this device.','Valitse listasta tämä puhelin/tabletti/tietokone (avaa ensin Spotify-sovellus). Valinta tallennetaan vain tähän laitteeseen.','Velg enheten i listen som er denne telefonen/nettbrettet/PC-en (åpne Spotify-appen først). Valget lagres bare på denne enheten.','Vælg enheden i listen som er denne telefon/tablet/computer (åbn Spotify-appen først). Valget gemmes kun på denne enhed.','Wähle in der Liste dieses Handy/Tablet/diesen Computer (zuerst die Spotify-App öffnen). Die Wahl wird nur auf diesem Gerät gespeichert.'],
+['Tema','Theme','Teema','Tema','Tema','Thema'],
+['Läge','Mode','Tila','Modus','Tilstand','Modus'],
+['Mörkt','Dark','Tumma','Mørkt','Mørkt','Dunkel'],
+['Ljust','Light','Vaalea','Lyst','Lyst','Hell'],
+['Visa temaknappen 🎨 på kortet','Show the 🎨 theme button on the card','Näytä 🎨-teemapainike kortilla','Vis 🎨-temaknappen på kortet','Vis 🎨-temaknappen på kortet','🎨-Themenknopf auf der Karte zeigen'],
+['Accentfärg (valfri, t.ex. #ff8800)','Accent colour (optional, e.g. #ff8800)','Korostusväri (valinnainen, esim. #ff8800)','Aksentfarge (valgfri, f.eks. #ff8800)','Accentfarve (valgfri, f.eks. #ff8800)','Akzentfarbe (optional, z. B. #ff8800)'],
 ['Tillägg','Add-on','Lisäosa','Tillegg','Tilføjelse','Add-on']
 );
 /* ====== SPRÅK (i18n) ====== */
@@ -3016,6 +3346,10 @@ const HELP = [
   ['Lägg till Diagram via ＋ Nytt kort. Ange en HA-entitet med numeriskt värde, hur många timmar som ska visas och valfritt min/max för Y-axeln (t.ex. 99–106 för ett värde som varierar mellan 100 och 105).','Add Chart via ＋ New card. Enter an HA entity with a numeric value, how many hours to show and optional Y axis min/max (e.g. 99–106 for a value between 100 and 105).','Lisää Kaavio kohdasta ＋ Uusi kortti. Anna numeerinen HA-entiteetti, näytettävät tunnit ja valinnainen Y-akselin min/max.','Legg til Diagram via ＋ Nytt kort. Oppgi en HA-entitet med tallverdi, antall timer og valgfri min/maks for Y-aksen.','Tilføj Diagram via ＋ Nyt kort. Angiv en HA-entitet med talværdi, antal timer og valgfri min/maks for Y-aksen.','Diagramm über ＋ Neue Karte hinzufügen. HA-Entität mit Zahlenwert, Stunden und optional Y-Achse min/max angeben.']]
  ,['🧩', ['HTML-flik & kasta flik','HTML tab & cast a tab','HTML-välilehti ja kasto','HTML-fane og cast fane','HTML-fane og cast fane','HTML-Tab & Tab casten'],
   ['Skapa en ny flik och välj "Egen HTML-sida": klistra in koden eller välj en .html-fil. Sidan blir flikens enda innehåll och behåller sitt tillstånd. Under ✏️ på fliken finns "Kasta fliken", eller välj "Vad ska visas" under Inställningar > Visa på Google Nest-skärm.','Create a new tab and choose "Own HTML page": paste the code or pick an .html file. The page becomes the only content of the tab and keeps its state. Under ✏️ on the tab there is "Cast this tab", or pick "What to show" under Settings > Show on Google Nest display.','Luo uusi välilehti ja valitse "Oma HTML-sivu": liitä koodi tai valitse .html-tiedosto. Kasto löytyy ✏️-valikosta tai Asetuksista.','Lag en ny fane og velg "Egen HTML-side": lim inn koden eller velg en .html-fil. "Cast fanen" finnes under ✏️ på fanen, eller i Innstillinger.','Opret en ny fane og vælg "Egen HTML-side": indsæt koden eller vælg en .html-fil. "Cast fanen" findes under ✏️ på fanen eller i Indstillinger.','Neuen Tab anlegen und "Eigene HTML-Seite" wählen: Code einfügen oder .html-Datei wählen. "Tab casten" unter ✏️ am Tab oder in den Einstellungen.']]
+ ,['🎵', ['Musikkort (Spotify/Sonos)','Music card (Spotify/Sonos)','Musiikkikortti','Musikkort (Spotify/Sonos)','Musikkort (Spotify/Sonos)','Musikkarte (Spotify/Sonos)'],
+  ['Lägg till kortet Musik och välj spelare från Home Assistant (Spotify, Sonos m.fl.). Du styr av/på, paus, nästa/föregående, volym, blanda och ljud av, väljer källa/utenhet, bläddrar och startar spellistor och favoriter (📚) samt grupperar Sonos-högtalare (🔗). Spotify-inloggningen ligger i Home Assistant. Kortet fungerar även i en kastad flik.','Add the Music card and pick players from Home Assistant (Spotify, Sonos etc.). Control power, pause, next/previous, volume, shuffle and mute, choose source/output, browse and start playlists and favourites (📚) and group Sonos speakers (🔗). The Spotify login lives in Home Assistant. Also works in a cast tab.','Lisää Musiikki-kortti ja valitse soittimet Home Assistantista. Ohjaa toistoa, äänenvoimakkuutta, lähdettä, listoja ja Sonos-ryhmiä.','Legg til Musikk-kortet og velg spillere fra Home Assistant. Styr avspilling, volum, kilde, lister og Sonos-grupper.','Tilføj Musik-kortet og vælg afspillere fra Home Assistant. Styr afspilning, lydstyrke, kilde, lister og Sonos-grupper.','Musikkarte hinzufügen und Player aus Home Assistant wählen. Steuert Wiedergabe, Lautstärke, Quelle, Listen und Sonos-Gruppen.']]
+ ,['🎨', ['Teman för musikkortet','Music card themes','Musiikkikortin teemat','Temaer for musikkortet','Temaer for musikkortet','Themen der Musikkarte'],
+  ['Musikkortet har fem teman: Standard, Streamer (stor omslagsbild och spektrum), VU Console (nålmätare), Helm (färgade block och segmentvolym) och Reel Deck (bandspelare). Alla finns i mörkt och ljust läge. Välj grundtema i kortets inställningar, eller tryck 🎨 på kortet för att byta bara på den enheten. Spektrum och nålar är animationer, inte riktiga ljudnivåer.','The music card has five themes: Standard, Streamer, VU Console, Helm and Reel Deck, each in dark and light mode. Set the default in the card settings, or tap 🎨 on the card to change it on this device only. Spectrum and needles are animations, not real audio levels.','Musiikkikortissa on viisi teemaa, kukin tummana ja vaaleana. Valitse oletus kortin asetuksista tai paina 🎨 vaihtaaksesi vain tällä laitteella. Spektri ja neulat ovat animaatioita.','Musikkortet har fem temaer, hver i mørk og lys modus. Velg standard i kortets innstillinger eller trykk 🎨 for å bytte kun på denne enheten. Spektrum og nåler er animasjoner.','Musikkortet har fem temaer, hver i mørk og lys tilstand. Vælg standard i kortets indstillinger eller tryk 🎨 for kun at skifte på denne enhed. Spektrum og nåle er animationer.','Die Musikkarte hat fünf Themen, jeweils hell und dunkel. Standard in den Karteneinstellungen wählen oder 🎨 tippen, um nur auf diesem Gerät zu wechseln. Spektrum und Nadeln sind Animationen.']]
  ,['🗂️', ['Flikar på tavlan','Tabs on the board','Välilehdet taulussa','Faner på tavlen','Faner på tavlen','Tabs auf der Tafel'],
   ['Gruppera korten i flikar: tryck ✥ Ordna kort och sedan ＋ Flik. Varje flik har sina egna kort. Med ⇄ på ett kort flyttar du det till en annan flik, och ✏️ byter namn, ändrar ordning eller tar bort fliken. Fliken du står på är den som Lägg till kort och dra-och-släpp gäller. Efter viloläge går tavlan tillbaka till första fliken. Flikarna delas av alla skärmar.','Group cards into tabs: press ✥ Arrange cards, then ＋ Tab. Each tab has its own cards. Use ⇄ on a card to move it to another tab, and ✏️ to rename, reorder or delete the tab. Add card and drag & drop apply to the tab you are on. After sleep mode the board returns to the first tab. Tabs are shared by all screens.','Ryhmittele kortit välilehtiin: paina ✥ Järjestä kortit ja sitten ＋ Välilehti. Jokaisella välilehdellä on omat korttinsa. ⇄ siirtää kortin toiseen välilehteen ja ✏️ nimeää, järjestää tai poistaa välilehden. Lepotilan jälkeen taulu palaa ensimmäiseen välilehteen.','Grupper kortene i faner: trykk ✥ Ordne kort og deretter ＋ Fane. Hver fane har sine egne kort. Med ⇄ flytter du et kort til en annen fane, og ✏️ endrer navn, rekkefølge eller fjerner fanen. Etter hvilemodus går tavlen tilbake til første fane.','Grupper kortene i faner: tryk ✥ Ordn kort og derefter ＋ Fane. Hver fane har sine egne kort. Med ⇄ flytter du et kort til en anden fane, og ✏️ omdøber, flytter eller fjerner fanen. Efter dvaletilstand går tavlen tilbage til første fane.','Gruppieren Sie Karten in Tabs: ✥ Karten anordnen, dann ＋ Tab. Jeder Tab hat eigene Karten. Mit ⇄ verschieben Sie eine Karte in einen anderen Tab, mit ✏️ benennen, ordnen oder löschen Sie den Tab. Nach dem Ruhemodus kehrt die Tafel zum ersten Tab zurück.']]
 ];

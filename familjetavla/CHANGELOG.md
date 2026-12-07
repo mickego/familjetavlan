@@ -1,3 +1,42 @@
+## 1.24.0
+- Musikkortet: **teman** inspirerade av hifi-music-player-card: Standard, Streamer, VU Console, Helm och Reel Deck, alla i mörkt/ljust/auto-läge. Grundtema, läge, accentfärg, spektrumstil och märke/modell ställs in i kortets inställningar. 🎨 på kortet byter tema och läge bara på den enheten.
+- Spektrum, nålar och rullar är animationer, inte riktiga ljudnivåer.
+
+## 1.23.2
+- Musikkortet: telefonen och andra nya Spotify-enheter försvann ur listan när man valt enheter. Nu väljer man i stället vilka enheter som ska **döljas**; nya enheter visas alltid (äldre urval nollställs).
+- 📚 Välj lista har en ruta **Spela på** (Spotify), så listor kan väljas och startas även utan vald enhet.
+- Gruppvyn: **📚 Lista** och **▶ Visa i kortet** per spelare, och spelare som startats därifrån visas som flik i huvudspelaren.
+
+## 1.23.1
+- Musikkortet: **📱 Spela här**. Ange en gång vilken Spotify Connect-enhet den här telefonen/surfplattan är; sedan startar en knapp uppspelning dit. Valet sparas per enhet.
+
+## 1.23.0
+- Musikkortet: ny vy **Högtalare & grupper** (🔗). Alla Sonos visas var för sig och i sina grupper, med eget volymreglage och ljud av per högtalare, spela/pausa/nästa för gruppen, "Ta ut" ur grupp, "Lägg till högtalare i gruppen", "Gruppera alla" och "Dela upp alla". Grupper uppdateras var 4:e sekund. Medlemmar som inte valts i kortet tas med automatiskt.
+- Övriga enheter (TV, Cast, Spotify) visas och styrs separat; de kan inte läggas i Sonos-grupp via HA. Music Assistant-spelare kan grupperas med varandra.
+
+## 1.22.1
+- Musikkortet: spelarlistan visar bara Sonos, Spotify och Cast (som för Cast-valet), med ruta för att visa alla.
+- Musikkortet: välj vilka Spotify Connect-enheter som ska finnas i listan "Källa / spela på".
+
+## 1.22.0
+- Nytt kort **Musik (Spotify/Sonos)**: styr valfria media_player i HA – av/på, paus/spela, nästa/föregående, volym, blanda, ljud av, val av källa/utenhet, bläddra och starta listor/favoriter (📚) och gruppera Sonos-högtalare med volym per högtalare (🔗). Omslag och titel uppdateras var 4:e sekund. Fungerar i kastad flik.
+
+## 1.21.0
+- Cast kan styras direkt från HA-automationer utan rest_command: skicka händelsen `familjetavla_cast` (data `entity`, `tab`) eller `familjetavla_cast_stop` (data `entity`).
+- Nya sensorer i HA: `sensor.familjetavlan_cast` (på/av, vald flik, skärmar, senaste fel) och `sensor.familjetavlan_flikar` (lista med flikar).
+
+## 1.20.1
+- Cast kan styras från HA-automationer: `POST /api/cast/start` tar `entity` (en skärm) och `tab` (flikens namn eller id, tomt = hela tavlan). `POST /api/cast/stop` tar `entity`. Se DOCS.md för rest_command-exempel.
+
+## 1.20.0
+- HTML-flik: val **Dela sidans sparade data mellan alla enheter**. Det sidan sparar (localStorage) lagras på servern, så Nest/Cast och andra skärmar får samma inställningar.
+- Val **Hämta befintlig data från den här webbläsaren** flyttar över det som redan är inställt (HA:s egna nycklar tas inte med).
+- Sidans data i IndexedDB/cookies delas inte.
+
+## 1.19.1
+- Nest/Cast: tid- och datumfält är nu vanliga textfält så att skärmtangentbordet öppnas.
+- Säkerhetskopia: ny "Återställ från adress" (hämtar en .json-kopia från en http-adress), för skärmar som saknar filväljare.
+
 ## 1.19.0
 - **HTML-flik**: ny flik kan vara en egen HTML-sida (klistra in kod eller välj .html-fil) som enda innehåll. Sidan körs isolerat i en ram och behåller sitt tillstånd när tavlan ritas om.
 - **Kasta fliken**: knapp i flikens ✏️-meny, eller val "Vad ska visas" i Nest-inställningarna. Fungerar för både HTML-flikar och vanliga flikar (adressen är /cast?tab=ID).

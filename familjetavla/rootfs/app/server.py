@@ -1029,6 +1029,16 @@ async def publish_sensors():
             "start": nxt["start"] if nxt else "", "place": nxt["place"] if nxt else ""}),
         "sensor.familjetavla_middag_idag": (meal or T("nomeal"), {"friendly_name": T("n_meal"), "icon": "mdi:silverware-fork-knife"}),
     }
+    cc = cast_cfg()
+    now_t = time.time()
+    tabs = S["settings"].get("tabs") or []
+    cur = next((t.get("name", "") for t in tabs if t.get("id") == cc["tab"]), "") if cc["tab"] else ""
+    sensors["sensor.familjetavlan_cast"] = ("på" if cc["on"] else "av", {
+        "friendly_name": "Familjetavlan cast", "icon": "mdi:cast", "flik": cur or "Hela tavlan", "skarmar": cc["targets"],
+        "senaste_fel": next((v.get("err") for v in CAST_ST.values() if v.get("err")), ""),
+        "senaste_forsok": max([v.get("t", 0) for v in CAST_ST.values()] or [0])})
+    sensors["sensor.familjetavlan_flikar"] = (len(tabs), {"friendly_name": "Familjetavlan flikar", "icon": "mdi:tab",
+                                                          "flikar": [t.get("name", "") for t in tabs], "unit_of_measurement": "st"})
     for p in S["people"]:
         sensors[f"sensor.familjetavla_{slug(p.get('name', 'x'))}_mynt"] = (
             int(p.get("coins", 0)), {"friendly_name": f"{p.get('name', '')} mynt", "icon": "mdi:star-circle", "unit_of_measurement": "mynt"})
@@ -1245,11 +1255,25 @@ async def ha_ws_loop():
                     if (await ws.receive_json()).get("type") != "auth_ok":
                         raise RuntimeError("websocket auth failed")
                     await ws.send_json({"id": 1, "type": "subscribe_events", "event_type": "mobile_app_notification_action"})
+                    await ws.send_json({"id": 2, "type": "subscribe_events", "event_type": "familjetavla_cast"})
+                    await ws.send_json({"id": 3, "type": "subscribe_events", "event_type": "familjetavla_cast_stop"})
                     async for m in ws:
                         if m.type != WSMsgType.TEXT:
                             continue
                         d = json.loads(m.data)
-                        if d.get("type") == "event":
+                        if d.get("type") == "event" and (d.get("event") or {}).get("event_type") in ("familjetavla_cast", "familjetavla_cast_stop"):
+                            ev = d["event"]
+                            ed = ev.get("data") or {}
+                            try:
+                                if ev["event_type"] == "familjetavla_cast":
+                                    body = {k: ed[k] for k in ("entity", "tab") if k in ed}
+                                    r, _st = await cast_start_core(body)
+                                    log.info("Cast via HA-händelse: %s", r)
+                                else:
+                                    await cast_stop_core({k: ed[k] for k in ("entity",) if k in ed})
+                            except Exception:
+                                log.exception("cast-händelse")
+                        elif d.get("type") == "event":
                             act = ((d.get("event") or {}).get("data") or {}).get("action", "")
                             if str(act).startswith("FT_ACK_"):
                                 await ack_from_notification(str(act)[7:])
@@ -2794,6 +2818,233 @@ async def ha_history(req):
                               "now": (st or {}).get("state") if isinstance(st, dict) else None, "from": int(t0.timestamp() * 1000)})
 
 
+# ---------- HTML-flikar: data som sidan sparar (localStorage) delas mellan alla enheter ----------
+HSTORE_FILE = os.path.join(DATA, "htmlstore.json")
+HSTORE = {}
+try:
+    with open(HSTORE_FILE, encoding="utf-8") as _f:
+        HSTORE = json.load(_f)
+except Exception:
+    HSTORE = {}
+
+
+def hstore_save():
+    tmp = HSTORE_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(HSTORE, f, ensure_ascii=False)
+    os.replace(tmp, HSTORE_FILE)
+
+
+def hstore_id(req):
+    tid = req.match_info["tid"]
+    if not re.match(r"^[\w-]{1,40}$", tid):
+        raise web.HTTPBadRequest(text="felaktigt flik-id")
+    return tid
+
+
+async def hstore_get(req):
+    return web.json_response(HSTORE.get(hstore_id(req), {}))
+
+
+async def hstore_put(req):
+    tid = hstore_id(req)
+    b = await req.json()
+    d = HSTORE.setdefault(tid, {})
+    if b.get("clear"):
+        d.clear()
+    for k, v in (b.get("set") or {}).items():
+        d[str(k)[:200]] = str(v)
+    for k in b.get("del") or []:
+        d.pop(str(k), None)
+    hstore_save()
+    return web.json_response({"ok": True, "keys": len(d)})
+
+
+# ---------- Musikkort: styr media_player-entiteter i Home Assistant (Spotify, Sonos m.fl.) ----------
+MP_RE = re.compile(r"^media_player\.[A-Za-z0-9_]+$")
+
+
+def mp_brief(st):
+    a = st.get("attributes") or {}
+    pic = a.get("entity_picture") or ""
+    return {"id": st.get("entity_id"), "name": a.get("friendly_name") or st.get("entity_id"), "state": st.get("state"),
+            "title": a.get("media_title") or "", "artist": a.get("media_artist") or a.get("media_album_artist") or "",
+            "album": a.get("media_album_name") or "", "channel": a.get("media_channel") or "",
+            "art": hashlib.md5(pic.encode()).hexdigest()[:10] if pic else "",
+            "vol": a.get("volume_level"), "muted": a.get("is_volume_muted"), "source": a.get("source") or "",
+            "sources": (a.get("source_list") or [])[:200], "shuffle": a.get("shuffle"), "repeat": a.get("repeat"),
+            "group": a.get("group_members") or [], "feat": a.get("supported_features") or 0,
+            "pos": a.get("media_position"), "dur": a.get("media_duration")}
+
+
+MP_KIND = {"t": 0, "m": None}
+
+
+async def mp_kinds():
+    """entity -> 'Sonos' / 'Spotify' / 'Cast'. None om HA:s mall-API inte svarar. Cachas 5 min."""
+    if time.time() - MP_KIND["t"] < 300 and MP_KIND["m"] is not None:
+        return MP_KIND["m"]
+    m = {}
+    try:
+        for integ, label in (("sonos", "Sonos"), ("spotify", "Spotify"), ("cast", "Cast"), ("music_assistant", "MA")):
+            t = await ha_call("POST", "/template", {"template": "{{ integration_entities('%s') | tojson }}" % integ})
+            for e in (json.loads(t) if isinstance(t, str) else (t or [])):
+                m.setdefault(e, label)
+    except Exception:
+        return None
+    MP_KIND.update(t=time.time(), m=m)
+    return m
+
+
+async def music_players(req):
+    st = await ha_call("GET", "/states") or []
+    kinds = await mp_kinds()
+    show_all = bool(req.query.get("all")) or not kinds
+    out = []
+    for e in st:
+        eid = e.get("entity_id", "")
+        if not eid.startswith("media_player."):
+            continue
+        a = e.get("attributes") or {}
+        k = (kinds or {}).get(eid, "")
+        if not show_all and not k:
+            continue
+        out.append({"id": eid, "name": a.get("friendly_name") or eid, "state": e.get("state"), "kind": k,
+                    "sonos": bool(a.get("group_members") is not None), "sources": (a.get("source_list") or []) if k == "Spotify" else []})
+    out.sort(key=lambda x: (x["kind"] == "", x["kind"], x["name"].lower()))
+    return web.json_response({"players": out, "filtered": not show_all})
+
+
+async def music_state(req):
+    ids = [i for i in req.query.get("ids", "").split(",") if MP_RE.match(i)][:12]
+    st = await ha_call("GET", "/states") or []
+    by = {e.get("entity_id"): e for e in st}
+    kinds = await mp_kinds() or {}
+    out, seen = [], set()
+    for i in ids:
+        if i in by and i not in seen:
+            seen.add(i)
+            b = mp_brief(by[i])
+            b["kind"] = kinds.get(i, "")
+            out.append(b)
+    for b in list(out):   # grupper: ta med medlemmar som inte valts i kortet (extra=true)
+        for m in b["group"]:
+            if m not in seen and m in by and MP_RE.match(m):
+                seen.add(m)
+                x = mp_brief(by[m])
+                x["kind"] = kinds.get(m, "")
+                x["extra"] = True
+                out.append(x)
+    return web.json_response({"players": out})
+
+
+async def music_art(req):
+    path = req.query.get("u", "")
+    ent = req.query.get("entity", "")
+    try:
+        if ent:
+            if not MP_RE.match(ent):
+                return web.Response(status=400)
+            st = await ha_call("GET", "/states/" + ent)
+            path = ((st or {}).get("attributes") or {}).get("entity_picture") or ""
+        if not path:
+            return web.Response(status=404)
+        hd = {}
+        if path.startswith("/"):
+            if not path.startswith("/api/"):
+                return web.Response(status=400)
+            url = HA_API[:-4] + path if HA_API.endswith("/api") else HA_API + path
+            hd = {"Authorization": f"Bearer {SUP_TOKEN}"}
+        elif re.match(r"^https://", path):
+            url = path
+        else:
+            return web.Response(status=400)
+        async with ClientSession(timeout=ClientTimeout(total=15), headers=hd) as ses:
+            async with ses.get(url) as r:
+                body = await r.read()
+                ct = r.headers.get("Content-Type", "image/jpeg")
+                if r.status != 200 or not ct.startswith("image/") or len(body) > 6 * 1024 * 1024:
+                    return web.Response(status=404)
+                return web.Response(body=body, content_type=ct.split(";")[0], headers={"Cache-Control": "max-age=300"})
+    except Exception:
+        return web.Response(status=404)
+
+
+MP_CMDS = {
+    "on": ("turn_on", lambda b: {}), "off": ("turn_off", lambda b: {}),
+    "playpause": ("media_play_pause", lambda b: {}), "play": ("media_play", lambda b: {}), "pause": ("media_pause", lambda b: {}),
+    "next": ("media_next_track", lambda b: {}), "prev": ("media_previous_track", lambda b: {}),
+    "vol": ("volume_set", lambda b: {"volume_level": max(0.0, min(1.0, float(b.get("v", 0)) / 100.0))}),
+    "volup": ("volume_up", lambda b: {}), "voldown": ("volume_down", lambda b: {}),
+    "mute": ("volume_mute", lambda b: {"is_volume_muted": bool(b.get("v"))}),
+    "source": ("select_source", lambda b: {"source": str(b.get("v", ""))}),
+    "shuffle": ("shuffle_set", lambda b: {"shuffle": bool(b.get("v"))}),
+    "repeat": ("repeat_set", lambda b: {"repeat": b.get("v") if b.get("v") in ("off", "all", "one") else "off"}),
+    "unjoin": ("unjoin", lambda b: {}),
+    "play_media": ("play_media", lambda b: {"media_content_id": str(b.get("id", "")), "media_content_type": str(b.get("type", "music"))}),
+}
+
+
+async def music_cmd(req):
+    b = await req.json()
+    ent, cmd = str(b.get("entity", "")), str(b.get("cmd", ""))
+    if not MP_RE.match(ent):
+        return web.json_response({"error": "felaktig spelare"}, status=400)
+    try:
+        if cmd == "join":
+            members = [m for m in (b.get("members") or []) if MP_RE.match(str(m)) and m != ent]
+            await ha_call("POST", "/services/media_player/join", {"entity_id": ent, "group_members": members}, timeout=20)
+        elif cmd in MP_CMDS:
+            svc, mk = MP_CMDS[cmd]
+            data = {"entity_id": ent}
+            data.update(mk(b))
+            await ha_call("POST", "/services/media_player/" + svc, data, timeout=20)
+        else:
+            return web.json_response({"error": "okänt kommando"}, status=400)
+    except Exception as ex:
+        return web.json_response({"error": str(ex)[:160]}, status=502)
+    return web.json_response({"ok": True})
+
+
+async def ha_ws_call(msg, timeout=20):
+    url = HA_API.rsplit("/api", 1)[0].replace("http", "ws", 1) + "/websocket"
+    async with ClientSession(timeout=ClientTimeout(total=timeout)) as ses:
+        async with ses.ws_connect(url) as ws:
+            await ws.receive_json()
+            await ws.send_json({"type": "auth", "access_token": SUP_TOKEN})
+            if (await ws.receive_json()).get("type") != "auth_ok":
+                raise RuntimeError("HA nekade inloggning")
+            msg = dict(msg)
+            msg["id"] = 1
+            await ws.send_json(msg)
+            while True:
+                r = await ws.receive_json()
+                if r.get("id") == 1:
+                    if not r.get("success"):
+                        raise RuntimeError((r.get("error") or {}).get("message", "misslyckades"))
+                    return r.get("result")
+
+
+def mp_item(c):
+    return {"title": c.get("title", ""), "id": c.get("media_content_id", ""), "type": c.get("media_content_type", ""),
+            "play": bool(c.get("can_play")), "open": bool(c.get("can_expand")), "thumb": c.get("thumbnail") or ""}
+
+
+async def music_browse(req):
+    ent = req.query.get("entity", "")
+    if not MP_RE.match(ent):
+        return web.json_response({"error": "felaktig spelare"}, status=400)
+    msg = {"type": "media_player/browse_media", "entity_id": ent}
+    if req.query.get("id"):
+        msg["media_content_id"] = req.query["id"]
+        msg["media_content_type"] = req.query.get("type", "")
+    try:
+        r = await ha_ws_call(msg)
+    except Exception as ex:
+        return web.json_response({"error": str(ex)[:160]})
+    return web.json_response({"title": r.get("title", ""), "self": mp_item(r), "items": [mp_item(c) for c in (r.get("children") or [])][:300]})
+
+
 # ---------- Android-widgets: en kompakt översikt ----------
 async def widget_data(req):
     t0 = today()
@@ -2931,36 +3182,75 @@ async def cast_set(req):
     return web.json_response({"cast": cast_cfg()})
 
 
+async def cast_start_core(b):
+    """Gemensam kärna för API-anrop och HA-händelser. Returnerar (svar, status)."""
+    c = cast_cfg()
+    if not c["base"]:
+        return {"error": "Fyll i tavlans adress (IP-adress) först"}, 400
+    tg = [b["entity"]] if b.get("entity") else c["targets"]
+    if not tg:
+        return {"error": "Välj minst en skärm"}, 400
+    if "tab" in b:   # id eller namn på fliken; tomt = hela tavlan
+        want = str(b.get("tab") or "").strip()
+        tid = ""
+        if want:
+            for t in S["settings"].get("tabs") or []:
+                if want in (t.get("id"), t.get("name")) or want.lower() == str(t.get("name", "")).lower():
+                    tid = t["id"]
+                    break
+            else:
+                return {"error": f"Hittar ingen flik som heter {want}"}, 404
+        c["tab"] = tid
+    res = {}
+    for eid in tg:
+        res[eid] = await cast_start_one(eid, cast_url(c))
+    if not b.get("entity"):
+        cc = S["settings"].setdefault("cast", {})
+        cc["on"] = True
+        if "tab" in b:
+            cc["tab"] = c["tab"]
+        bump()
+    else:
+        mark_sensors()
+    return {"results": res}, 200
+
+
 async def cast_start(req):
     try:
         b = await req.json()
     except Exception:
         b = {}
-    c = cast_cfg()
-    if not c["base"]:
-        return web.json_response({"error": "Fyll i tavlans adress (IP-adress) först"}, status=400)
-    tg = [b["entity"]] if b.get("entity") else c["targets"]
-    if not tg:
-        return web.json_response({"error": "Välj minst en skärm"}, status=400)
-    res = {}
-    for eid in tg:
-        res[eid] = await cast_start_one(eid, cast_url(c))
-    if not b.get("entity"):
-        S["settings"].setdefault("cast", {})["on"] = True
-        bump()
-    return web.json_response({"results": res})
+    r, st = await cast_start_core(b)
+    return web.json_response(r, status=st)
 
 
-async def cast_stop(req):
+async def cast_stop_core(b):
     c = cast_cfg()
-    for eid in c["targets"]:
+    one = bool(b.get("entity"))
+    for eid in ([b["entity"]] if one else c["targets"]):
         try:
             await ha_call("POST", "/services/media_player/turn_off", {"entity_id": eid})
         except Exception:
             pass
-    S["settings"].setdefault("cast", {})["on"] = False
-    bump()
+    if not one:
+        S["settings"].setdefault("cast", {})["on"] = False
+        bump()
+    else:
+        mark_sensors()
+
+
+async def cast_stop(req):
+    try:
+        b = await req.json()
+    except Exception:
+        b = {}
+    await cast_stop_core(b)
     return web.json_response({"ok": True})
+
+
+def mark_sensors():
+    global DIRTY_SENSORS
+    DIRTY_SENSORS = True
 
 
 async def cast_status(req):
@@ -3257,9 +3547,8 @@ async def backup(req):
                         headers={"Content-Disposition": 'attachment; filename="familjetavlan-backup.json"'})
 
 
-async def restore(req):
+def apply_restore(b):
     global S
-    b = await req.json()
     base = default_state()
     for k, v in b.items():
         if k == "settings" and isinstance(v, dict):
@@ -3268,6 +3557,33 @@ async def restore(req):
             base[k] = v
     S = base
     bump()
+
+
+async def restore(req):
+    apply_restore(await req.json())
+    return web.json_response({"ok": True})
+
+
+async def restore_url(req):
+    """Hämta en säkerhetskopia (.json) från en adress, t.ex. HA:s /local/-mapp, och återställ den."""
+    b = await req.json()
+    url = str(b.get("url", "")).strip()
+    if not re.match(r"^https?://", url):
+        return web.json_response({"error": "Adressen ska börja med http:// eller https://"}, status=400)
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=25)) as ses:
+            async with ses.get(url) as r:
+                if r.status != 200:
+                    return web.json_response({"error": f"Adressen svarade {r.status}"}, status=400)
+                raw = await r.content.read(30 * 1024 * 1024 + 1)
+        if len(raw) > 30 * 1024 * 1024:
+            return web.json_response({"error": "Filen är för stor"}, status=400)
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict) or not ("settings" in data or "people" in data):
+            return web.json_response({"error": "Det ser inte ut som en säkerhetskopia från Familjetavlan"}, status=400)
+    except Exception as ex:
+        return web.json_response({"error": "Kunde inte läsa filen: " + str(ex)[:120]}, status=400)
+    apply_restore(data)
     return web.json_response({"ok": True})
 
 
@@ -3585,6 +3901,11 @@ def make_app():
     r.add_get("/api/funds/{wid}", funds_widget)
     r.add_get("/api/widget", widget_data)
     r.add_get("/api/camera_entities", camera_entities)
+    r.add_get("/api/music/players", music_players)
+    r.add_get("/api/music/state", music_state)
+    r.add_get("/api/music/art", music_art)
+    r.add_post("/api/music/cmd", music_cmd)
+    r.add_get("/api/music/browse", music_browse)
     r.add_get("/api/ha/history", ha_history)
     r.add_get("/api/camera/{wid}/stream", camera_stream)
     r.add_get("/api/camera/{wid}/snap", camera_snap)
@@ -3620,6 +3941,9 @@ def make_app():
     r.add_get("/photos/{name}", photo_get)
     r.add_get("/api/backup", backup)
     r.add_post("/api/restore", restore)
+    r.add_post("/api/restore_url", restore_url)
+    r.add_get("/api/htmlstore/{tid}", hstore_get)
+    r.add_put("/api/htmlstore/{tid}", hstore_put)
     r.add_get("/api/{coll}", coll_list)
     r.add_post("/api/{coll}", coll_create)
     r.add_patch("/api/{coll}/{id}", coll_patch)

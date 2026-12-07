@@ -180,3 +180,58 @@ Kortet Diagram visar historiken för en numerisk HA-entitet. Välj antal timmar 
 
 ## HTML-flik och kasta flik
 Ny flik > Egen HTML-sida. Kasta fliken via ✏️ på fliken eller Inställningar > Visa på Google Nest-skärm > Vad ska visas.
+
+## Dela HTML-sidans data mellan enheter
+I HTML-flikens ✏️: kryssa i "Dela sidans sparade data mellan alla enheter". Kryssa dessutom i "Hämta även sidans befintliga data" en gång på den enhet där sidan redan är inställd. Data sparas i /data/htmlstore.json.
+
+## Styra Cast från Home Assistant (automationer)
+Tavlan har ett HTTP-API på port 8765. Lägg i `configuration.yaml`:
+
+```yaml
+rest_command:
+  tavlan_cast:
+    url: "http://<HA-IP>:8765/api/cast/start"
+    method: post
+    headers:
+      Content-Type: application/json
+      X-Pin: "1234"          # ta bort raden om du inte har PIN
+    payload: '{"entity": "{{ entity }}", "tab": "{{ tab }}"}'
+  tavlan_cast_stopp:
+    url: "http://<HA-IP>:8765/api/cast/stop"
+    method: post
+    headers:
+      Content-Type: application/json
+      X-Pin: "1234"
+    payload: '{"entity": "{{ entity }}"}'
+```
+
+Exempel i en automation (knapp, tid, närvaro m.m. som utlösare):
+
+```yaml
+action:
+  - service: rest_command.tavlan_cast
+    data:
+      entity: media_player.koksdisplay   # Nest-skärmen (Google Cast-entiteten)
+      tab: IPTV                          # flikens namn; tom text "" = hela tavlan
+```
+
+- Utan `entity` skickas till de skärmar som valts i Inställningar, och fliken blir även den som automatiska återstarter använder.
+- Med `entity` är det en engångskastning till just den skärmen.
+- Kräver att adress (IP) är ifylld under Inställningar > Visa på Google Nest-skärm och att DashCast är installerat.
+
+## Cast via HA-händelser och sensorer (enklast)
+Ingen YAML-konfiguration behövs. I en automation, lägg till åtgärden **Utlös händelse** (Fire event):
+
+```yaml
+action:
+  - event: familjetavla_cast
+    event_data:
+      entity: media_player.koksdisplay   # valfri; utan den används skärmarna från Inställningar
+      tab: IPTV                          # flikens namn, eller "" för hela tavlan
+```
+Stoppa: `event: familjetavla_cast_stop` med `entity` (valfri).
+
+Sensorer: `sensor.familjetavlan_cast` (på/av; attribut flik, skarmar, senaste_fel) och `sensor.familjetavlan_flikar` (attributet flikar listar namnen). Händelserna fungerar när tillägget är anslutet till HA (Supervisor).
+
+## Musikkort (Spotify, Sonos)
+Lägg till kortet **Musik** och kryssa i de media_player-entiteter i HA du vill styra. Spotify-inloggningen ligger i HA:s Spotify-integration; "Källa / spela på" listar då Spotify Connect-enheter (Sonos, Nest m.fl.). Sonos: favoriter finns under Källa eller 📚 Välj lista, 🔗 Gruppera slår ihop högtalare (join/unjoin). Bläddringen använder HA:s media-browser och fungerar bara för spelare som stöder den.
