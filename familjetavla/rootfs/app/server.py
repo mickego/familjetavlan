@@ -1349,7 +1349,7 @@ async def auth_mw(req, handler):
         except Exception:
             pass
         return resp
-    if req.path in ("/", "/index.html", "/cast", "/api/login", "/favicon.ico"):
+    if req.path in ("/", "/index.html", "/cast", "/api/login", "/favicon.ico", "/navet-player-card.js"):
         return await handler(req)
     return web.json_response({"error": "pin"}, status=401)
 
@@ -3045,6 +3045,161 @@ async def music_browse(req):
     return web.json_response({"title": r.get("title", ""), "self": mp_item(r), "items": [mp_item(c) for c in (r.get("children") or [])][:300]})
 
 
+# ---------- Navet Player: radio-proxy och säkra HA-anrop ----------
+NP_UA = "Familjetavlan/1.25"
+NP_SVC = {"turn_on", "turn_off", "media_play", "media_pause", "media_play_pause", "media_stop", "media_next_track",
+          "media_previous_track", "volume_set", "volume_up", "volume_down", "volume_mute", "select_source",
+          "shuffle_set", "repeat_set", "play_media", "media_seek", "join", "unjoin"}
+NP_WS = {"browse_media", "search_media"}
+NP_ATTRS = ("friendly_name", "media_title", "media_artist", "media_album_name", "media_duration", "media_position",
+            "media_position_updated_at", "volume_level", "is_volume_muted", "source", "source_list", "shuffle",
+            "supported_features", "group_members", "media_content_id", "media_channel", "app_name")
+NP_CACHE = {}
+
+
+def np_host_ok(u):
+    from urllib.parse import urlsplit
+    try:
+        p = urlsplit(u)
+    except Exception:
+        return None
+    h = (p.hostname or "").lower()
+    if p.scheme in ("http", "https") and (h == "api.sr.se" or h == "api.radio-browser.info" or h.endswith(".api.radio-browser.info")):
+        return p
+    return None
+
+
+async def np_json(req):
+    u = req.query.get("u", "")
+    p = np_host_ok(u)
+    if not p:
+        return web.json_response({"error": "värden är inte tillåten"}, status=400)
+    hit = NP_CACHE.get(u)
+    if hit and time.time() - hit[0] < 90:
+        return web.Response(body=hit[1], content_type="application/json")
+    real = u
+    base = os.environ.get("SR_BASE" if p.hostname == "api.sr.se" else "RB_BASE", "")
+    if base:
+        real = base.rstrip("/") + p.path + ("?" + p.query if p.query else "")
+    try:
+        async with ClientSession(timeout=ClientTimeout(total=20), headers={"User-Agent": NP_UA}) as ses:
+            async with ses.get(real) as r:
+                body = await r.read()
+                if r.status != 200:
+                    return web.json_response({"error": f"{p.hostname} svarade {r.status}"}, status=502)
+    except Exception as ex:
+        return web.json_response({"error": "kunde inte nå " + str(p.hostname) + ": " + str(ex)[:80]}, status=502)
+    if len(NP_CACHE) > 200:
+        NP_CACHE.clear()
+    NP_CACHE[u] = (time.time(), body)
+    return web.Response(body=body, content_type="application/json")
+
+
+async def np_pipe(req):
+    """Strömmar ljud/bilder via tavlan (http-strömmar blockeras annars på https-sidor)."""
+    from urllib.parse import urlsplit
+    u = req.query.get("u", "")
+    try:
+        p = urlsplit(u)
+    except Exception:
+        return web.Response(status=400)
+    if p.scheme not in ("http", "https") or not p.hostname:
+        return web.Response(status=400)
+    hd = {"User-Agent": NP_UA}
+    if req.headers.get("Range"):
+        hd["Range"] = req.headers["Range"]
+    ses = ClientSession(timeout=ClientTimeout(total=None, sock_connect=10, sock_read=40))
+    try:
+        r = await ses.get(u, headers=hd, allow_redirects=True)
+        out = {"Content-Type": r.headers.get("Content-Type", "audio/mpeg"), "Cache-Control": "no-store"}
+        for k in ("Content-Length", "Content-Range", "Accept-Ranges"):
+            if r.headers.get(k):
+                out[k] = r.headers[k]
+        resp = web.StreamResponse(status=r.status if r.status in (200, 206) else 502, headers=out)
+        await resp.prepare(req)
+        async for chunk in r.content.iter_chunked(8192):
+            await resp.write(chunk)
+        return resp
+    except (ConnectionResetError, asyncio.CancelledError):
+        raise
+    except Exception:
+        return web.Response(status=502)
+    finally:
+        await ses.close()
+
+
+async def np_mp(req):
+    try:
+        sts = await ha_call("GET", "/states")
+    except Exception as ex:
+        return web.json_response({"error": str(ex)[:140]}, status=502)
+    out = []
+    for s in sts or []:
+        eid = s.get("entity_id", "")
+        if not eid.startswith("media_player."):
+            continue
+        a = s.get("attributes") or {}
+        keep = {k: a[k] for k in NP_ATTRS if k in a}
+        if a.get("entity_picture"):
+            keep["entity_picture"] = f"api/music/art?entity={eid}&k=" + hashlib.md5(str(a["entity_picture"]).encode()).hexdigest()[:8]
+        out.append({"entity_id": eid, "state": s.get("state"), "attributes": keep})
+    return web.json_response(out)
+
+
+async def np_service(req):
+    b = await req.json()
+    svc, data = str(b.get("service", "")), dict(b.get("data") or {})
+    ents = data.get("entity_id")
+    ents = [ents] if isinstance(ents, str) else (ents or [])
+    if svc not in NP_SVC or not ents or not all(MP_RE.match(str(e)) for e in ents):
+        return web.json_response({"error": "otillåtet anrop"}, status=400)
+    if svc in ("join", "unjoin") and not all(MP_RE.match(str(m)) for m in data.get("group_members", [])):
+        return web.json_response({"error": "felaktig grupp"}, status=400)
+    try:
+        await ha_call("POST", "/services/media_player/" + svc, data, timeout=25)
+    except Exception as ex:
+        return web.json_response({"error": str(ex)[:160]}, status=502)
+    return web.json_response({"ok": True})
+
+
+def np_fix_thumbs(x):
+    from urllib.parse import quote
+    if isinstance(x, dict):
+        t = x.get("thumbnail")
+        if isinstance(t, str) and t.startswith("/api/"):
+            x["thumbnail"] = "api/music/art?u=" + quote(t, safe="")
+        for v in x.values():
+            np_fix_thumbs(v)
+    elif isinstance(x, list):
+        for v in x:
+            np_fix_thumbs(v)
+    return x
+
+
+async def np_ws(req):
+    b = await req.json()
+    t = str(b.get("type", ""))
+    ent = str(b.get("entity_id", ""))
+    if t not in NP_WS or not MP_RE.match(ent):
+        return web.json_response({"error": "otillåtet anrop"}, status=400)
+    msg = {"type": "media_player/" + t, "entity_id": ent}
+    for k in ("media_content_id", "media_content_type", "search_query", "media_filter_classes"):
+        if b.get(k) not in (None, ""):
+            msg[k] = b[k]
+    try:
+        res = await ha_ws_call(msg, timeout=25)
+    except Exception as ex:
+        return web.json_response({"error": str(ex)[:160]}, status=502)
+    return web.json_response({"result": np_fix_thumbs(res)})
+
+
+async def np_js(req):
+    with open(os.path.join(STATIC, "navet-player-card.js"), "rb") as f:
+        body = f.read()
+    return web.Response(body=body, content_type="application/javascript", charset="utf-8",
+                        headers={"Cache-Control": "no-cache", "Access-Control-Allow-Origin": "*"})
+
+
 # ---------- Android-widgets: en kompakt översikt ----------
 async def widget_data(req):
     t0 = today()
@@ -3905,6 +4060,12 @@ def make_app():
     r.add_get("/api/music/state", music_state)
     r.add_get("/api/music/art", music_art)
     r.add_post("/api/music/cmd", music_cmd)
+    r.add_get("/api/np/json", np_json)
+    r.add_get("/api/np/pipe", np_pipe)
+    r.add_get("/api/np/mp", np_mp)
+    r.add_post("/api/np/service", np_service)
+    r.add_post("/api/np/ws", np_ws)
+    r.add_get("/navet-player-card.js", np_js)
     r.add_get("/api/music/browse", music_browse)
     r.add_get("/api/ha/history", ha_history)
     r.add_get("/api/camera/{wid}/stream", camera_stream)

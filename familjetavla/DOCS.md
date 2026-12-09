@@ -235,3 +235,9 @@ Sensorer: `sensor.familjetavlan_cast` (på/av; attribut flik, skarmar, senaste_f
 
 ## Musikkort (Spotify, Sonos)
 Lägg till kortet **Musik** och kryssa i de media_player-entiteter i HA du vill styra. Spotify-inloggningen ligger i HA:s Spotify-integration; "Källa / spela på" listar då Spotify Connect-enheter (Sonos, Nest m.fl.). Sonos: favoriter finns under Källa eller 📚 Välj lista, 🔗 Gruppera slår ihop högtalare (join/unjoin). Bläddringen använder HA:s media-browser och fungerar bara för spelare som stöder den.
+
+
+## Navet Player (radio, Sveriges Radio, Spotify)
+Lägg till kortet **Navet Player** på en flik. Välj skin, högtalare och Spotify-spelare i kortets inställningar. Webradio hämtas från Radio Browser, Sveriges Radio från deras öppna API, och Spotify styrs via Home Assistants Spotify-integration (inloggningen ligger i HA). Knapparna SKIN och UTGÅNG på kortet byter skin och utgång på den enheten. Favoriter sparas på servern.
+
+Kortet finns också som eget Lovelace-kort för vanliga dashboards: kopiera `navet-player-card/navet-player-card.js` till `/config/www/`, lägg till som resurs (`/local/navet-player-card.js`, JavaScript-modul) och använd `type: custom:navet-player-card`. Alla alternativ står i `navet-player-card/README.md`.

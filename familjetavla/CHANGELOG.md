@@ -1,3 +1,8 @@
+## 1.25.0
+- Nytt kort **Navet Player** (🎛️): mediaspelare i hi-fi-mottagarens look med sex skins (Borstat stål, Svart glas, Retro trä, Neon, Ljus aluminium, Enkel). Källor: Webradio (Radio Browser), Sveriges Radio (kanaler med "spelas nu", program och avsnitt) och Spotify via HA (bläddra, sök, välj enhet). Favoriter, egna stationer, global sökning och val av utgång: den här enheten eller valfri HA-spelare.
+- Kortet är en fristående webbkomponent och finns även som eget Lovelace-kort: se mappen `navet-player-card/` (installation i README.md). Tillägget serverar filen på `/navet-player-card.js`.
+- Servern: `api/np/*` (radio-proxy, ström-proxy för http-strömmar, säkra media_player-anrop).
+
 ## 1.24.0
 - Musikkortet: **teman** inspirerade av hifi-music-player-card: Standard, Streamer, VU Console, Helm och Reel Deck, alla i mörkt/ljust/auto-läge. Grundtema, läge, accentfärg, spektrumstil och märke/modell ställs in i kortets inställningar. 🎨 på kortet byter tema och läge bara på den enheten.
 - Spektrum, nålar och rullar är animationer, inte riktiga ljudnivåer.

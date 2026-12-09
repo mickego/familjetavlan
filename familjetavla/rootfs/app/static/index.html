@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ff7a45">
 <title>Familjetavlan</title>
+<script src="navet-player-card.js" defer></script>
 <style>
 :root{--bg:#f5f1ea;--card:#fff;--fg:#27221d;--muted:#8b8279;--line:#ebe4da;--acc:#ff7a45;--acc-s:#fff0e8;--ok:#2f9e7a;--ok-s:#e3f5ee;--danger:#e5484d;--danger-s:#fdebec;--r:20px;--sh:0 2px 10px rgba(70,45,20,.07)}
 body.dark{--bg:#121418;--card:#1c1f25;--fg:#ece9e4;--muted:#8d949e;--line:#2a2e36;--acc-s:#33241d;--ok-s:#17302a;--danger-s:#3a1f21;--sh:none}
@@ -339,6 +340,7 @@ body.casthtml .htmlframe{border-radius:0}
 .tapelbl{margin:8px auto 4px;max-width:90%;background:#eadfba;color:#2b2b2b;transform:rotate(-1.2deg);padding:4px 10px;border-radius:2px;font-family:'Segoe Print','Bradley Hand','Comic Sans MS',cursive;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.4);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.tapelbl small{display:block;font-size:.7rem;opacity:.7}
 .counter{display:flex;gap:2px;justify-content:center;margin-top:6px}.counter span{background:#111;color:#f3f3f3;font-family:ui-monospace,monospace;padding:2px 6px;border-radius:2px}
 @media(prefers-reduced-motion:reduce){.mpspec.run i,.vun.run,.reel.run{animation:none}}
+.npcard{padding:6px!important;background:transparent!important;box-shadow:none!important;border:0!important}.npcard.np-t>h2{display:none}.npcard>h2{padding:0 6px}navet-player-card{display:block}
 .mblist{max-height:55vh;overflow:auto}.mbrow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(127,127,127,.2)}
 .mbi{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none;background:rgba(127,127,127,.18);display:flex;align-items:center;justify-content:center}
 .mbt{flex:1;min-width:0;cursor:pointer;overflow:hidden;text-overflow:ellipsis}.mgrow{display:flex;align-items:center;gap:8px}
@@ -2181,6 +2183,56 @@ setInterval(() => {
 }, 60000);
 function tickClocks() { document.querySelectorAll('.wclock').forEach(e => { try { e.textContent = new Date().toLocaleTimeString(LOC, { timeZone: e.dataset.tz, hour: '2-digit', minute: '2-digit' }); } catch (x) { e.textContent = '?'; } }); }
 setInterval(tickClocks, 1000); setTimeout(tickClocks, 300);
+
+/* ---- Navet Player (webradio, Sveriges Radio, Spotify) ---- */
+const NPSK = [['denon', 'Borstat stål'], ['glass', 'Svart glas'], ['wood', 'Retro trä'], ['neon', 'Neon'], ['light', 'Ljus aluminium'], ['mono', 'Enkel (följer tavlans tema)']];
+window.NP_HASS = {
+  np: true, states: {}, language: 'sv',
+  hassUrl: u => u,
+  async callService(d, s, data) { await api('POST', 'np/service', { service: s, data }); setTimeout(npPoll, 500); },
+  async callWS(m) { const r = await api('POST', 'np/ws', Object.assign({}, m, { type: String(m.type).replace('media_player/', '') })); return r.result; },
+  refresh: () => npPoll(),
+};
+let npBusy = false;
+async function npPoll() {
+  if (npBusy) return; npBusy = true;
+  try { const l = await jget('np/mp'), st = {}; l.forEach(x => st[x.entity_id] = x); window.NP_HASS.states = st; document.querySelectorAll('navet-player-card').forEach(e => { e.hass = window.NP_HASS; }); } catch (e) {}
+  npBusy = false;
+}
+setInterval(() => { if (view === 'home' && !sleeping && !document.hidden && document.querySelector('navet-player-card')) npPoll(); }, 3000);
+WTYPES.navetplayer = {
+  icon: '🎛️', label: 'Navet Player (radio, SR, Spotify)', ttl: 3600000,
+  defaults: () => ({ skin: 'denon', brand: 'NAVET', model: 'PLAYER', players: [], spotify: '', country: 'SE', presets: '', showtitle: false }),
+  fetch: () => Promise.resolve({}),
+  render(w) {
+    const pr = String(w.presets || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[0] && /^https?:/.test(a[1] || '')).map(a => ({ name: a[0], url: a[1], img: a[2] || '' }));
+    const cfg = { id: w.id, skin: w.skin || 'denon', brand: w.brand, model: w.model, players: w.players || [], spotify: w.spotify || '', country: w.country || 'SE', presets: pr, favs: w.favs || [], lang: 'sv' };
+    setTimeout(npPoll, 50);
+    return wcard(w, `<navet-player-card data-cfg="${esc(JSON.stringify(cfg))}"></navet-player-card>`, '', 'npcard' + (w.showtitle ? '' : ' np-t'));
+  },
+  form: w => `<label class="fl">Skin</label><select name="skin" class="mpsel">${NPSK.map(x => `<option value="${x[0]}" ${(w.skin || 'denon') === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>
+    <p class="muted sm">Du kan också byta skin direkt på kortet med knappen SKIN (gäller då bara den enheten).</p>
+    <label class="fl inl"><input type="checkbox" name="showtitle" ${w.showtitle ? 'checked' : ''}><span>Visa kortets rubrik</span></label>
+    <label class="fl">Land för webbradio (ISO, t.ex. SE, NO, FI, GB, eller ALL)</label><input name="country" value="${esc(w.country || 'SE')}">
+    <label class="fl">Högtalare att spela på (utöver "Den här enheten")</label><div id="npl" class="muted sm">Hämtar…</div>
+    <label class="fl">Spotify-spelare i Home Assistant</label><select name="spotify" id="npsp" class="mpsel"><option value="">Hitta automatiskt</option></select>
+    <label class="fl">Egna stationer, en per rad: Namn | https://ström | bild-url (valfri)</label><textarea name="presets" rows="3" placeholder="Min kanal | https://exempel.se/stream.mp3">${esc(w.presets || '')}</textarea>
+    <p class="muted sm">Spotify-inloggningen ligger i Home Assistant (Spotify-integrationen). Listor och sökning hämtas därifrån.</p>`,
+  mount: w => {
+    const cur = new Set((w || {}).players || []);
+    jget('music/players?all=1').then(r => { const l = r.players || [];
+      $('#npl').innerHTML = l.map(x => `<label class="fl inl"><input type="checkbox" name="npl_${x.id}" ${cur.has(x.id) ? 'checked' : ''}><span>${esc(x.name)} <span class="muted sm">${x.kind ? x.kind + ' · ' : ''}${x.id}</span></span></label>`).join('') || 'Inga spelare hittades';
+      $('#npsp').innerHTML += l.filter(x => x.kind === 'Spotify' || /spotify/i.test(x.id)).map(x => `<option value="${x.id}" ${(w || {}).spotify === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+    }).catch(() => { $('#npl').textContent = 'Kunde inte hämta spelare'; });
+  },
+  read: d => ({ skin: d.skin || 'denon', showtitle: !!d.showtitle, country: (d.country || 'SE').trim().toUpperCase() || 'SE', spotify: d.spotify || '', presets: d.presets || '', players: Object.keys(d).filter(k => k.startsWith('npl_') && d[k]).map(k => k.slice(4)) }),
+};
+document.addEventListener('np-favs', e => {
+  const el = e.target && e.target.dataset && e.target.dataset.cfg ? e.target : (e.composedPath && e.composedPath().find(x => x.dataset && x.dataset.cfg));
+  let id = ''; try { id = JSON.parse(el.dataset.cfg).id; } catch (x) {}
+  const w = widgetById(id); if (!w) return;
+  w.favs = e.detail || []; const s = S().settings; api('PUT', 'settings', { widgets: s.widgets }).catch(() => {});
+});
 /* ====== DRA & SLÄPP i schemat + Påminnelser Pro ====== */
 var DRAG = null;
 const snap15 = m => Math.max(0, Math.min(1425, Math.round(m / 15) * 15));
@@ -3170,6 +3222,11 @@ DICT_ROWS.push(
 ['Ljust','Light','Vaalea','Lyst','Lyst','Hell'],
 ['Visa temaknappen 🎨 på kortet','Show the 🎨 theme button on the card','Näytä 🎨-teemapainike kortilla','Vis 🎨-temaknappen på kortet','Vis 🎨-temaknappen på kortet','🎨-Themenknopf auf der Karte zeigen'],
 ['Accentfärg (valfri, t.ex. #ff8800)','Accent colour (optional, e.g. #ff8800)','Korostusväri (valinnainen, esim. #ff8800)','Aksentfarge (valgfri, f.eks. #ff8800)','Accentfarve (valgfri, f.eks. #ff8800)','Akzentfarbe (optional, z. B. #ff8800)'],
+['Navet Player (radio, SR, Spotify)','Navet Player (radio, SR, Spotify)','Navet Player (radio, SR, Spotify)','Navet Player (radio, SR, Spotify)','Navet Player (radio, SR, Spotify)','Navet Player (Radio, SR, Spotify)'],
+['Visa kortets rubrik','Show the card title','Näytä kortin otsikko','Vis kortets tittel','Vis kortets titel','Kartentitel anzeigen'],
+['Högtalare att spela på (utöver "Den här enheten")','Speakers to play on (besides "This device")','Kaiuttimet (laitteen lisäksi)','Høyttalere å spille på (i tillegg til denne enheten)','Højttalere at spille på (ud over denne enhed)','Lautsprecher zum Abspielen (zusätzlich zu diesem Gerät)'],
+['Spotify-spelare i Home Assistant','Spotify player in Home Assistant','Spotify-soitin Home Assistantissa','Spotify-spiller i Home Assistant','Spotify-afspiller i Home Assistant','Spotify-Player in Home Assistant'],
+['Hitta automatiskt','Find automatically','Etsi automaattisesti','Finn automatisk','Find automatisk','Automatisch finden'],
 ['Tillägg','Add-on','Lisäosa','Tillegg','Tilføjelse','Add-on']
 );
 /* ====== SPRÅK (i18n) ====== */
@@ -3350,6 +3407,8 @@ const HELP = [
   ['Lägg till kortet Musik och välj spelare från Home Assistant (Spotify, Sonos m.fl.). Du styr av/på, paus, nästa/föregående, volym, blanda och ljud av, väljer källa/utenhet, bläddrar och startar spellistor och favoriter (📚) samt grupperar Sonos-högtalare (🔗). Spotify-inloggningen ligger i Home Assistant. Kortet fungerar även i en kastad flik.','Add the Music card and pick players from Home Assistant (Spotify, Sonos etc.). Control power, pause, next/previous, volume, shuffle and mute, choose source/output, browse and start playlists and favourites (📚) and group Sonos speakers (🔗). The Spotify login lives in Home Assistant. Also works in a cast tab.','Lisää Musiikki-kortti ja valitse soittimet Home Assistantista. Ohjaa toistoa, äänenvoimakkuutta, lähdettä, listoja ja Sonos-ryhmiä.','Legg til Musikk-kortet og velg spillere fra Home Assistant. Styr avspilling, volum, kilde, lister og Sonos-grupper.','Tilføj Musik-kortet og vælg afspillere fra Home Assistant. Styr afspilning, lydstyrke, kilde, lister og Sonos-grupper.','Musikkarte hinzufügen und Player aus Home Assistant wählen. Steuert Wiedergabe, Lautstärke, Quelle, Listen und Sonos-Gruppen.']]
  ,['🎨', ['Teman för musikkortet','Music card themes','Musiikkikortin teemat','Temaer for musikkortet','Temaer for musikkortet','Themen der Musikkarte'],
   ['Musikkortet har fem teman: Standard, Streamer (stor omslagsbild och spektrum), VU Console (nålmätare), Helm (färgade block och segmentvolym) och Reel Deck (bandspelare). Alla finns i mörkt och ljust läge. Välj grundtema i kortets inställningar, eller tryck 🎨 på kortet för att byta bara på den enheten. Spektrum och nålar är animationer, inte riktiga ljudnivåer.','The music card has five themes: Standard, Streamer, VU Console, Helm and Reel Deck, each in dark and light mode. Set the default in the card settings, or tap 🎨 on the card to change it on this device only. Spectrum and needles are animations, not real audio levels.','Musiikkikortissa on viisi teemaa, kukin tummana ja vaaleana. Valitse oletus kortin asetuksista tai paina 🎨 vaihtaaksesi vain tällä laitteella. Spektri ja neulat ovat animaatioita.','Musikkortet har fem temaer, hver i mørk og lys modus. Velg standard i kortets innstillinger eller trykk 🎨 for å bytte kun på denne enheten. Spektrum og nåler er animasjoner.','Musikkortet har fem temaer, hver i mørk og lys tilstand. Vælg standard i kortets indstillinger eller tryk 🎨 for kun at skifte på denne enhed. Spektrum og nåle er animationer.','Die Musikkarte hat fünf Themen, jeweils hell und dunkel. Standard in den Karteneinstellungen wählen oder 🎨 tippen, um nur auf diesem Gerät zu wechseln. Spektrum und Nadeln sind Animationen.']]
+ ,['🎛️', ['Navet Player','Navet Player','Navet Player','Navet Player','Navet Player','Navet Player'],
+  ['Mediaspelare i hi-fi-look med skins. Spela webradio, Sveriges Radio (kanaler, program, avsnitt) och Spotify via Home Assistant, med listor och sökning. Välj utgång med UTGÅNG (den här enheten eller en HA-högtalare) och byt utseende med SKIN. Tryck ☆ för att spara favoriter. Kortet kan också användas som vanligt Lovelace-kort, se DOCS.','Hi-fi style media player with skins. Play web radio, Swedish Radio and Spotify via Home Assistant, with lists and search. Pick the output with UTGÅNG (this device or an HA speaker) and change the look with SKIN. Tap ☆ to save favourites. Also usable as a normal Lovelace card, see DOCS.','Hi-fi-tyylinen soitin skineillä: nettiradio, Ruotsin Radio ja Spotify Home Assistantin kautta. Valitse ulostulo ja ulkoasu kortin painikkeista. Toimii myös Lovelace-korttina.','Hi-fi-spiller med skins: nettradio, Sveriges Radio og Spotify via Home Assistant. Velg utgang og utseende med knappene på kortet. Kan også brukes som Lovelace-kort.','Hi-fi-afspiller med skins: netradio, Sveriges Radio og Spotify via Home Assistant. Vælg udgang og udseende med knapperne på kortet. Kan også bruges som Lovelace-kort.','Hi-Fi-Player mit Skins: Webradio, Sveriges Radio und Spotify über Home Assistant. Ausgang und Aussehen mit den Tasten auf der Karte wählen. Auch als Lovelace-Karte nutzbar.']]
  ,['🗂️', ['Flikar på tavlan','Tabs on the board','Välilehdet taulussa','Faner på tavlen','Faner på tavlen','Tabs auf der Tafel'],
   ['Gruppera korten i flikar: tryck ✥ Ordna kort och sedan ＋ Flik. Varje flik har sina egna kort. Med ⇄ på ett kort flyttar du det till en annan flik, och ✏️ byter namn, ändrar ordning eller tar bort fliken. Fliken du står på är den som Lägg till kort och dra-och-släpp gäller. Efter viloläge går tavlan tillbaka till första fliken. Flikarna delas av alla skärmar.','Group cards into tabs: press ✥ Arrange cards, then ＋ Tab. Each tab has its own cards. Use ⇄ on a card to move it to another tab, and ✏️ to rename, reorder or delete the tab. Add card and drag & drop apply to the tab you are on. After sleep mode the board returns to the first tab. Tabs are shared by all screens.','Ryhmittele kortit välilehtiin: paina ✥ Järjestä kortit ja sitten ＋ Välilehti. Jokaisella välilehdellä on omat korttinsa. ⇄ siirtää kortin toiseen välilehteen ja ✏️ nimeää, järjestää tai poistaa välilehden. Lepotilan jälkeen taulu palaa ensimmäiseen välilehteen.','Grupper kortene i faner: trykk ✥ Ordne kort og deretter ＋ Fane. Hver fane har sine egne kort. Med ⇄ flytter du et kort til en annen fane, og ✏️ endrer navn, rekkefølge eller fjerner fanen. Etter hvilemodus går tavlen tilbake til første fane.','Grupper kortene i faner: tryk ✥ Ordn kort og derefter ＋ Fane. Hver fane har sine egne kort. Med ⇄ flytter du et kort til en anden fane, og ✏️ omdøber, flytter eller fjerner fanen. Efter dvaletilstand går tavlen tilbage til første fane.','Gruppieren Sie Karten in Tabs: ✥ Karten anordnen, dann ＋ Tab. Jeder Tab hat eigene Karten. Mit ⇄ verschieben Sie eine Karte in einen anderen Tab, mit ✏️ benennen, ordnen oder löschen Sie den Tab. Nach dem Ruhemodus kehrt die Tafel zum ersten Tab zurück.']]
 ];
