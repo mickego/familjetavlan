@@ -2899,7 +2899,7 @@ async def mp_kinds():
 async def music_players(req):
     st = await ha_call("GET", "/states") or []
     kinds = await mp_kinds()
-    show_all = bool(req.query.get("all")) or not kinds
+    show_all = bool(req.query.get("all"))
     out = []
     for e in st:
         eid = e.get("entity_id", "")
@@ -2907,8 +2907,17 @@ async def music_players(req):
             continue
         a = e.get("attributes") or {}
         k = (kinds or {}).get(eid, "")
-        if not show_all and not k:
-            continue
+        feat = a.get("supported_features")
+        if not show_all:
+            # bara riktiga mediaspelare: känd integration (eller okänd) som kan spela media (PLAY_MEDIA=512), ej TV/set-top
+            if kinds and not k:
+                continue
+            if k != "Spotify" and isinstance(feat, int) and not (feat & 512):
+                continue
+            if a.get("device_class") == "tv" and k != "Cast":
+                continue
+            if not kinds and not (isinstance(feat, int) and feat & 512):
+                continue
         out.append({"id": eid, "name": a.get("friendly_name") or eid, "state": e.get("state"), "kind": k,
                     "sonos": bool(a.get("group_members") is not None), "sources": (a.get("source_list") or []) if k == "Spotify" else []})
     out.sort(key=lambda x: (x["kind"] == "", x["kind"], x["name"].lower()))

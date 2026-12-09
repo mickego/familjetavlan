@@ -1,3 +1,7 @@
+## 1.26.1
+- Navet Player: spelarlistan i kortets inställningar visar nu bara riktiga mediaspelare (kan spela media, ej vanliga TV/set-top). "Visa alla spelare" visar resten.
+- Spotify: väljer du en HA-spelare under UTGÅNG skickas låten direkt dit (även enheter som Spotify Connect inte listar). Annars används vald Connect-enhet.
+
 ## 1.26.0
 - Navet Player: riktig Spotify Connect via Spotify Web API direkt från tillägget. Inställningar → Spotify Connect: ange bara Client ID (ingen secret), logga in, klistra in adressen. Kortet väljer Connect-enhet, bläddrar spellistor/sparade/album/senast spelat, söker och styr uppspelning, volym, shuffle.
 - Spelarlistan i Navet Player-formuläret visar nu bara relevanta spelare (Sonos, Spotify, Cast, Music Assistant) med knapp "Visa alla spelare".

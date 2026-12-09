@@ -439,6 +439,10 @@ select.in{flex:none;max-width:60%}
     }
     async _playSpa(it) {
       const sp = this._sp; if (!sp) return;
+      const out = this._out !== 'browser' && this._st(this._out) ? this._out : '';
+      if (out) { // vald HA-spelare: skicka direkt dit (fungerar även för enheter som Spotify inte listar)
+        try { await this._call('play_media', { entity_id: out, media_content_id: it.uri, media_content_type: String(it.uri || '').split(':')[1] || 'music' }); NPA.a.pause(); it.kind = 'ha'; it.id = it.uri; it.via = out; this._cur = it; this._src = 'spotify'; this._upd(true); this._poll && this._poll(); return; } catch (e0) { this._toast(String((e0 && (e0.message || (e0.body && e0.body.message))) || e0).slice(0, 120)); }
+      }
       const s = sp.state || {}, dev = (s.active && s.device && s.device.id) || this._spDev || '';
       if (!dev) { try { const l = await sp.devices(); if (!l.some(d => d.active)) { this._toast(this.t('spnodev')); this._spaDevPick(); return; } } catch (e) { return this._spErr(e); } }
       try {
