@@ -241,3 +241,12 @@ Lägg till kortet **Musik** och kryssa i de media_player-entiteter i HA du vill 
 Lägg till kortet **Navet Player** på en flik. Välj skin, högtalare och Spotify-spelare i kortets inställningar. Webradio hämtas från Radio Browser, Sveriges Radio från deras öppna API, och Spotify styrs via Home Assistants Spotify-integration (inloggningen ligger i HA). Knapparna SKIN och UTGÅNG på kortet byter skin och utgång på den enheten. Favoriter sparas på servern.
 
 Kortet finns också som eget Lovelace-kort för vanliga dashboards: kopiera `navet-player-card/navet-player-card.js` till `/config/www/`, lägg till som resurs (`/local/navet-player-card.js`, JavaScript-modul) och använd `type: custom:navet-player-card`. Alla alternativ står i `navet-player-card/README.md`.
+
+
+## Spotify Connect (Navet Player)
+1. Skapa en app på developer.spotify.com/dashboard (Web API).
+2. Lägg till Redirect URI exakt: `http://127.0.0.1:8888/callback`.
+3. I tavlan: Inställningar → Spotify Connect → klistra in Client ID → Nästa → öppna inloggningen → godkänn.
+4. Webbläsaren visar en sida som inte laddas. Kopiera hela adressen och klistra in → Slutför.
+
+Ingen secret behövs (PKCE). Token sparas bara på servern. Spotify kräver Premium för appens ägare, utvecklarläge når högst fem användare, sökning ger max 10 träffar. Sonos styrs inte av Spotifys API.

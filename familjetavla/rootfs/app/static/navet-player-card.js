@@ -83,12 +83,12 @@ select.in{flex:none;max-width:60%}
       srch: 'Sök…', chan: 'Kanaler', prog: 'Program', none: 'Inget hittades', load: 'Hämtar…', fail: 'Kunde inte hämta', nofav: 'Inga favoriter än. Tryck på ☆ vid en station eller låt för att spara den här.',
       nospot: 'Hittar ingen Spotify-spelare i Home Assistant. Ange spotify: media_player.xxx i kortets inställningar.', dev: 'Spela på…', ready: 'Redo', off: 'Av', play: 'SPELAR', pause: 'PAUS', stop: 'STOPP', buf: 'LADDAR',
       pickout: 'Välj var musiken ska spelas', nosearch: 'Sökning stöds inte av den här spelaren. Bläddra i listorna i stället.', spotchoose: 'Välj enhet under "Spela på…" först', errs: 'Strömmen kunde inte spelas (kanske blockerad http-ström på https-sida)',
-      nostream: 'Ingen spelare vald', genres: 'Genrer', country: 'Land', all: 'Alla', epi: 'Avsnitt', mixed: 'Strömmen är http och sidan https. Välj en HA-högtalare som utgång.' },
+      nostream: 'Ingen spelare vald', spdev: 'Spotify Connect-enhet…', spnodev: 'Ingen aktiv Spotify-enhet. Välj en under Spotify Connect-enhet (öppna Spotify-appen på enheten om den saknas).', sprestr: 'Spotify kan inte styra den enheten (t.ex. Sonos). Välj en HA-högtalare under UTGÅNG så skickas låten direkt dit.', spoff: 'Spotify är inte kopplat. Koppla under Inställningar → Spotify Connect, eller ange en HA-spelare.', restricted: 'begränsad', direct: 'Spelar direkt på', nospotplay: 'Spotify-spelaren i HA kan inte starta uppspelning. Välj en HA-högtalare under UTGÅNG, så skickas låten direkt dit.', genres: 'Genrer', country: 'Land', all: 'Alla', epi: 'Avsnitt', mixed: 'Strömmen är http och sidan https. Välj en HA-högtalare som utgång.' },
     en: { radio: 'Web radio', sr: 'Swedish Radio', spotify: 'Spotify', fav: 'Favourites', search: 'Search', out: 'Output', skin: 'Skin', here: 'This device', close: 'Close', back: 'Back',
       srch: 'Search…', chan: 'Channels', prog: 'Programmes', none: 'Nothing found', load: 'Loading…', fail: 'Could not load', nofav: 'No favourites yet. Tap ☆ on a station or track to save it.',
       nospot: 'No Spotify player found in Home Assistant. Set spotify: media_player.xxx in the card config.', dev: 'Play on…', ready: 'Ready', off: 'Off', play: 'PLAYING', pause: 'PAUSED', stop: 'STOPPED', buf: 'LOADING',
       pickout: 'Choose where to play', nosearch: 'This player does not support search. Browse the lists instead.', spotchoose: 'Pick a device under "Play on…" first', errs: 'Stream could not be played (http stream blocked on https page?)',
-      nostream: 'No player selected', genres: 'Genres', country: 'Country', all: 'All', epi: 'Episodes', mixed: 'The stream is http but the page is https. Choose an HA speaker as output.' },
+      nostream: 'No player selected', spdev: 'Spotify Connect device…', spnodev: 'No active Spotify device. Pick one under Spotify Connect device (open the Spotify app on it if missing).', sprestr: 'Spotify cannot control that device (e.g. Sonos). Pick an HA speaker under UTGÅNG to send the track directly.', spoff: 'Spotify is not connected. Connect it under Settings → Spotify Connect, or set an HA player.', restricted: 'restricted', direct: 'Playing directly on', nospotplay: 'The HA Spotify player cannot start playback. Pick an HA speaker under UTGÅNG and the track is sent straight to it.', genres: 'Genres', country: 'Country', all: 'All', epi: 'Episodes', mixed: 'The stream is http but the page is https. Choose an HA speaker as output.' },
   };
   const GENRES = [['Pop', 'pop'], ['Rock', 'rock'], ['Jazz', 'jazz'], ['Klassiskt', 'classical'], ['Nyheter', 'news'], ['Dans', 'dance'], ['Country', 'country'], ['Oldies', 'oldies'], ['Chill', 'chillout']];
   const SR = 'https://api.sr.se/api/v2';
@@ -125,6 +125,7 @@ select.in{flex:none;max-width:60%}
       if (!SKINS[this._skin]) this._skin = 'denon';
       this._out = LS.get('np_out_' + this._key) || this._cfg.default_out || 'browser';
       this._favs = Array.isArray(this._cfg.favs) ? this._cfg.favs.slice() : JSON.parse(LS.get('np_favs_' + this._key) || '[]');
+      this._spDev = LS.get('np_spdev_' + this._key) || '';
       this._lang = (this._cfg.lang || ((this._hass && this._hass.language) || 'sv')).slice(0, 2) === 'en' ? 'en' : 'sv';
       this._build();
     }
@@ -142,6 +143,7 @@ select.in{flex:none;max-width:60%}
     t(k) { return (TX[this._lang] || TX.sv)[k] || TX.sv[k] || k; }
 
     /* ----- HA-hjälp ----- */
+    get _sp() { const h = this._hass; return h && h.sp && h.sp.connected ? h.sp : null; }
     get _np() { return !!(this._hass && this._hass.np); }
     _st(id) { return this._hass && this._hass.states ? this._hass.states[id] : null; }
     _players() {
@@ -169,15 +171,23 @@ select.in{flex:none;max-width:60%}
 
     /* ----- Nu spelas ----- */
     _now() {
-      const c = this._cur, A = NPA, sp = this._spotify();
-      const useSp = this._src === 'spotify' && sp || (c && c.kind === 'ha' && sp);
-      let id = useSp ? sp : (this._out !== 'browser' ? this._out : '');
+      const c = this._cur, A = NPA, sp = this._spotify(), spa = this._sp;
+      if (spa) {
+        const s = spa.state, auto = !c && s && s.active && s.playing && !(A.item && !A.a.paused);
+        if (this._src === 'spotify' || (c && c.kind === 'sp') || auto) {
+          if (s && s.active) { let pos = s.progress; if (s.playing) pos += (Date.now() - (s.t || Date.now())) / 1000; const dv = s.device || {};
+            return { target: 'spa', state: s.playing ? 'playing' : 'paused', title: s.title, sub: [s.artist, s.album].filter(Boolean).join(' · '), art: s.img, vol: dv.volume == null ? null : dv.volume / 100, muted: this._spPrev != null, pos, dur: s.duration, shuffle: s.shuffle, outName: dv.name, mode: 'SPOTIFY CONNECT' }; }
+          if (this._src === 'spotify' || (c && c.kind === 'sp')) return { target: 'spa', state: 'idle', title: '', sub: '', outName: this._spDevName || '–', mode: 'SPOTIFY CONNECT', vol: null };
+        }
+      }
+      const via = c && c.kind === 'ha' && c.via && this._st(c.via) ? c.via : '', useSp = !via && (this._src === 'spotify' && sp || (c && c.kind === 'ha' && sp));
+      let id = via || (useSp ? sp : (this._out !== 'browser' ? this._out : ''));
       if (id) {
         const s = this._st(id), a = (s && s.attributes) || {}; if (!s) return { target: 'ent', id, state: 'off', title: '', sub: '' };
         const mine = c && c.kind === 'stream' && a.media_content_id === c.url;
         let pos = a.media_position; if (s.state === 'playing' && pos != null && a.media_position_updated_at) pos += (Date.now() - Date.parse(a.media_position_updated_at)) / 1000;
         const title = a.media_title || (mine || (!a.media_title && c && c.kind === 'stream') ? c.name : '');
-        return { target: 'ent', id, state: s.state, title, sub: a.media_artist || (mine ? c.sub : '') || a.media_channel || '', art: a.entity_picture || (mine && c.img) || '', vol: a.volume_level, muted: a.is_volume_muted, pos, dur: a.media_duration, shuffle: a.shuffle, source: a.source, mode: useSp ? 'SPOTIFY CONNECT' : (c && c.bitrate ? (c.codec || 'STREAM') + ' ' + c.bitrate + 'k' : 'STREAM') };
+        return { target: 'ent', id, state: s.state, title, sub: a.media_artist || (mine ? c.sub : '') || a.media_channel || '', art: a.entity_picture || (mine && c.img) || '', vol: a.volume_level, muted: a.is_volume_muted, pos, dur: a.media_duration, shuffle: a.shuffle, source: a.source, mode: via ? 'SPOTIFY' : useSp ? 'SPOTIFY CONNECT' : (c && c.bitrate ? (c.codec || 'STREAM') + ' ' + c.bitrate + 'k' : 'STREAM') };
       }
       const it = A.item, a = A.a; let state = !it ? 'idle' : A.err ? 'error' : a.paused ? 'paused' : A.busy ? 'buffering' : 'playing';
       return { target: 'audio', state, title: it ? it.name : '', sub: it ? (this._live && this._live.id === it.srId && this._live.text) || it.sub || '' : '', art: it && it.img, vol: a.volume, muted: a.muted, pos: it && it.ep ? a.currentTime : null, dur: it && it.ep && isFinite(a.duration) ? a.duration : null,
@@ -212,9 +222,9 @@ select.in{flex:none;max-width:60%}
       if (!this._cfg || !this._sr.querySelector('.rack')) return;
       const q = s => this._sr.querySelector(s), n = this._now(), c = this._cur;
       const stTxt = { playing: this.t('play'), paused: this.t('pause'), idle: this.t('ready'), off: this.t('off'), standby: this.t('off'), buffering: this.t('buf'), error: 'ERR', unavailable: 'N/A' }[n.state] || String(n.state || '').toUpperCase();
-      const srcLbl = { radio: 'RADIO', sr: 'SR', spotify: 'SPOTIFY', fav: 'FAV', search: 'SÖK' }[this._src] || (c && c.kind === 'ha' ? 'SPOTIFY' : c && c.sr ? 'SR' : 'NET');
+      const srcLbl = n.target === 'spa' ? 'SPOTIFY' : { radio: 'RADIO', sr: 'SR', spotify: 'SPOTIFY', fav: 'FAV', search: 'SÖK' }[this._src] || (c && (c.kind === 'ha' || c.kind === 'sp') ? 'SPOTIFY' : c && c.sr ? 'SR' : 'NET');
       q('.d-src').textContent = srcLbl;
-      q('.d-out').textContent = n.target === 'audio' ? this.t('here') : this._name(n.id);
+      q('.d-out').textContent = n.target === 'audio' ? this.t('here') : n.target === 'spa' ? (n.outName || '–') : this._name(n.id);
       q('.dvol').textContent = n.vol == null ? '–' : Math.round(n.vol * 100);
       q('.dt').textContent = n.title || (n.state === 'playing' ? '…' : srcLbl);
       q('.ds').textContent = n.state === 'error' ? this.t('errs') : (n.sub || stTxt);
@@ -244,6 +254,7 @@ select.in{flex:none;max-width:60%}
     /* ----- Åtgärder ----- */
     _setVol(v, send) {
       const n = this._now(); if (n.target === 'audio') { NPA.a.volume = v; return; }
+      if (n.target === 'spa') { const now = Date.now(); this._sr.querySelector('.vbar i').style[this._sr.querySelector('.vbar').clientWidth > this._sr.querySelector('.vbar').clientHeight ? 'width' : 'height'] = v * 100 + '%'; if (send || now - (this._vt || 0) > 400) { this._vt = now; this._spc({ cmd: 'volume', v: Math.round(v * 100) }); } return; }
       if (!n.id) return; const vi = this._sr.querySelector('.vbar i'), horiz = this._sr.querySelector('.vbar').clientWidth > this._sr.querySelector('.vbar').clientHeight;
       if (horiz) vi.style.width = v * 100 + '%'; else vi.style.height = 'calc(' + v * 100 + '% - ' + v * 6 + 'px)';
       const now = Date.now(); if (send || now - (this._vt || 0) > 250) { this._vt = now; this._call('volume_set', { entity_id: n.id, volume_level: Math.round(v * 100) / 100 }); }
@@ -251,19 +262,19 @@ select.in{flex:none;max-width:60%}
     _act(a, el) {
       const A = this['a_' + a]; if (A) A.call(this, el);
     }
-    a_power() { const n = this._now(); if (n.target === 'audio') return NPA.stop(); if (!n.id) return; this._call(n.state === 'off' || n.state === 'standby' ? 'turn_on' : 'turn_off', { entity_id: n.id }); }
-    a_pp() { const n = this._now(); if (n.target === 'audio') { if (!NPA.item) return this._open('radio'); const a = NPA.a; if (a.paused) { if (!a.src) NPA.play(NPA.item, this._pipe(NPA.item.url)); else a.play(); } else a.pause(); return; } if (n.id) this._call('media_play_pause', { entity_id: n.id }); }
+    a_power() { const n = this._now(); if (n.target === 'spa') return n.state === 'playing' ? this._spc({ cmd: 'pause' }) : this._open('spotify'); if (n.target === 'audio') return NPA.stop(); if (!n.id) return; this._call(n.state === 'off' || n.state === 'standby' ? 'turn_on' : 'turn_off', { entity_id: n.id }); }
+    a_pp() { const n = this._now(); if (n.target === 'spa') return n.state === 'idle' ? this._open('spotify') : this._spc({ cmd: n.state === 'playing' ? 'pause' : 'play' }); if (n.target === 'audio') { if (!NPA.item) return this._open('radio'); const a = NPA.a; if (a.paused) { if (!a.src) NPA.play(NPA.item, this._pipe(NPA.item.url)); else a.play(); } else a.pause(); return; } if (n.id) this._call('media_play_pause', { entity_id: n.id }); }
     a_next() { this._step(1); } a_prev() { this._step(-1); }
-    _step(d) { const n = this._now(); if (n.target === 'ent') return this._call(d > 0 ? 'media_next_track' : 'media_previous_track', { entity_id: n.id }); const q = NPA.queue; if (q.length > 1) { const i = (NPA.idx + d + q.length) % q.length; this._playStream(q[i], q); } }
+    _step(d) { const n = this._now(); if (n.target === 'spa') return this._spc({ cmd: d > 0 ? 'next' : 'prev' }); if (n.target === 'ent') return this._call(d > 0 ? 'media_next_track' : 'media_previous_track', { entity_id: n.id }); const q = NPA.queue; if (q.length > 1) { const i = (NPA.idx + d + q.length) % q.length; this._playStream(q[i], q); } }
     a_vup() { this._bump(1); } a_vdn() { this._bump(-1); }
     _bump(d) { const n = this._now(), st = (this._cfg.volume_step || 5) / 100; this._setVol(Math.min(1, Math.max(0, (n.vol || 0) + d * st)), true); }
-    a_mute() { const n = this._now(); if (n.target === 'audio') NPA.a.muted = !NPA.a.muted; else if (n.id) this._call('volume_mute', { entity_id: n.id, is_volume_muted: !n.muted }); }
-    a_shuf() { const n = this._now(); if (n.id) this._call('shuffle_set', { entity_id: n.id, shuffle: !n.shuffle }); }
+    a_mute() { const n = this._now(); if (n.target === 'spa') { if (this._spPrev != null) { const p = this._spPrev; this._spPrev = null; this._setVol(p, true); } else { this._spPrev = n.vol || .3; this._setVol(0, true); } return; } if (n.target === 'audio') NPA.a.muted = !NPA.a.muted; else if (n.id) this._call('volume_mute', { entity_id: n.id, is_volume_muted: !n.muted }); }
+    a_shuf() { const n = this._now(); if (n.target === 'spa') return this._spc({ cmd: 'shuffle', on: !n.shuffle }); if (n.id) this._call('shuffle_set', { entity_id: n.id, shuffle: !n.shuffle }); }
     a_pane(el) { this._open(el.dataset.p); }
     a_close() { this._pane = null; this._sr.querySelector('.pane').style.display = 'none'; this._upd(true); }
 
     _playStream(it, list) {
-      this._cur = it; const out = this._out;
+      this._cur = it; this._src = it.sr || it.ep ? 'sr' : 'radio'; const out = this._out;
       if (out === 'browser' || !this._st(out)) {
         if (it.url.startsWith('http:') && location.protocol === 'https:' && !this._np) this._toast(this.t('mixed'));
         NPA.play(it, this._pipe(it.url), (list || []).filter(x => x.kind === 'stream' && x.url));
@@ -274,18 +285,26 @@ select.in{flex:none;max-width:60%}
     _poll() { if (this._hass && this._hass.refresh) setTimeout(() => this._hass.refresh(), 700); }
     async _playHa(it) {
       const sp = this._spotify(); if (!sp) return this._toast(this.t('nospot'));
-      const s = this._st(sp);
-      if (s && (s.state === 'off' || s.state === 'idle' || s.state === 'standby') && !(s.attributes.source) && (s.attributes.source_list || []).length) return this._toast(this.t('spotchoose'));
-      this._cur = it;
-      try { await this._call('play_media', { entity_id: sp, media_content_id: it.id, media_content_type: it.type }); } catch (e) { this._toast(String(e.message || e).slice(0, 120)); }
+      const s = this._st(sp), a = (s && s.attributes) || {}, feat = a.supported_features, canSp = !!s && (feat == null || (feat & 512) !== 0);
+      const out = this._out !== 'browser' && this._st(this._out) ? this._out : '', msg = e => String((e && (e.message || e.body && e.body.message)) || e);
+      const idle = s && ['off', 'idle', 'standby'].includes(s.state) && !a.source && (a.source_list || []).length;
+      let ok = false, err = '';
+      if (canSp && idle && !out) return this._toast(this.t('spotchoose'));
+      if (canSp && !(idle && out)) {
+        try { it.via = ''; this._cur = it; await this._call('play_media', { entity_id: sp, media_content_id: it.id, media_content_type: it.type }); ok = true; } catch (e) { err = msg(e); }
+      }
+      if (!ok && out) {
+        try { await this._call('play_media', { entity_id: out, media_content_id: it.id, media_content_type: String(it.type || '').replace(/^spotify:\/\//, '') || 'music' }); it.via = out; this._cur = it; ok = true; this._toast(this.t('direct') + ' ' + this._name(out)); } catch (e) { err = (err ? err + ' / ' : '') + msg(e); }
+      }
+      if (!ok) this._toast(err ? err.slice(0, 150) + (out ? '' : ' – ' + this.t('nospotplay')) : this.t('nospotplay'));
       this._upd(); this._poll();
     }
-    a_playi(el) { const it = this._items[+el.dataset.i]; if (!it) return; if (it.kind === 'stream') this._playStream(it, this._items); else if (it.kind === 'ha') { if (it.expand && !it.play) return this._spOpen(it); this._playHa(it); } }
-    a_openi(el) { const it = this._items[+el.dataset.i]; if (!it) return; if (it.kind === 'ha') this._spOpen(it); else if (it.kind === 'prog') this._srEpisodes(it); }
-    a_fav(el) { const it = this._items[+el.dataset.i]; if (!it) return; const k = x => x.kind + '|' + (x.url || x.id), i = this._favs.findIndex(f => k(f) === k(it));
+    a_playi(el) { const it = this._items[+el.dataset.i]; if (!it) return; if (it.kind === 'stream') this._playStream(it, this._items); else if (it.kind === 'ha') { if (it.expand && !it.play) return this._spOpen(it); this._playHa(it); } else if (it.kind === 'sp') { if (it.expand && !it.play) return this._spaOpen(it); this._playSpa(it); } }
+    a_openi(el) { const it = this._items[+el.dataset.i]; if (!it) return; if (it.kind === 'ha') this._spOpen(it); else if (it.kind === 'sp') this._spaOpen(it); else if (it.kind === 'prog') this._srEpisodes(it); }
+    a_fav(el) { const it = this._items[+el.dataset.i]; if (!it) return; const k = x => x.kind + '|' + (x.url || x.uri || x.id), i = this._favs.findIndex(f => k(f) === k(it));
       if (i >= 0) this._favs.splice(i, 1); else this._favs.push(this._slim(it)); this._saveFavs(); el.textContent = i >= 0 ? '☆' : '★'; el.classList.toggle('on', i < 0); if (this._pane && this._pane.id === 'fav') this._open('fav'); }
-    _slim(it) { const { kind, name, sub, img, url, id, type, bitrate, codec, srId, ep, play, expand } = it; return { kind, name, sub, img, url, id, type, bitrate, codec, srId, ep, play, expand }; }
-    _isFav(it) { return this._favs.some(f => f.kind === it.kind && (f.url || f.id) === (it.url || it.id)); }
+    _slim(it) { const { kind, name, sub, img, url, id, type, bitrate, codec, srId, ep, play, expand, uri, ctx, skind, sid, sr } = it; return { kind, name, sub, img, url, id, type, bitrate, codec, srId, ep, play, expand, uri, ctx, skind, sid, sr }; }
+    _isFav(it) { return this._favs.some(f => f.kind === it.kind && (f.url || f.uri || f.id) === (it.url || it.uri || it.id)); }
     _saveFavs() { LS.set('np_favs_' + this._key, JSON.stringify(this._favs)); this.dispatchEvent(new CustomEvent('np-favs', { detail: this._favs, bubbles: true, composed: true })); }
 
     /* ----- Paneler ----- */
@@ -309,7 +328,7 @@ select.in{flex:none;max-width:60%}
         return this._radioLoad();
       }
       if (id === 'sr') { this._srTab = this._srTab || 'chan'; return this._srRender(); }
-      if (id === 'spotify') return this._spRoot();
+      if (id === 'spotify') return this._sp ? this._spaRoot() : this._spRoot();
       if (id === 'search') {
         set('🔍 ' + this.t('search'), `<div class="msg">${this.t('srch')}</div>`, `<input class="in" data-q="gsearch" placeholder="${this.t('srch')}"><button class="chip" data-a="gsearch">🔍</button>`);
         const i = p.querySelector('.in'); if (i) setTimeout(() => i.focus(), 50); return;
@@ -318,8 +337,8 @@ select.in{flex:none;max-width:60%}
     _body(h) { const b = this._sr.querySelector('.pane .pb'); if (b) b.innerHTML = h; this._thumbs(); }
     _list(items, from) {
       from = from || 0;
-      return items.map((it, k) => { const i = k + from, fav = this._isFav(it), open = it.kind === 'prog' || (it.kind === 'ha' && it.expand && !it.play);
-        return `<div class="it" data-a="${open || (it.kind === 'ha' && it.expand) ? 'openi' : 'playi'}" data-i="${i}"><div class="th">${it.img ? `<img data-s="${esc(it.img)}" alt="">` : (it.kind === 'ha' ? '🎵' : '📻')}</div><div class="ix"><b>${esc(it.name)}</b><small>${esc(it.sub || '')}</small></div>${it.kind === 'ha' && it.expand && it.play ? `<button class="ib" data-a="playi" data-i="${i}" title="Spela">▶</button>` : ''}${it.kind === 'prog' ? '' : `<button class="ib ${fav ? 'on' : ''}" data-a="fav" data-i="${i}">${fav ? '★' : '☆'}</button>`}</div>`; }).join('');
+      return items.map((it, k) => { const i = k + from, fav = this._isFav(it), hx = it.kind === 'ha' || it.kind === 'sp', open = it.kind === 'prog' || (hx && it.expand && !it.play);
+        return `<div class="it" data-a="${open || (hx && it.expand) ? 'openi' : 'playi'}" data-i="${i}"><div class="th">${it.img ? `<img data-s="${esc(it.img)}" alt="">` : (hx ? '🎵' : '📻')}</div><div class="ix"><b>${esc(it.name)}</b><small>${esc(it.sub || '')}</small></div>${hx && it.expand && it.play ? `<button class="ib" data-a="playi" data-i="${i}" title="Spela">▶</button>` : ''}${it.kind === 'prog' ? '' : `<button class="ib ${fav ? 'on' : ''}" data-a="fav" data-i="${i}">${fav ? '★' : '☆'}</button>`}</div>`; }).join('');
     }
     async _thumbs() {
       for (const im of this._sr.querySelectorAll('.pb img[data-s]')) {
@@ -381,7 +400,7 @@ select.in{flex:none;max-width:60%}
        <div class="pt"><input class="in" data-q="spsearch" placeholder="${this.t('srch')}"><button class="chip" data-a="spsearch">🔍</button>${dev.length ? `<select class="in" data-c="spdev"><option value="">${this.t('dev')}</option>${dev.map(d => `<option ${d === a.source ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select>` : ''}</div>
        <div class="pb"><div class="msg">${this.t('load')}</div></div>`;
     }
-    async _spRoot() { const sp = this._spotify(); if (!sp) { this._spHead(); return this._body(`<div class="msg">${this.t('nospot')}</div>`); } this._pane.stack = []; this._spHead(); await this._spLoad(null); }
+    async _spRoot() { const sp = this._spotify(); if (!sp) { this._spHead(); return this._body(`<div class="msg">${this.t('spoff')}</div>`); } this._pane.stack = []; this._spHead(); await this._spLoad(null); }
     a_spdev(el) { const v = el.value; if (v) this._call('select_source', { entity_id: this._spotify(), source: v }); }
     async _spLoad(it) {
       const sp = this._spotify();
@@ -405,6 +424,62 @@ select.in{flex:none;max-width:60%}
       } catch (e) { this._body(`<div class="msg">${this.t('nosearch')}<br><small>${esc(String(e.message || e).slice(0, 100))}</small></div>`); }
     }
 
+    /* Spotify Connect (Web API via tillägget) */
+    _spErr(e) {
+      const m = String((e && e.message) || e || ''), r = e && e.reason;
+      if (r === 'NO_ACTIVE_DEVICE' || (e && e.status === 404)) { this._toast(this.t('spnodev')); if (this._pane && this._pane.id !== 'spotify') this._open('spotify'); return; }
+      if (e && (e.status === 403 || r === 'PREMIUM_REQUIRED')) { this._toast(r === 'PREMIUM_REQUIRED' ? m : this.t('sprestr')); return; }
+      this._toast(m.slice(0, 150));
+    }
+    async _spc(o) {
+      const sp = this._sp; if (!sp) return;
+      const s = sp.state || {}, dev = (s.device && s.device.id) || this._spDev || '';
+      try { await sp.cmd(Object.assign(dev ? { device_id: dev } : {}, o)); } catch (e) { this._spErr(e); }
+      if (sp.refresh) sp.refresh(); this._upd(true);
+    }
+    async _playSpa(it) {
+      const sp = this._sp; if (!sp) return;
+      const s = sp.state || {}, dev = (s.active && s.device && s.device.id) || this._spDev || '';
+      if (!dev) { try { const l = await sp.devices(); if (!l.some(d => d.active)) { this._toast(this.t('spnodev')); this._spaDevPick(); return; } } catch (e) { return this._spErr(e); } }
+      try {
+        await sp.cmd({ cmd: 'play', uri: it.uri, context: it.ctx || '', device_id: dev });
+        NPA.a.pause(); this._cur = it; this._src = 'spotify'; if (sp.refresh) sp.refresh(); this._upd(true);
+      } catch (e) {
+        const out = this._out !== 'browser' && this._st(this._out) ? this._out : '';
+        if (out && (e.status === 403 || e.status === 404)) {
+          try { await this._call('play_media', { entity_id: out, media_content_id: it.uri, media_content_type: String(it.uri || '').split(':')[1] || 'music' }); it.kind = 'ha'; it.id = it.uri; it.via = out; this._cur = it; this._toast(this.t('direct') + ' ' + this._name(out)); this._upd(true); return; } catch (e2) {}
+        }
+        this._spErr(e);
+      }
+    }
+    async _spaDevPick() { const sel = this._sr.querySelector('select[data-c=spadev]'); if (sel) sel.focus(); }
+    _spaHead(title) {
+      const p = this._sr.querySelector('.pane');
+      p.innerHTML = `<div class="ph"><h3><span class="sp">●</span> ${esc(title || 'Spotify')}</h3><button class="ib" data-a="close">✕</button></div>
+       <div class="pt"><input class="in" data-q="spasearch" placeholder="${this.t('srch')}"><button class="chip" data-a="spasearch">🔍</button><select class="in" data-c="spadev"><option value="">${this.t('dev')}</option></select></div>
+       <div class="pb"><div class="msg">${this.t('load')}</div></div>`;
+      this._sp.devices().then(l => { const sel = this._sr.querySelector('select[data-c=spadev]'); if (!sel) return; const cur = this._spDev || (l.find(d => d.active) || {}).id;
+        sel.innerHTML = `<option value="">${this.t('spdev')}</option>` + l.map(d => `<option value="${esc(d.id)}" ${d.id === cur ? 'selected' : ''}>${esc(d.name)}${d.restricted ? ' (' + this.t('restricted') + ')' : ''}${d.active ? ' ●' : ''}</option>`).join(''); }).catch(e => this._spErr(e));
+    }
+    a_spadev(el) { const id = el.value; this._spDev = id || ''; this._spDevName = el.selectedOptions[0] ? el.selectedOptions[0].textContent.replace(/ ●$/, '') : ''; LS.set('np_spdev_' + this._key, this._spDev);
+      if (id) { const s = this._sp.state || {}; this._sp.cmd({ cmd: 'transfer', device_id: id, play: !!(s.active && s.playing) }).then(() => this._sp.refresh && this._sp.refresh()).catch(e => this._spErr(e)); } }
+    async _spaRoot() { this._pane.stack = []; this._spaHead(); await this._spaLoad(null); }
+    async _spaLoad(it) {
+      try {
+        const r = await this._sp.browse(it ? it.skind : '', it ? it.sid : '', '');
+        this._items = r.items.map(x => this._spaItem(x));
+        const back = this._pane.stack.length ? `<div class="it" data-a="spaback"><div class="th">←</div><div class="ix"><b>${this.t('back')}</b><small>${esc(r.title || '')}</small></div></div>` : '';
+        this._body(back + (this._items.length ? this._list(this._items) : `<div class="msg">${this.t('none')}</div>`));
+      } catch (e) { this._body(`<div class="msg">${this.t('fail')}: ${esc(String(e.message || e).slice(0, 120))}</div>`); }
+    }
+    _spaItem(x) { return { kind: 'sp', name: x.name, sub: x.sub, img: x.img, uri: x.uri, ctx: x.ctx, skind: x.kind || x.type, sid: x.id, play: !!x.play, expand: !!x.expand }; }
+    _spaOpen(it) { this._pane.stack.push(it); this._spaLoad(it); }
+    a_spaback() { this._pane.stack.pop(); const it = this._pane.stack[this._pane.stack.length - 1]; this._spaLoad(it || null); }
+    async a_spasearch() {
+      const q = (this._sr.querySelector('.pane .in') || {}).value || ''; if (!q.trim()) return; this._body(`<div class="msg">${this.t('load')}</div>`);
+      try { const r = await this._sp.browse('search', '', q); this._items = r.items.map(x => this._spaItem(x)); this._body(this._items.length ? this._list(this._items) : `<div class="msg">${this.t('none')}</div>`); } catch (e) { this._body(`<div class="msg">${this.t('fail')}: ${esc(String(e.message || e).slice(0, 120))}</div>`); }
+    }
+
     /* Global sök */
     async a_gsearch() {
       const q = (this._sr.querySelector('.pane .in') || {}).value || ''; if (!q.trim()) return;
@@ -412,7 +487,7 @@ select.in{flex:none;max-width:60%}
       const sp = this._spotify(), jobs = [
         this._RB('stations/search?' + new URLSearchParams({ name: q, limit: 20, hidebroken: 'true', order: 'clickcount', reverse: 'true', ...(this._cfg.country && this._cfg.country !== 'ALL' ? { countrycode: this._cfg.country } : {}) })).then(d => parts.push([this.t('radio'), this._radioItems(d)])).catch(() => {}),
         this._srChannels().then(v => parts.push([this.t('sr'), v.filter(x => (x.name + ' ' + x.sub).toLowerCase().includes(ql))])).catch(() => {}),
-        sp ? this._hass.callWS({ type: 'media_player/search_media', entity_id: sp, search_query: q }).then(r => parts.push(['Spotify', this._haItems(Array.isArray(r) ? r : (r && (r.result || r.children)) || [])])).catch(() => {}) : null,
+        this._sp ? this._sp.browse('search', '', q).then(r => parts.push(['Spotify', r.items.map(x => this._spaItem(x))])).catch(() => {}) : sp ? this._hass.callWS({ type: 'media_player/search_media', entity_id: sp, search_query: q }).then(r => parts.push(['Spotify', this._haItems(Array.isArray(r) ? r : (r && (r.result || r.children)) || [])])).catch(() => {}) : null,
       ].filter(Boolean);
       await Promise.all(jobs);
       const order = [this.t('radio'), this.t('sr'), 'Spotify']; parts.sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));

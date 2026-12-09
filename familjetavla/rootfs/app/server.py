@@ -3200,6 +3200,306 @@ async def np_js(req):
                         headers={"Cache-Control": "no-cache", "Access-Control-Allow-Origin": "*"})
 
 
+# ---------- Spotify Connect (Spotify Web API, PKCE – bara Client ID behövs) ----------
+SPOT_FILE = os.path.join(DATA, "spotify.json")
+SPOT_API = os.environ.get("SPOTIFY_API", "https://api.spotify.com/v1")
+SPOT_ACC = os.environ.get("SPOTIFY_ACC", "https://accounts.spotify.com")
+SPOT_REDIR = "http://127.0.0.1:8888/callback"
+SPOT_SCOPES = ("user-read-playback-state user-modify-playback-state user-read-currently-playing user-read-recently-played "
+               "playlist-read-private playlist-read-collaborative user-library-read")
+
+
+def spot_load():
+    try:
+        with open(SPOT_FILE) as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def spot_save(d):
+    tmp = SPOT_FILE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(d, f)
+    os.replace(tmp, SPOT_FILE)
+    try:
+        os.chmod(SPOT_FILE, 0o600)
+    except Exception:
+        pass
+
+
+async def spot_token_call(form):
+    async with ClientSession(timeout=ClientTimeout(total=20)) as ses:
+        async with ses.post(SPOT_ACC + "/api/token", data=form) as r:
+            try:
+                j = await r.json(content_type=None)
+            except Exception:
+                j = {}
+            if r.status != 200:
+                raise RuntimeError(str(j.get("error_description") or j.get("error") or r.status))
+            return j
+
+
+async def spot_token():
+    d = spot_load()
+    if not d.get("refresh_token"):
+        raise RuntimeError("Spotify är inte kopplat")
+    if d.get("access_token") and d.get("expires_at", 0) > time.time() + 60:
+        return d["access_token"]
+    j = await spot_token_call({"grant_type": "refresh_token", "refresh_token": d["refresh_token"], "client_id": d["client_id"]})
+    d["access_token"] = j["access_token"]
+    d["expires_at"] = time.time() + int(j.get("expires_in", 3600))
+    if j.get("refresh_token"):
+        d["refresh_token"] = j["refresh_token"]
+    spot_save(d)
+    return d["access_token"]
+
+
+async def spot_req(method, path, params=None, body=None):
+    """Returnerar (status, json|None)."""
+    tok = await spot_token()
+    async with ClientSession(timeout=ClientTimeout(total=20)) as ses:
+        async with ses.request(method, SPOT_API + path, params=params, json=body, headers={"Authorization": "Bearer " + tok}) as r:
+            if r.status == 204:
+                return 204, None
+            try:
+                j = await r.json(content_type=None)
+            except Exception:
+                j = None
+            return r.status, j
+
+
+def spot_err(st, j):
+    m = ((j or {}).get("error") or {}) if isinstance(j, dict) else {}
+    txt = m.get("message") if isinstance(m, dict) else str(m)
+    reason = m.get("reason") if isinstance(m, dict) else ""
+    return {"error": txt or f"Spotify svarade {st}", "reason": reason, "status": st}
+
+
+async def spot_status(req):
+    d = spot_load()
+    return web.json_response({"client_id": d.get("client_id", ""), "connected": bool(d.get("refresh_token")), "user": d.get("user", ""), "redirect": SPOT_REDIR})
+
+
+async def spot_setup(req):
+    b = await req.json()
+    cid = str(b.get("client_id", "")).strip()
+    if not re.fullmatch(r"[0-9a-fA-F]{20,64}", cid):
+        return web.json_response({"error": "Client ID ser fel ut (ska vara 32 tecken, siffror och bokstäver)"}, status=400)
+    import base64
+    ver = secrets.token_urlsafe(64)[:96]
+    chal = base64.urlsafe_b64encode(hashlib.sha256(ver.encode()).digest()).decode().rstrip("=")
+    state = secrets.token_urlsafe(12)
+    d = spot_load()
+    d.update({"client_id": cid, "verifier": ver, "state": state})
+    spot_save(d)
+    from urllib.parse import urlencode
+    url = SPOT_ACC + "/authorize?" + urlencode({"client_id": cid, "response_type": "code", "redirect_uri": SPOT_REDIR, "scope": SPOT_SCOPES,
+                                                 "code_challenge_method": "S256", "code_challenge": chal, "state": state})
+    return web.json_response({"url": url, "redirect": SPOT_REDIR})
+
+
+async def spot_finish(req):
+    from urllib.parse import urlsplit, parse_qs
+    b = await req.json()
+    raw = str(b.get("url", "")).strip()
+    d = spot_load()
+    if not d.get("verifier"):
+        return web.json_response({"error": "Börja med att trycka Logga in"}, status=400)
+    q = parse_qs(urlsplit(raw).query) if "?" in raw else {}
+    code = (q.get("code") or [""])[0] or (raw if re.fullmatch(r"[A-Za-z0-9_\-]{20,}", raw) else "")
+    if q.get("error"):
+        return web.json_response({"error": "Spotify nekade: " + q["error"][0]}, status=400)
+    if not code:
+        return web.json_response({"error": "Hittade ingen kod i adressen. Kopiera hela adressen du hamnade på."}, status=400)
+    if q.get("state") and q["state"][0] != d.get("state"):
+        return web.json_response({"error": "Fel state – börja om med Logga in"}, status=400)
+    try:
+        j = await spot_token_call({"grant_type": "authorization_code", "code": code, "redirect_uri": SPOT_REDIR, "client_id": d["client_id"], "code_verifier": d["verifier"]})
+    except Exception as ex:
+        return web.json_response({"error": "Spotify: " + str(ex)}, status=400)
+    d.update({"access_token": j["access_token"], "refresh_token": j.get("refresh_token", ""), "expires_at": time.time() + int(j.get("expires_in", 3600))})
+    d.pop("verifier", None)
+    d.pop("state", None)
+    spot_save(d)
+    try:
+        st, me = await spot_req("GET", "/me")
+        if st == 200 and me:
+            d["user"] = me.get("display_name") or me.get("id") or ""
+            spot_save(d)
+    except Exception:
+        pass
+    return web.json_response({"ok": True, "user": d.get("user", "")})
+
+
+async def spot_logout(req):
+    d = spot_load()
+    spot_save({"client_id": d.get("client_id", "")})
+    return web.json_response({"ok": True})
+
+
+def sp_http(st):
+    return 409 if st == 401 else (st if 400 <= st < 600 else 502)
+
+
+def sp_img(imgs):
+    imgs = imgs or []
+    return (imgs[-2] if len(imgs) > 2 else imgs[-1])["url"] if imgs else ""
+
+
+def sp_track(t, ctx=""):
+    t = t or {}
+    return {"name": t.get("name", ""), "sub": ", ".join(a.get("name", "") for a in t.get("artists", [])), "img": sp_img((t.get("album") or {}).get("images")),
+            "uri": t.get("uri", ""), "type": "track", "play": True, "expand": False, "ctx": ctx}
+
+
+async def spot_guard(fn):
+    try:
+        return await fn()
+    except RuntimeError as ex:
+        return web.json_response({"error": str(ex), "status": 409, "reason": "NOT_CONNECTED"}, status=409)
+    except Exception as ex:
+        return web.json_response({"error": "Kunde inte nå Spotify: " + str(ex)[:100], "status": 502}, status=502)
+
+
+async def spot_devices(req):
+    async def go():
+        st, j = await spot_req("GET", "/me/player/devices")
+        if st != 200:
+            return web.json_response(spot_err(st, j), status=sp_http(st))
+        return web.json_response({"devices": [{"id": x.get("id"), "name": x.get("name"), "type": x.get("type"), "active": bool(x.get("is_active")),
+                                               "volume": x.get("volume_percent"), "restricted": bool(x.get("is_restricted"))} for x in j.get("devices", [])]})
+    return await spot_guard(go)
+
+
+async def spot_state(req):
+    async def go():
+        st, j = await spot_req("GET", "/me/player")
+        if st == 204 or not j:
+            return web.json_response({"active": False})
+        if st != 200:
+            return web.json_response(spot_err(st, j), status=sp_http(st))
+        it = j.get("item") or {}
+        dv = j.get("device") or {}
+        al = it.get("album") or (it.get("show") or {})
+        return web.json_response({"active": True, "playing": bool(j.get("is_playing")), "shuffle": bool(j.get("shuffle_state")), "repeat": j.get("repeat_state"),
+                                  "progress": (j.get("progress_ms") or 0) / 1000, "duration": (it.get("duration_ms") or 0) / 1000,
+                                  "title": it.get("name", ""), "artist": ", ".join(a.get("name", "") for a in it.get("artists", [])) or (it.get("show") or {}).get("name", ""),
+                                  "album": al.get("name", ""), "img": sp_img(al.get("images")), "uri": it.get("uri", ""),
+                                  "device": {"id": dv.get("id"), "name": dv.get("name"), "volume": dv.get("volume_percent")}})
+    return await spot_guard(go)
+
+
+async def spot_cmd(req):
+    b = await req.json()
+    c = str(b.get("cmd", ""))
+    dev = str(b.get("device_id", "") or "")
+    q = {"device_id": dev} if dev else {}
+    async def go():
+        if c == "play":
+            body = {}
+            if b.get("context"):
+                body["context_uri"] = b["context"]
+                if b.get("uri") and str(b["uri"]).startswith("spotify:track:"):
+                    body["offset"] = {"uri": b["uri"]}
+            elif b.get("uri"):
+                if str(b["uri"]).startswith("spotify:track:") or str(b["uri"]).startswith("spotify:episode:"):
+                    body["uris"] = [b["uri"]]
+                else:
+                    body["context_uri"] = b["uri"]
+            st, j = await spot_req("PUT", "/me/player/play", q, body or None)
+        elif c == "pause":
+            st, j = await spot_req("PUT", "/me/player/pause", q)
+        elif c == "next":
+            st, j = await spot_req("POST", "/me/player/next", q)
+        elif c == "prev":
+            st, j = await spot_req("POST", "/me/player/previous", q)
+        elif c == "volume":
+            st, j = await spot_req("PUT", "/me/player/volume", dict(q, volume_percent=max(0, min(100, int(b.get("v", 0))))))
+        elif c == "shuffle":
+            st, j = await spot_req("PUT", "/me/player/shuffle", dict(q, state="true" if b.get("on") else "false"))
+        elif c == "repeat":
+            st, j = await spot_req("PUT", "/me/player/repeat", dict(q, state=b.get("mode") if b.get("mode") in ("off", "track", "context") else "off"))
+        elif c == "seek":
+            st, j = await spot_req("PUT", "/me/player/seek", dict(q, position_ms=int(float(b.get("pos", 0)) * 1000)))
+        elif c == "transfer":
+            if not dev:
+                return web.json_response({"error": "Ingen enhet vald"}, status=400)
+            st, j = await spot_req("PUT", "/me/player", None, {"device_ids": [dev], "play": bool(b.get("play", True))})
+        else:
+            return web.json_response({"error": "okänt kommando"}, status=400)
+        if st in (200, 202, 204):
+            return web.json_response({"ok": True})
+        return web.json_response(spot_err(st, j), status=sp_http(st))
+    return await spot_guard(go)
+
+
+async def spot_browse(req):
+    kind = req.query.get("kind", "")
+    ident = re.sub(r"[^A-Za-z0-9]", "", req.query.get("id", ""))
+    qtext = req.query.get("q", "").strip()
+    async def go():
+        if not kind:
+            return web.json_response({"title": "Spotify", "items": [
+                {"name": "Dina spellistor", "sub": "", "kind": "playlists", "expand": True, "play": False},
+                {"name": "Sparade låtar", "sub": "", "kind": "saved", "expand": True, "play": False},
+                {"name": "Sparade album", "sub": "", "kind": "albums", "expand": True, "play": False},
+                {"name": "Senast spelat", "sub": "", "kind": "recent", "expand": True, "play": False}]})
+        items, title = [], ""
+        if kind == "playlists":
+            st, j = await spot_req("GET", "/me/playlists", {"limit": 50}); title = "Spellistor"
+            if st == 200:
+                items = [{"name": p.get("name", ""), "sub": (p.get("owner") or {}).get("display_name", ""), "img": sp_img(p.get("images")), "uri": p.get("uri", ""), "kind": "playlist", "id": p.get("id"), "play": True, "expand": True} for p in j.get("items", []) if p]
+        elif kind == "playlist":
+            st, j = await spot_req("GET", f"/playlists/{ident}/items", {"limit": 100})
+            if st == 404 or st == 403:
+                st, j = await spot_req("GET", f"/playlists/{ident}/tracks", {"limit": 100})
+            title = "Spellista"
+            if st == 200:
+                ctx = "spotify:playlist:" + ident
+                items = [sp_track(x.get("item") or x.get("track"), ctx) for x in j.get("items", []) if (x.get("item") or x.get("track"))]
+        elif kind == "saved":
+            st, j = await spot_req("GET", "/me/tracks", {"limit": 50}); title = "Sparade låtar"
+            if st == 200:
+                items = [sp_track(x.get("track")) for x in j.get("items", []) if x.get("track")]
+        elif kind == "albums":
+            st, j = await spot_req("GET", "/me/albums", {"limit": 50}); title = "Sparade album"
+            if st == 200:
+                items = [{"name": a.get("name", ""), "sub": ", ".join(x.get("name", "") for x in a.get("artists", [])), "img": sp_img(a.get("images")), "uri": a.get("uri", ""), "kind": "album", "id": a.get("id"), "play": True, "expand": True} for a in (x.get("album") for x in j.get("items", [])) if a]
+        elif kind == "album":
+            st, j = await spot_req("GET", f"/albums/{ident}/tracks", {"limit": 50}); title = "Album"
+            if st == 200:
+                ctx = "spotify:album:" + ident
+                items = [dict(sp_track(t, ctx)) for t in j.get("items", [])]
+        elif kind == "recent":
+            st, j = await spot_req("GET", "/me/player/recently-played", {"limit": 30}); title = "Senast spelat"
+            if st == 200:
+                items = [sp_track(x.get("track")) for x in j.get("items", []) if x.get("track")]
+        elif kind == "search":
+            if not qtext:
+                return web.json_response({"title": "Sök", "items": []})
+            st, j = await spot_req("GET", "/search", {"q": qtext, "type": "track,album,playlist,artist", "limit": 10}); title = "Sök"
+            if st == 200:
+                for t in (j.get("tracks") or {}).get("items", []) or []:
+                    if t:
+                        items.append(sp_track(t))
+                for a in (j.get("albums") or {}).get("items", []) or []:
+                    if a:
+                        items.append({"name": a.get("name", ""), "sub": "Album · " + ", ".join(x.get("name", "") for x in a.get("artists", [])), "img": sp_img(a.get("images")), "uri": a.get("uri", ""), "kind": "album", "id": a.get("id"), "play": True, "expand": True})
+                for p in (j.get("playlists") or {}).get("items", []) or []:
+                    if p:
+                        items.append({"name": p.get("name", ""), "sub": "Spellista", "img": sp_img(p.get("images")), "uri": p.get("uri", ""), "kind": "playlist", "id": p.get("id"), "play": True, "expand": True})
+                for a in (j.get("artists") or {}).get("items", []) or []:
+                    if a:
+                        items.append({"name": a.get("name", ""), "sub": "Artist", "img": sp_img(a.get("images")), "uri": a.get("uri", ""), "kind": "artist", "play": True, "expand": False})
+        else:
+            return web.json_response({"error": "okänd lista"}, status=400)
+        if st != 200:
+            return web.json_response(spot_err(st, j), status=sp_http(st))
+        return web.json_response({"title": title, "items": items})
+    return await spot_guard(go)
+
+
 # ---------- Android-widgets: en kompakt översikt ----------
 async def widget_data(req):
     t0 = today()
@@ -4061,6 +4361,14 @@ def make_app():
     r.add_get("/api/music/art", music_art)
     r.add_post("/api/music/cmd", music_cmd)
     r.add_get("/api/np/json", np_json)
+    r.add_get("/api/spotify/status", spot_status)
+    r.add_post("/api/spotify/setup", spot_setup)
+    r.add_post("/api/spotify/finish", spot_finish)
+    r.add_post("/api/spotify/logout", spot_logout)
+    r.add_get("/api/spotify/devices", spot_devices)
+    r.add_get("/api/spotify/state", spot_state)
+    r.add_post("/api/spotify/cmd", spot_cmd)
+    r.add_get("/api/spotify/browse", spot_browse)
     r.add_get("/api/np/pipe", np_pipe)
     r.add_get("/api/np/mp", np_mp)
     r.add_post("/api/np/service", np_service)

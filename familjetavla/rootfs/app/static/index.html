@@ -1417,6 +1417,7 @@ VIEWS.settings = () => {
   ${cardsManager()}
   ${remindersSettings()}
   ${geminiSettings()}
+  ${spotifySettings()}
   ${traderaSettings()}
   ${castSettings()}
   <div class="card"><h2>💾 Säkerhetskopia</h2><p class="muted sm">Allt lagras i tilläggets /data. Ladda ner en kopia ibland.</p><div class="mdbar" style="justify-content:flex-start"><a class="btn sec" href="api/backup" style="text-decoration:none">⬇ Ladda ner</a><label class="btn sec" style="cursor:pointer">⬆ Återställ<input type="file" accept=".json" hidden data-change="restore"></label></div><form data-submit="restoreurl" style="margin-top:10px"><label class="fl"><span>Eller återställ från adress (t.ex. en .json-fil i HA:s www-mapp: http://IP:8123/local/backup.json) – bra på Nest-skärmar</span><input name="url" placeholder="http://…/familjetavlan-backup.json" autocomplete="off"></label><div class="mdbar" style="justify-content:flex-start"><button class="btn sec">⬇ Hämta och återställ</button></div></form>${ST.pin ? '<p class="muted sm">🔒 PIN-skydd är aktivt för direktåtkomst (appen/webbläsaren).</p>' : '<p class="muted sm">🔓 Ingen PIN satt – ange en i tilläggets inställningar om tavlan ska nås utanför hemmet.</p>'}</div></div>`;
@@ -1519,6 +1520,26 @@ ACT.caststart = async el => {
 };
 ACT.caststop = async () => { try { await api('POST', 'cast/stop', {}); toast('Stoppad'); } catch (e) {} };
 
+
+function spotifySettings() { return `<div class="card"><h2>🟢 Spotify Connect</h2><div id="spstat" class="muted sm">Hämtar…</div></div>`; }
+async function spLoadStatus() {
+  const el = $('#spstat'); if (!el) return;
+  let s; try { s = await spf('GET', 'status'); } catch (e) { el.textContent = 'Kunde inte hämta status'; return; }
+  if (window.SPS) SPS.connected = !!s.connected;
+  if (s.connected) { el.innerHTML = `<p>✅ Kopplad${s.user ? ' som <b>' + esc(s.user) + '</b>' : ''}. Navet Player styr nu dina Spotify Connect-enheter direkt.</p><div class="mdbar" style="justify-content:flex-start"><button type="button" class="btn sec" data-act="splogout">Koppla från</button></div>`; return; }
+  el.innerHTML = `<p class="muted sm">Koppla ditt Spotify Premium-konto så kan Navet Player välja Spotify Connect-enhet, bläddra i dina listor och söka. Du behöver bara <b>Client ID</b> (ingen secret).</p>
+   <ol class="muted sm" style="padding-left:18px;margin:6px 0"><li>Öppna <b>developer.spotify.com/dashboard</b> och skapa en app (Web API).</li><li>Lägg till denna Redirect URI exakt: <code>${esc(s.redirect)}</code></li><li>Klistra in appens Client ID här och tryck Nästa.</li></ol>
+   <form data-submit="spsetup"><label class="fl"><span>Client ID</span><input name="cid" value="${esc(s.client_id || '')}" autocomplete="off" placeholder="32 tecken"></label><div class="mdbar" style="justify-content:flex-start"><button class="btn">Nästa</button></div></form><div id="spstep2"></div>
+   <p class="muted sm">Spotify kräver Premium för appens ägare, och en app i utvecklarläge når högst fem användare. Sonos kan inte styras av Spotifys API; spela dem via UTGÅNG i kortet.</p>`;
+}
+SUB.spsetup = async (d) => {
+  try { const r = await spf('POST', 'setup', { client_id: d.cid });
+    $('#spstep2').innerHTML = `<p class="sm"><a class="btn" target="_blank" rel="noopener" href="${esc(r.url)}" style="text-decoration:none">1. Öppna Spotify-inloggningen</a></p><p class="muted sm">Logga in och godkänn. Webbläsaren hamnar på en sida som inte laddas (adressen börjar med ${esc(r.redirect)}). Det är väntat. Kopiera hela adressen från adressfältet.</p>
+     <form data-submit="spfinish"><label class="fl"><span>2. Klistra in adressen</span><input name="url" autocomplete="off" placeholder="http://127.0.0.1:8888/callback?code=…"></label><div class="mdbar" style="justify-content:flex-start"><button class="btn">Slutför</button></div></form>`;
+  } catch (e) { toast(e.message); }
+};
+SUB.spfinish = async (d) => { try { await spf('POST', 'finish', { url: d.url }); toast('Spotify kopplat'); spLoadStatus(); setTimeout(() => { spStatus().then(spPoll); }, 100); } catch (e) { toast(e.message); } };
+ACT.splogout = async () => { if (!confirm('Koppla från Spotify?')) return; try { await spf('POST', 'logout', {}); SPS.connected = false; SPS.state = null; toast('Frånkopplat'); spLoadStatus(); } catch (e) { toast(e.message); } };
 function traderaSettings() {
   return `<div class="card"><h2>🛍 Tradera API</h2><p class="muted sm">Behövs för Tradera-bevakning. Ansök gratis om AppId och AppKey hos Tradera (api.tradera.com). Nycklarna sparas bara på servern.</p>
   <form data-submit="tradera">${inp('AppId', 'id', '', 'text', `autocomplete="off" placeholder="${ST.tradera ? '•••• sparad' : 'Heltal, t.ex. 1234'}"`)}${inp('AppKey', 'key', '', 'password', `autocomplete="off" placeholder="${ST.tradera ? '•••• sparad' : 'GUID'}"`)}
@@ -1526,7 +1547,7 @@ function traderaSettings() {
 }
 SUB.tradera = async d => { if (!d.id || !d.key) return toast('Fyll i både AppId och AppKey'); await api('PUT', 'tradera', { id: d.id, key: d.key }); toast('Tradera-nycklar sparade'); };
 ACT.traderadel = async () => { if (confirm('Ta bort Tradera-nycklarna?')) { await api('PUT', 'tradera', { clear: true }); toast('Nycklarna borttagna'); } };
-VIEWS.settings_post = () => castLoadPlayers();
+VIEWS.settings_post = () => { castLoadPlayers(); spLoadStatus(); };
 /* ====== WIDGET-KORT (flera av varje typ) ====== */
 const widgets = () => (S().settings.widgets || []);
 const widgetById = id => widgets().find(w => w.id === id);
@@ -2200,6 +2221,28 @@ async function npPoll() {
   npBusy = false;
 }
 setInterval(() => { if (view === 'home' && !sleeping && !document.hidden && document.querySelector('navet-player-card')) npPoll(); }, 3000);
+
+/* ---- Spotify Connect-brygga för Navet Player (tavlan) ---- */
+async function spf(method, path, body) {
+  const r = await fetch('api/spotify/' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+  let j = null; try { j = await r.json(); } catch (x) {}
+  if (!r.ok) { const er = new Error((j && j.error) || ('Fel ' + r.status)); er.status = (j && j.status) || r.status; er.reason = j && j.reason; throw er; }
+  return j;
+}
+const SPS = window.NP_HASS.sp = {
+  connected: false, state: null,
+  async devices() { return (await spf('GET', 'devices')).devices; },
+  browse: (kind, id, q) => spf('GET', 'browse?kind=' + encodeURIComponent(kind || '') + '&id=' + encodeURIComponent(id || '') + '&q=' + encodeURIComponent(q || '')),
+  async cmd(o) { const r = await spf('POST', 'cmd', o); setTimeout(spPoll, 600); return r; },
+  refresh: () => setTimeout(spPoll, 400),
+};
+async function spStatus() { try { SPS.connected = !!(await spf('GET', 'status')).connected; } catch (x) {} }
+async function spPoll() {
+  if (!SPS.connected) return;
+  try { const r = await spf('GET', 'state'); r.t = Date.now(); SPS.state = r; document.querySelectorAll('navet-player-card').forEach(el => { el.hass = window.NP_HASS; }); } catch (x) { if (x.reason === 'NOT_CONNECTED') SPS.connected = false; }
+}
+let spN = 0;
+setInterval(() => { if (view === 'home' && !sleeping && !document.hidden && document.querySelector('navet-player-card')) { if (spN++ % 10 === 0) spStatus().then(spPoll); else spPoll(); } }, 3000);
 WTYPES.navetplayer = {
   icon: '🎛️', label: 'Navet Player (radio, SR, Spotify)', ttl: 3600000,
   defaults: () => ({ skin: 'denon', brand: 'NAVET', model: 'PLAYER', players: [], spotify: '', country: 'SE', presets: '', showtitle: false }),
@@ -2207,7 +2250,7 @@ WTYPES.navetplayer = {
   render(w) {
     const pr = String(w.presets || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[0] && /^https?:/.test(a[1] || '')).map(a => ({ name: a[0], url: a[1], img: a[2] || '' }));
     const cfg = { id: w.id, skin: w.skin || 'denon', brand: w.brand, model: w.model, players: w.players || [], spotify: w.spotify || '', country: w.country || 'SE', presets: pr, favs: w.favs || [], lang: 'sv' };
-    setTimeout(npPoll, 50);
+    setTimeout(() => { spStatus().then(spPoll); npPoll(); }, 50);
     return wcard(w, `<navet-player-card data-cfg="${esc(JSON.stringify(cfg))}"></navet-player-card>`, '', 'npcard' + (w.showtitle ? '' : ' np-t'));
   },
   form: w => `<label class="fl">Skin</label><select name="skin" class="mpsel">${NPSK.map(x => `<option value="${x[0]}" ${(w.skin || 'denon') === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>
@@ -2217,12 +2260,18 @@ WTYPES.navetplayer = {
     <label class="fl">Högtalare att spela på (utöver "Den här enheten")</label><div id="npl" class="muted sm">Hämtar…</div>
     <label class="fl">Spotify-spelare i Home Assistant</label><select name="spotify" id="npsp" class="mpsel"><option value="">Hitta automatiskt</option></select>
     <label class="fl">Egna stationer, en per rad: Namn | https://ström | bild-url (valfri)</label><textarea name="presets" rows="3" placeholder="Min kanal | https://exempel.se/stream.mp3">${esc(w.presets || '')}</textarea>
-    <p class="muted sm">Spotify-inloggningen ligger i Home Assistant (Spotify-integrationen). Listor och sökning hämtas därifrån.</p>`,
+    <p class="muted sm">Spotify Connect (rekommenderas): koppla under Inställningar → Spotify Connect, så styr kortet dina Spotify-enheter direkt. Annars används Spotify-spelaren i Home Assistant.</p>`,
   mount: w => {
     const cur = new Set((w || {}).players || []);
-    jget('music/players?all=1').then(r => { const l = r.players || [];
+    const draw = (l, all) => {
       $('#npl').innerHTML = l.map(x => `<label class="fl inl"><input type="checkbox" name="npl_${x.id}" ${cur.has(x.id) ? 'checked' : ''}><span>${esc(x.name)} <span class="muted sm">${x.kind ? x.kind + ' · ' : ''}${x.id}</span></span></label>`).join('') || 'Inga spelare hittades';
-      $('#npsp').innerHTML += l.filter(x => x.kind === 'Spotify' || /spotify/i.test(x.id)).map(x => `<option value="${x.id}" ${(w || {}).spotify === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
+      if (!all) $('#npl').innerHTML += '<button type="button" class="btn sec sm" id="npall">Visa alla spelare</button>';
+      const b = $('#npall'); if (b) b.onclick = () => { b.disabled = true; jget('music/players?all=1').then(r => { const ck = [...$('#npl').querySelectorAll('input')].filter(i => i.checked).map(i => i.name.slice(4)); cur.clear(); ck.forEach(i => cur.add(i)); draw(r.players || [], true); }).catch(() => {}); };
+    };
+    Promise.all([jget('music/players'), jget('music/players?all=1')]).then(([f, a]) => {
+      const fl = f.players || [], have = new Set(fl.map(x => x.id)), extra = (a.players || []).filter(x => cur.has(x.id) && !have.has(x.id));
+      draw(fl.concat(extra), false);
+      $('#npsp').innerHTML += (a.players || []).filter(x => x.kind === 'Spotify' || /spotify/i.test(x.id)).map(x => `<option value="${x.id}" ${(w || {}).spotify === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
     }).catch(() => { $('#npl').textContent = 'Kunde inte hämta spelare'; });
   },
   read: d => ({ skin: d.skin || 'denon', showtitle: !!d.showtitle, country: (d.country || 'SE').trim().toUpperCase() || 'SE', spotify: d.spotify || '', presets: d.presets || '', players: Object.keys(d).filter(k => k.startsWith('npl_') && d[k]).map(k => k.slice(4)) }),

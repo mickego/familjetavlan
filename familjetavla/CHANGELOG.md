@@ -1,3 +1,12 @@
+## 1.26.0
+- Navet Player: riktig Spotify Connect via Spotify Web API direkt från tillägget. Inställningar → Spotify Connect: ange bara Client ID (ingen secret), logga in, klistra in adressen. Kortet väljer Connect-enhet, bläddrar spellistor/sparade/album/senast spelat, söker och styr uppspelning, volym, shuffle.
+- Spelarlistan i Navet Player-formuläret visar nu bara relevanta spelare (Sonos, Spotify, Cast, Music Assistant) med knapp "Visa alla spelare".
+- Sonos kan inte styras av Spotifys API: välj då HA-spelare under UTGÅNG så skickas låten direkt dit.
+- Lovelace använder fortsatt HA:s Spotify-spelare.
+
+## 1.25.1
+- Navet Player: Spotify kan nu spela även när HA:s Spotify-spelare inte klarar det (t.ex. Sonos, som Spotify-API:et inte kan styra). Välj då en HA-högtalare under UTGÅNG så skickas Spotify-länken direkt dit. Tydligare felmeddelanden. Kontrollerar spelarens PLAY_MEDIA-stöd.
+
 ## 1.25.0
 - Nytt kort **Navet Player** (🎛️): mediaspelare i hi-fi-mottagarens look med sex skins (Borstat stål, Svart glas, Retro trä, Neon, Ljus aluminium, Enkel). Källor: Webradio (Radio Browser), Sveriges Radio (kanaler med "spelas nu", program och avsnitt) och Spotify via HA (bläddra, sök, välj enhet). Favoriter, egna stationer, global sökning och val av utgång: den här enheten eller valfri HA-spelare.
 - Kortet är en fristående webbkomponent och finns även som eget Lovelace-kort: se mappen `navet-player-card/` (installation i README.md). Tillägget serverar filen på `/navet-player-card.js`.
