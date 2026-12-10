@@ -1,3 +1,9 @@
+## 1.26.3
+- Navet Player: med vald HA-spelare under UTGÅNG frågar kortet aldrig efter Connect-enhet. Det provar play_media (music), play_media (spotify-typ) och sist HA:s Spotify-spelare med källa=enheten, och visar det verkliga felet om alla misslyckas.
+
+## 1.26.2
+- Navet Player: spelar du Spotify utan aktiv Connect-enhet väljs nu automatiskt en tillgänglig (senast vald, annars första) i stället för att be dig välja.
+
 ## 1.26.1
 - Navet Player: spelarlistan i kortets inställningar visar nu bara riktiga mediaspelare (kan spela media, ej vanliga TV/set-top). "Visa alla spelare" visar resten.
 - Spotify: väljer du en HA-spelare under UTGÅNG skickas låten direkt dit (även enheter som Spotify Connect inte listar). Annars används vald Connect-enhet.

@@ -440,11 +440,23 @@ select.in{flex:none;max-width:60%}
     async _playSpa(it) {
       const sp = this._sp; if (!sp) return;
       const out = this._out !== 'browser' && this._st(this._out) ? this._out : '';
-      if (out) { // vald HA-spelare: skicka direkt dit (fungerar även för enheter som Spotify inte listar)
-        try { await this._call('play_media', { entity_id: out, media_content_id: it.uri, media_content_type: String(it.uri || '').split(':')[1] || 'music' }); NPA.a.pause(); it.kind = 'ha'; it.id = it.uri; it.via = out; this._cur = it; this._src = 'spotify'; this._upd(true); this._poll && this._poll(); return; } catch (e0) { this._toast(String((e0 && (e0.message || (e0.body && e0.body.message))) || e0).slice(0, 120)); }
+      if (out) { // vald HA-spelare: aldrig Connect-lista här; prova flera vägar och visa verkligt fel
+        const msg = e => String((e && (e.message || (e.body && e.body.message))) || e), errs = [], uri = it.uri || '';
+        const done = () => { NPA.a.pause(); it.kind = 'ha'; it.id = uri; it.via = out; this._cur = it; this._src = 'spotify'; this._upd(true); this._poll && this._poll(); };
+        try { await this._call('play_media', { entity_id: out, media_content_id: uri, media_content_type: 'music' }); return done(); } catch (e) { errs.push(msg(e)); }
+        const t2 = uri.split(':')[1];
+        if (t2) try { await this._call('play_media', { entity_id: out, media_content_id: uri, media_content_type: t2 }); return done(); } catch (e) { errs.push(msg(e)); }
+        const hs = this._spotify();
+        if (hs) try { // via HA:s Spotify-spelare: välj enheten som källa och spela
+          await this._call('select_source', { entity_id: hs, source: this._name(out) });
+          await new Promise(r => setTimeout(r, 800));
+          await this._call('play_media', { entity_id: hs, media_content_id: uri, media_content_type: t2 || 'music' }); return done(); } catch (e) { errs.push(msg(e)); }
+        this._toast((this._name(out) + ': ' + (errs[0] || '')).slice(0, 160)); return;
       }
-      const s = sp.state || {}, dev = (s.active && s.device && s.device.id) || this._spDev || '';
-      if (!dev) { try { const l = await sp.devices(); if (!l.some(d => d.active)) { this._toast(this.t('spnodev')); this._spaDevPick(); return; } } catch (e) { return this._spErr(e); } }
+      const s = sp.state || {}; let dev = (s.active && s.device && s.device.id) || this._spDev || '';
+      if (!dev) { try { const l = await sp.devices(), ok = l.filter(d => !d.restricted), pick = ok.find(d => d.id === this._spDev) || ok.find(d => d.active) || ok[0];
+        if (!pick) { this._toast(this.t('spnodev')); this._spaDevPick(); return; }
+        dev = pick.id; this._spDev = dev; this._spDevName = pick.name; LS.set('np_spdev_' + this._key, dev); } catch (e) { return this._spErr(e); } }
       try {
         await sp.cmd({ cmd: 'play', uri: it.uri, context: it.ctx || '', device_id: dev });
         NPA.a.pause(); this._cur = it; this._src = 'spotify'; if (sp.refresh) sp.refresh(); this._upd(true);
