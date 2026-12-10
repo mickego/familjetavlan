@@ -634,7 +634,9 @@ function render(force) {
   const sy = window.scrollY;
   const u = urgentList().length;
   const nav = `<nav class="nav">${NAV.map(([k, i, t]) => `<button class="${view === k ? 'on' : ''}" data-act="nav" data-v="${k}"><span class="i">${i}</span>${t}${k === 'msgs' && u ? `<span class="badge">${u}</span>` : ''}</button>`).join('')}<div class="sp"></div><button data-act="meMenu"><span class="i">${me && person(me) ? esc(person(me).emoji) : '👥'}</span>${me && person(me) ? esc(person(me).name) : 'Delad'}</button></nav>`;
+  const npOld = {}; document.querySelectorAll('navet-player-card[data-nid]').forEach(x => { npOld[x.dataset.nid] = x; });
   $('#app').innerHTML = nav + `<main>${banner()}${(VIEWS[view] || VIEWS.home)()}</main>`;
+  document.querySelectorAll('navet-player-card[data-nid]').forEach(x => { const o = npOld[x.dataset.nid]; if (o && o.getAttribute('data-cfg') === x.getAttribute('data-cfg')) x.replaceWith(o); });
   window.scrollTo(0, sy);
   if (keep && !force) { const n = document.querySelector(keep); if (n) n.focus(); }
   updateClock();
@@ -2251,7 +2253,7 @@ WTYPES.navetplayer = {
     const pr = String(w.presets || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(a => a[0] && /^https?:/.test(a[1] || '')).map(a => ({ name: a[0], url: a[1], img: a[2] || '' }));
     const cfg = { id: w.id, skin: w.skin || 'denon', brand: w.brand, model: w.model, players: w.players || [], spotify: w.spotify || '', country: w.country || 'SE', presets: pr, favs: w.favs || [], lang: 'sv' };
     setTimeout(() => { spStatus().then(spPoll); npPoll(); }, 50);
-    return wcard(w, `<navet-player-card data-cfg="${esc(JSON.stringify(cfg))}"></navet-player-card>`, '', 'npcard' + (w.showtitle ? '' : ' np-t'));
+    return wcard(w, `<navet-player-card data-nid="${esc(w.id)}" data-cfg="${esc(JSON.stringify(cfg))}"></navet-player-card>`, '', 'npcard' + (w.showtitle ? '' : ' np-t'));
   },
   form: w => `<label class="fl">Skin</label><select name="skin" class="mpsel">${NPSK.map(x => `<option value="${x[0]}" ${(w.skin || 'denon') === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>
     <p class="muted sm">Du kan också byta skin direkt på kortet med knappen SKIN (gäller då bara den enheten).</p>

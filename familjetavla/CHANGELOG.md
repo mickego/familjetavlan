@@ -1,3 +1,7 @@
+## 1.26.4
+- Navet Player: spellistan/panelen stängs inte längre när tavlan uppdateras (var 15:e sekund och vid ändringar). Kortet behålls nu mellan uppdateringar i stället för att byggas om.
+- Spotify på "Den här enheten": kortet väljer inte längre Connect-enhet åt dig. Webbläsaren kan inte spela Spotify, så du får ett tydligt besked och UTGÅNG öppnas.
+
 ## 1.26.3
 - Navet Player: med vald HA-spelare under UTGÅNG frågar kortet aldrig efter Connect-enhet. Det provar play_media (music), play_media (spotify-typ) och sist HA:s Spotify-spelare med källa=enheten, och visar det verkliga felet om alla misslyckas.
 
